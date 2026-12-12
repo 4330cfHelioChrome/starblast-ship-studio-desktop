@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Руководство · Starblast Ship Studio</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { overflow: auto; height: auto; }
+  .gwrap { max-width: 980px; margin: 0 auto; padding: 28px 24px 80px; }
+  .gwrap h1 { font-size: 22px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 6px; }
+  .gwrap h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin: 38px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
+  .gwrap h3 { font-size: 14px; margin: 20px 0 6px; }
+  .gwrap p, .gwrap li { font-size: 14px; line-height: 1.65; color: #cfd3da; }
+  .gwrap p.lead { color: var(--dim); }
+  .gwrap a { color: var(--text); }
+  .gwrap ul, .gwrap ol { padding-left: 22px; }
+  .gtoc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 0; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line2); font-size: 13px; }
+  table.keys { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 13px; }
+  table.keys td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.keys { table-layout: fixed; }
+  table.keys td { overflow-wrap: anywhere; white-space: normal; }
+  table.keys td:first-child { width: 36%; padding-right: 18px; }
+  @media (max-width: 700px) { table.keys, table.keys tbody, table.keys tr, table.keys td { display: block; width: auto !important; } table.keys tr { border-bottom: 1px solid var(--line); padding: 6px 0; } table.keys td { border: 0; padding: 2px 0; } }
+  .note { background: var(--panel); border-left: 3px solid var(--dim); padding: 8px 12px; margin: 12px 0; font-size: 13px; color: #cfd3da; }
+  .back { display: inline-block; margin-bottom: 16px; font-size: 13px; }
+  .figrow { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: flex-start; } .figrow figure { flex: 0 1 auto; }
+  .glang { font-size: 13px; margin: 0 0 14px; color: var(--dim); } .glang b { color: var(--text); }
+  figure { margin: 16px 0; } figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line2); } figcaption { font-size: 12px; color: var(--dim); margin-top: 6px; }
+</style></head>
+<body><div class="gwrap">
+<a class="back" href="index.html">← Назад в Studio</a>
+<div class="glang"><a href="guide.html" hreflang="en">English</a> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <b>Русский</b> · <a href="guide-pt.html" hreflang="pt">Português</a> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
+<h1>Starblast Ship Studio · Руководство</h1>
+<p class="lead">3D-редактор кода кораблей Starblast. Это руководство описывает экран, каждый инструмент и каждое сочетание клавиш. Ничего из того, что вы делаете, не покидает ваш браузер. Названия кнопок и меню оставлены на английском, как они показаны на экране.</p>
+<div class="gtoc"><a href="#start">Быстрый старт</a><a href="#screen">Экран</a><a href="#select">Выделение</a><a href="#transform">Перемещение, поворот, масштаб</a><a href="#camera">Камера</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Создание и изменение деталей</a><a href="#ctx">Меню правой кнопки</a><a href="#parent">Parent и группы</a><a href="#mirror">Mirror</a><a href="#textures">Текстуры</a><a href="#stats">Характеристики, улучшения, Fire</a><a href="#ram">Корабли-тараны</a><a href="#reference">Референсные изображения</a><a href="#check">Check</a><a href="#windows">Окна и устройства</a><a href="#code">Окно кода</a><a href="#save">Сохранение и экспорт</a><a href="#keys">Все сочетания клавиш</a><a href="#speed">Если тормозит</a><a href="#tips">Советы</a></div>
+
+<h2 id="start">Быстрый старт</h2>
+<figure><img src="guide-img/overview.jpg" alt="Studio: Workspace слева, 3D-вид посередине, Properties и Code справа." loading="lazy"><figcaption>Studio: Workspace слева, 3D-вид посередине, Properties и Code справа.</figcaption></figure>
+
+<ol>
+<li>Нажмите <b>Find ship</b> (<kbd>Ctrl+K</kbd>), чтобы загрузить корабль, который уже есть в игре, или <b>Open code</b>, чтобы вставить свой. Studio запускается с кораблём Fly.</li>
+<li>Щёлкните деталь в 3D-виде или её имя в Workspace. Properties покажет её числа.</li>
+<li>Перемещайте её клавишей <kbd>G</kbd>, поворачивайте <kbd>R</kbd>, масштабируйте <kbd>S</kbd> или используйте инструменты над 3D-видом.</li>
+<li>Нажмите <b>Save</b> (<kbd>Ctrl+S</kbd>), чтобы скачать корабль как код ship editor (.txt). В ship editor используйте <i>Load ship</i>.</li>
+</ol>
+<p>Каждое изменение переписывает вкладку Code, а каждое изменение в коде видно в 3D. Комментарии, которые вы напечатали в коде, не сохраняются при редактировании мышью. <kbd>Ctrl+Z</kbd> отменяет правки мышью. Ваша работа автоматически сохраняется в этом браузере.</p>
+
+<h2 id="screen">Экран</h2>
+<figure><img src="guide-img/topbar.jpg" alt="Верхняя строка: кнопки файла слева, Help, Guide и родственные сайты справа." loading="lazy"><figcaption>Верхняя строка: кнопки файла слева, Help, Guide и родственные сайты справа.</figcaption></figure>
+
+<table class="keys">
+<tr><td>Find ship</td><td>Поиск среди кораблей и модов Starblast Ship Index и загрузка одного из них (читается из оригинального источника в реальном времени; здесь ничего не хранится). <kbd>Esc</kbd> закрывает окно.</td></tr>
+<tr><td>Open code</td><td>Вставить или открыть код ship editor, объект корабля (JSON) или скрипт мода. Если в скрипте несколько кораблей, вы выбираете один.</td></tr>
+<tr><td>Save</td><td>Скачать корабль как код ship editor (<kbd>Ctrl+S</kbd>). См. <a href="#save">Сохранение и экспорт</a>.</td></tr>
+<tr><td>New ship</td><td>Начать заново с Fly (сначала спросит, если есть несохранённые изменения).</td></tr>
+<tr><td>Export ▾</td><td>Код для мода, изображения, 3D-модели и карта текстур (<kbd>Ctrl+E</kbd>).</td></tr>
+<tr><td>Help / Guide</td><td>Help показывает основные элементы управления с первого взгляда; Guide — это эта страница.</td></tr>
+</table>
+<h3>Workspace (слева)</h3>
+<p>Список всех деталей: bodies, wings, rings, затем референсные изображения. Щелчок выделяет, <kbd>Shift</kbd>+щелчок выделяет диапазон, <kbd>F2</kbd> или второй щелчок переименовывает, точка в конце строки скрывает деталь, а перетаскивание детали на другую делает её дочерней. <b>Filter parts</b> ищет по имени.</p>
+<table class="keys">
+<tr><td>+ Add ▾</td><td>Куб, сфера, цилиндр или плоскость (все создаются как bodies), пустой body, wing или ring, либо референсное изображение. Открывается по <kbd>Shift+A</kbd>.</td></tr>
+<tr><td>Copy, Delete</td><td>Копировать выделение (копия сразу «берётся в руку»), удалить его.</td></tr>
+<tr><td>Link ▾</td><td>Parent, Unparent, Group, Ungroup.</td></tr>
+<tr><td>More ▾</td><td>Align, Distribute, Join, Separate mirror, Array, Isolate, Show all.</td></tr>
+</table>
+<div class="figrow"><figure><img src="guide-img/addmenu.jpg" alt="Меню Add." loading="lazy"><figcaption>Меню Add.</figcaption></figure>
+
+<figure><img src="guide-img/moremenu.jpg" alt="Меню More." loading="lazy"><figcaption>Меню More.</figcaption></figure>
+</div>
+
+<h3>3D-вид (посередине)</h3>
+<p>Над ним: инструменты (Select, Move, Rotate, Scale), переключатель <b>Upgrade</b> (None / Full / Range: как рисуются выстрелы пушек; по умолчанию Full), <b>Fire</b>, <b>Undo</b> и <b>Redo</b>. На сенсорном экране <b>Multi</b> и <b>Section</b> заменяют <kbd>Shift</kbd> и <kbd>Alt</kbd>. Под ним три группы кнопок:</p>
+<figure><img src="guide-img/toolbar.jpg" alt="Кнопки под 3D-видом: Edit, Show и Camera." loading="lazy"><figcaption>Кнопки под 3D-видом: Edit, Show и Camera.</figcaption></figure>
+
+<table class="keys">
+<tr><td>EDIT</td><td><b>Prop</b> (пропорциональное редактирование), <b>Edit</b> (edit mode), <b>Snap</b> и его шаг (1, 2, 5, 10, 25 единиц).</td></tr>
+<tr><td>SHOW</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> и <b>View ▾</b>.</td></tr>
+<tr><td>CAMERA</td><td><b>Invert up/down</b> меняет направление перетаскивания вверх / вниз; <b>Top, Bottom, Side, Front, 3D</b> задают вид.</td></tr>
+</table>
+<p>Меню <b>View</b> на время скрывает целые виды деталей (bodies, wings, rings) или пламя двигателей, снова показывает всё, задаёт подсветку выделения (контур, все рёбра, выкл.) и <b>поле зрения</b> (по умолчанию 35°; масштабирование двигает камеру и не меняет его).</p>
+<figure><img src="guide-img/viewmenu.jpg" alt="Меню View." loading="lazy"><figcaption>Меню View.</figcaption></figure>
+
+<p>Под кнопками: сводка по пушкам и <b>Ship color</b>: восемь образцов и ползунок оттенка. Текстуры, зависящие от цвета, следуют за ним, как и экспортируемые текстуры.</p>
+<h3>Properties и Code (справа)</h3>
+<p><b>Properties</b> показывает числа выбранной детали; если ничего не выбрано, показывает сам корабль (см. <a href="#stats">Характеристики</a>). <b>Code</b> — это CoffeeScript корабля (см. <a href="#code">Окно кода</a>). Каждое числовое поле умеет считать: введите <kbd>20 + 60 * 2</kbd> и нажмите Enter, чтобы получить 140 (элементы списка разделяйте запятыми). Вверх / Вниз меняют число (Shift ×10, Alt ×0.1).</p>
+
+<h2 id="select">Выделение</h2>
+<figure><img src="guide-img/selection.jpg" alt="Выбранная деталь: обведена в 3D-виде, подсвечена в Workspace, её числа в Properties." loading="lazy"><figcaption>Выбранная деталь: обведена в 3D-виде, подсвечена в Workspace, её числа в Properties.</figcaption></figure>
+
+<table class="keys">
+<tr><td>Щелчок</td><td>Выделить деталь под мышью (деталь из группы приносит с собой всю группу). Щелчок по пустому месту снимает выделение.</td></tr>
+<tr><td><kbd>Shift</kbd>+щелчок</td><td>Добавить к выделению. Последняя выбранная — <i>активная</i> деталь (показывается в Properties, используется в Align и Parent).</td></tr>
+<tr><td><kbd>Ctrl</kbd>+щелчок</td><td>Добавить деталь в выделение или убрать из него.</td></tr>
+<tr><td><kbd>A</kbd> или <kbd>Ctrl+A</kbd></td><td>Выделить всё. <kbd>Alt+A</kbd> снимает выделение, <kbd>Ctrl+I</kbd> инвертирует. <kbd>Esc</kbd> тоже снимает.</td></tr>
+<tr><td>Перетаскивание левой кнопкой</td><td>Выделение рамкой: проведите прямоугольник по пустому месту или по деталям (<kbd>Shift</kbd> добавляет, <kbd>Esc</kbd> отменяет). <kbd>B</kbd> делает то же самое.</td></tr>
+<tr><td><kbd>Shift+G</kbd></td><td>Выделить все детали того же вида, что и активная.</td></tr>
+<tr><td><kbd>{</kbd> <kbd>}</kbd></td><td>Добавить родителя / детей выделения.</td></tr>
+<tr><td><kbd>Alt</kbd>+щелчок</td><td>Выбрать одну секцию детали (по одному значению из каждого списка). Пока удерживается Alt, показаны все точки модели, а секция под мышью обведена. Тогда в Properties появляется вкладка Section; <kbd>Esc</kbd> возвращает к детали целиком.</td></tr>
+<tr><td><kbd>H</kbd>, <kbd>Alt+H</kbd>, <kbd>Shift+H</kbd></td><td>Скрыть выделение, показать всё, скрыть всё, кроме выделения (isolate). Скрытые детали скрыты только в предпросмотре; экспорт содержит весь корабль.</td></tr>
+<tr><td><kbd>Numpad /</kbd></td><td>Local view: только выделение, по центру кадра; ещё раз — выйти.</td></tr>
+</table>
+
+<h2 id="transform">Перемещение, поворот, масштаб</h2>
+<figure><img src="guide-img/transform.jpg" alt="Перемещение детали клавишей G с блокировкой по оси Z: строка состояния показывает значение; ось Z проведена через выделение." loading="lazy"><figcaption>Перемещение детали клавишей G с блокировкой по оси Z: строка состояния показывает значение; ось Z проведена через выделение.</figcaption></figure>
+
+<p>Нажмите <kbd>G</kbd> (перемещение), <kbd>R</kbd> (поворот) или <kbd>S</kbd> (масштаб) и двигайте мышь; результат следует за ней. Щелчок или <kbd>Enter</kbd> применяет, <kbd>Esc</kbd> или правый щелчок отменяет. Можно также выбрать инструмент (<kbd>1</kbd> Select, <kbd>2</kbd> Move, <kbd>3</kbd> Rotate, <kbd>4</kbd> Scale или <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd>) и тянуть маркеры на выделении. Мышь продолжает работать и за пределами 3D-вида.</p>
+<table class="keys">
+<tr><td><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td><td>Заблокировать одну ось: X — в сторону, Y — вдоль корабля, Z — вверх. Ось рисуется яркой линией через выделение.</td></tr>
+<tr><td><kbd>Shift</kbd>+<kbd>X</kbd>/<kbd>Y</kbd>/<kbd>Z</kbd></td><td>Использовать две другие оси (все, кроме этой).</td></tr>
+<tr><td>Ввести число</td><td>Задать точное значение (единицы, градусы или коэффициент), затем Enter. Backspace исправляет.</td></tr>
+<tr><td><kbd>Shift</kbd> при перемещении</td><td>Точное управление: мышь считается в десять раз медленнее.</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Snap вкл. / выкл. <kbd>[</kbd> <kbd>]</kbd> меняют шаг привязки. Удерживайте <kbd>Ctrl</kbd> при перетаскивании, чтобы ненадолго переключить привязку. При включённом Snap сетка пола показывает шаг привязки.</td></tr>
+</table>
+<p>Масштабирование по одной оси меняет: X — ширину (у wing — размах), Y — длину (у wing — хорду), Z — высоту. Wing плоский, поэтому его Z меняет только размер bump; у ring нет высоты. Строка состояния сообщает, когда ось ничего не делает. Поворот работает только вокруг вертикальной оси (угол в игре); при повороте нескольких деталей их позиции поворачиваются вокруг общего центра (см. <a href="#options">Pivot</a>). Перемещение зеркальных деталей вбок сначала разделяет их (см. <a href="#mirror">Mirror</a>).</p>
+
+<h2 id="camera">Камера</h2>
+<table class="keys">
+<tr><td>Перетаскивание правой кнопкой</td><td>Вращать камеру (в том числе вниз, к нижней стороне). На сенсорном экране вращает один палец.</td></tr>
+<tr><td><kbd>Shift</kbd>+перетаскивание правой кнопкой</td><td>Сдвинуть камеру вбок. На сенсорном экране — два пальца (они же масштабируют щипком).</td></tr>
+<tr><td>Колесо</td><td>Масштаб к курсору. <kbd>Ctrl</kbd>+колесо задаёт скорость масштабирования колесом.</td></tr>
+<tr><td><kbd>F</kbd> или <kbd>Numpad .</kbd></td><td>Frame: камера подлетает к выделению (если ничего не выбрано — ко всему кораблю). Выбранный референс или, в Edit mode, выбранные ring тоже берутся в кадр.</td></tr>
+<tr><td><kbd>Home</kbd> или <kbd>Shift+C</kbd></td><td>Показать весь корабль целиком.</td></tr>
+<tr><td>Цифровая клавиатура</td><td><kbd>1</kbd> спереди, <kbd>3</kbd> справа, <kbd>7</kbd> сверху; с <kbd>Ctrl</kbd> — с противоположной стороны. <kbd>5</kbd> перспектива вкл. / выкл., <kbd>0</kbd> вид под углом, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>2</kbd> поворачивают шагами по 15°.</td></tr>
+</table>
+<p><b>Compass</b> (компас) в правом верхнем углу 3D-вида имеет шесть шаров — оба конца осей X, Y и Z. Щёлкните один, чтобы смотреть вдоль этой оси; щёлкните выбранный шар ещё раз, чтобы смотреть с противоположного конца (Top ↔ Bottom, Front ↔ Rear, Right ↔ Left). Шар под курсором подсвечивается. Кнопки камеры Top, Bottom, Side, Front и 3D делают то же самое.</p>
+<figure><img src="guide-img/compass.jpg" alt="Compass." loading="lazy"><figcaption>Compass.</figcaption></figure>
+
+<p>Вид вдоль оси ортографический (плоский, без перспективы), а сетка рисуется на плоскости, на которую вы смотрите. Если повернуть камеру вручную, возвращаются перспектива и сетка пола. Редактирование никогда не двигает камеру: перемещение или масштабирование детали, отмена и правки кода сохраняют ваш масштаб, позицию и угол.</p>
+
+<h2 id="edit">Edit mode (Tab)</h2>
+<figure><img src="guide-img/edit.jpg" alt="Edit mode: остальные детали прозрачны, body показывает свои ring из точек; выбранные ring жёлтые." loading="lazy"><figcaption>Edit mode: остальные детали прозрачны, body показывает свои ring из точек; выбранные ring жёлтые.</figcaption></figure>
+
+<p>Выберите body, wing или ring и нажмите <kbd>Tab</kbd> (или кнопку <b>Edit</b>). Остальные детали становятся прозрачными, а каждая секция детали показывается как ring из точек. Ещё раз <kbd>Tab</kbd> (или <kbd>Esc</kbd>, когда ничего не выбрано) — выход. Невыбранные детали не подсвечиваются при наведении мыши.</p>
+<ul>
+<li>Щёлкните ring, чтобы выбрать его (<kbd>Shift</kbd>+щелчок добавляет, <kbd>A</kbd> выбирает все ring, <kbd>Esc</kbd> снимает выбор, <kbd>B</kbd> — выбор рамкой). <kbd>G</kbd> перемещает, а <kbd>S</kbd> масштабирует выбранные ring, либо используйте маркеры. <kbd>Numpad +</kbd> / <kbd>Numpad -</kbd> выбирают больше / меньше ring.</li>
+<li><kbd>Alt</kbd>+щелчок выбирает <b>одну точку</b> ring. <kbd>G</kbd> тянет эту точку: ring растягивается к ней, а противоположная сторона остаётся на месте (игра хранит body как секции с шириной и высотой, поэтому точка не может покинуть свой ring). Перемещение вдоль корабля двигает всю секцию.</li>
+<li><kbd>E</kbd> <b>выдавливает</b> (extrude) выбранные ring: они копируются и мышью переносятся вдоль корабля (щелчок подтверждает, <kbd>Esc</kbd> отменяет, можно ввести число). Выберите крайний ring, чтобы выдавить торец: новый ring всегда растёт от открытого конца (несколько соседних ring копируются одним блоком — после последнего или, на начальном конце, перед первым). <kbd>Shift+D</kbd> / <kbd>Ctrl+D</kbd> копирует ring и сразу «берёт в руку».</li>
+<li><kbd>F</kbd> <b>закрывает</b> (fill) открытый конец: выберите первый или последний ring, и плоский ring нулевой ширины замкнёт его. <kbd>M</kbd> <b>сливает</b> (merge) выбранные ring в одну точку в их центре.</li>
+<li><kbd>W</kbd> <b>разбивает</b> (subdivide): новый ring между двумя соседними выбранными ring. <kbd>Ctrl+B</kbd> делает <b>фаску</b> (bevel) выбранных ring (кроме крайних): каждый ring заменяется двумя, срезая угол профиля; ещё раз — более тонкий срез.</li>
+<li><kbd>X</kbd> / <kbd>Delete</kbd> удаляет выбранные ring (минимум два остаются; если ring не выбраны, ничего не удаляется).</li>
+<li><kbd>O</kbd> включает <b>пропорциональное редактирование</b> (также кнопка <b>Prop</b>): перемещение или масштабирование ring тянет и соседние ring, всё слабее с расстоянием (сколько их — задаёт Options).</li>
+<li><b>Mirror editing</b> (Options): body, отделённый от своего зеркального отражения (имена, оканчивающиеся на <code>_L</code> или <code>_mirror</code>), следует за ним: то же изменение делается зеркально с другой стороны.</li>
+</ul>
+<p>В Edit mode <kbd>W</kbd> и <kbd>E</kbd> — это Subdivide и Extrude, поэтому для инструментов там используйте <kbd>1</kbd>–<kbd>4</kbd>.</p>
+
+<h2 id="options">Options</h2>
+<figure><img src="guide-img/options.jpg" alt="Меню Options." loading="lazy"><figcaption>Меню Options.</figcaption></figure>
+
+<ul>
+<li><b>Pivot</b>: вокруг чего происходят поворот и масштабирование: середина выделения (промежутки между деталями тоже поворачиваются и масштабируются), каждая деталь сама по себе или начало координат корабля.</li>
+<li><b>Snap to</b>: при включённом Snap перемещения привязываются к шагам сетки или к <i>точкам других деталей</i> (жёлтый кружок показывает точку; при нажатой клавише оси перемещение привязывается вдоль этой оси).</li>
+<li><b>Proportional editing</b> (при открытии страницы всегда выключено) и его <b>Falloff</b>; <b>Mirror editing</b>.</li>
+<li><b>Wrap the pointer at the view edge</b>: как в Blender, указатель выходит с другой стороны при перетаскивании. Для этого браузер блокирует указатель и показывает своё сообщение «нажмите Esc», поэтому по умолчанию функция выключена.</li>
+<li><b>Animate booster flames</b> и качество <b>Picture</b>: см. <a href="#speed">Если тормозит</a>.</li>
+</ul>
+
+<h2 id="shape">Создание и изменение деталей</h2>
+<table class="keys">
+<tr><td><kbd>Shift+A</kbd></td><td>Меню Add: куб, сфера, цилиндр, плоскость (создаются как bodies, сразу готовы к перемещению, масштабу и правке), body, wing, ring, референсное изображение.</td></tr>
+<tr><td><kbd>Shift+D</kbd> или <kbd>Ctrl+D</kbd></td><td>Копировать выделение (дети и группы идут вместе). Копия лежит на оригинале и сразу «берётся в руку», как при <kbd>G</kbd>: переместите и щёлкните; <kbd>Esc</kbd> оставит её там, где она скопирована.</td></tr>
+<tr><td><kbd>Alt+D</kbd></td><td>Array: повторить выделение N раз, каждая копия сдвигается на offset.</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Loop cut: наведите на body или wing; новые линии секций показываются заранее. Колесо меняет число разрезов, щелчок режет, <kbd>Esc</kbd> отменяет. Форма остаётся прежней; вы получаете новые секции для правки.</td></tr>
+<tr><td><kbd>Ctrl+J</kbd></td><td>Join: два или более body становятся одним. Их секции идут друг за другом, спереди назад, а offset вносятся в позиции секций. Body должны иметь одинаковое число сторон и угол, и только первый может нести пушку или двигатель; зеркальным body сначала нужен Separate mirror. Если сходящиеся концы не закрыты (ширина 0), появляется соединительная полоса. Wing и ring объединять нельзя: сгруппируйте их.</td></tr>
+<tr><td><kbd>Ctrl+M</kbd></td><td>Mirror copy: зеркальное отражение выбранных body как самостоятельные body.</td></tr>
+<tr><td><kbd>Shift+Alt+X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td><td>Выровнять выбранные детали по оси относительно последней выбранной (More ▾ → Align). Детали, которые игра отражает, остаются на средней линии при выравнивании по X.</td></tr>
+<tr><td><kbd>Shift+Alt+1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Равномерно распределить три и более детали вдоль X / Y / Z между двумя крайними.</td></tr>
+<tr><td><kbd>X</kbd> / <kbd>Delete</kbd>, <kbd>F2</kbd></td><td>Удалить выделение, переименовать активную деталь.</td></tr>
+</table>
+
+<h2 id="ctx">Меню правой кнопки</h2>
+<figure><img src="guide-img/ctx.jpg" alt="Меню правой кнопки: инструменты с их клавишами." loading="lazy"><figcaption>Меню правой кнопки: инструменты с их клавишами.</figcaption></figure>
+
+<p>Щёлкните правой кнопкой деталь в 3D-виде или в Workspace (без перетаскивания), чтобы открыть меню того, что делают клавиши: move, rotate, scale, copy, array, delete, join, group, parent, mirror, align, hide, isolate, select same kind, rename, frame, Edit mode. В Edit mode оно показывает инструменты ring (fill, merge, extrude, subdivide, bevel, copy, delete, пропорциональное редактирование, выбрать больше / меньше). Серые пункты к выделению не применимы. <i>Перетаскивание</i> правой кнопкой по-прежнему вращает вид.</p>
+
+<h2 id="parent">Parent и группы</h2>
+<h3>Родитель и дети</h3>
+<p>Ребёнок следует за родителем: когда вы перемещаете, поворачиваете или масштабируете родителя, его дети делают то же самое. Копирование родителя копирует и его детей.</p>
+<ol><li>Сначала выберите детей.</li><li>Родителя добавьте последним (<kbd>Ctrl</kbd>+щелчок): последняя выбранная деталь — родитель.</li><li>Нажмите <kbd>Ctrl+P</kbd> (или Link ▾ → Parent).</li></ol>
+<p>Или перетащите деталь на другую деталь в Workspace: перетаскиваемая деталь (или всё выделение) становится её ребёнком. Отпустите на имени корабля, чтобы освободить её. <kbd>Alt+P</kbd> (Unparent) освобождает выбранные детали. Дети показаны под родителем. Деталь не может стать ребёнком самой себя или собственного ребёнка.</p>
+<h3>Группы</h3>
+<p><kbd>Ctrl+G</kbd> объединяет выбранные детали в группу (папку в Workspace). Щелчок по одной из них в 3D-виде выбирает их все; щёлкните одну строку в Workspace, чтобы выбрать только её. <kbd>Ctrl+Shift+G</kbd> или <kbd>Alt+G</kbd> разгруппировывает. Дважды щёлкните папку, чтобы переименовать её.</p>
+<p>Parent и группа хранятся как ключи <code>parent</code> и <code>group</code> у деталей. Игра их игнорирует, поэтому они никогда не меняют внешний вид корабля в игре.</p>
+
+<h2 id="mirror">Mirror</h2>
+<p>Игра строит body, смещённый от центра (offset X не равен 0), дважды — как левую и правую половины, и строит каждый wing с обеих сторон. В Properties <b>Mirror</b> показывает это и позволяет изменить:</p>
+<ul>
+<li><b>Mirror off</b> (bodies): остаётся только правая половина как один body. Это ровно то, что игра может показать, поэтому так же работает и в игре.</li>
+<li><b>Separate</b> (<kbd>P</kbd>, More ▾ → Separate mirror): деталь и её зеркальное отражение становятся двумя обычными body, <code>name</code> и <code>name_L</code>, которые можно править по отдельности.</li>
+<li>Перемещение зеркальных деталей вбок сначала разделяет их, так что обе половины движутся вместе (<kbd>Ctrl+A</kbd>, <kbd>Ctrl+D</kbd>, затем <kbd>G</kbd> и <kbd>X</kbd> сдвигают целую копию корабля вбок).</li>
+<li>Wing в игре всегда зеркальные. Отключение Mirror у wing работает только в предпросмотре Studio; игра всё равно рисует обе стороны. Для одностороннего wing используйте body.</li>
+</ul>
+
+<h2 id="textures">Текстуры</h2>
+<figure><img src="guide-img/textures.jpg" alt="Выбор текстуры с ползунком Decimal part; последняя плитка — 111, радуга." loading="lazy"><figcaption>Выбор текстуры с ползунком Decimal part; последняя плитка — 111, радуга.</figcaption></figure>
+
+<p>В Properties каждый номер текстуры показан маленькой картинкой. Щёлкните одну, чтобы выбрать другую из сетки всех 64 (и <b>111</b> — радуги, которую используют некоторые корабли, например KEST); <b>+</b> добавляет текстуру для следующей секции, <b>×</b> убирает одну. Номер с десятичной частью (3.9, 10.24 ...) — это не другая текстура: игра читает лист текстур на number × 1/8 в ширину, поэтому десятичная часть сдвигает окно вбок: 3.9 показывает (почти) текстуру 4. Для этого в выборе есть ползунок <b>Decimal part</b>. Контур выделения скрывается, пока вы работаете с текстурой. Для несуществующих номеров появляется предупреждение <b>Check</b>.</p>
+
+<h2 id="stats">Характеристики, улучшения и Fire</h2>
+<p>Если ничего не выбрано, Properties показывает имя корабля, tier, model, size, scale и mass, а каждую характеристику — двумя числами: <b>None</b> (без улучшений) и <b>Full</b> (все улучшения), с изменением в процентах. <b>Damage</b> и <b>DPS</b> всех пушек считаются для обоих вариантов. Damage и скорость отдельной пушки — тоже два поля (под её body, Cannon). Переключатель <b>Upgrade</b> над 3D-видом (None / Full / Range) показывает предпросмотр пушек на этом уровне.</p>
+<p><b>Fire</b> (<kbd>Ctrl+F</kbd>) показывает, как пушки стреляют из позиций, заданных кодом, со своей частотой, скоростью и damage, вместе с пламенем двигателей. Он неактивен, если у корабля нет пушки. Пушки, которые мод перечисляет только в скомпилированном виде (многие Prototypes), сохраняются, чтобы Fire работал.</p>
+
+<h2 id="ram">Корабли-тараны (dash)</h2>
+<figure><img src="guide-img/dash.jpg" alt="Barracuda: Attack установлен в Ramming (dash), рядом таблица Dash." loading="lazy"><figcaption>Barracuda: Attack установлен в Ramming (dash), рядом таблица Dash.</figcaption></figure>
+
+<p>Корабль, который сражается тараном врагов, как Barracuda, имеет в specs <b>dash</b> (<code>specs.ship.dash</code>). Выберите сам корабль (ничего не выбрано) и установите <b>Attack</b> в Basics на <i>Ramming (dash)</i>: появится таблица Dash с полями Barracuda: Dash rate, Burst speed, Dash speed, Dash acceleration, Initial energy и Energy per dash — каждое для «без улучшений» и «полные улучшения». <i>Cannons</i> снова убирает dash (Undo возвращает). Корабли, загруженные с dash, сразу показывают <i>Ramming</i>, а Check не требует пушку от корабля-тарана.</p>
+
+<h2 id="reference">Референсные изображения</h2>
+<figure><img src="guide-img/reference.jpg" alt="Референсная картинка позади корабля на виде спереди; она указана в Workspace, а её настройки — в Properties." loading="lazy"><figcaption>Референсная картинка позади корабля на виде спереди; она указана в Workspace, а её настройки — в Properties.</figcaption></figure>
+
+<p>Референс — это картинка, по которой вы обводите. Добавьте её через <b>+ Add → Reference image…</b> (<kbd>Shift+A</kbd>) или перетащив файл изображения на 3D-вид. Дальше она ведёт себя как ещё один элемент: перечислена в Workspace в разделе <i>References</i> (с глазком, чтобы скрыть), выбирается щелчком в списке или в 3D-виде, перемещается клавишей <kbd>G</kbd> или маркерами Move, масштабируется клавишей <kbd>S</kbd> или маркером Scale, а <kbd>X</kbd> / <kbd>Delete</kbd> удаляет её. Её настройки находятся в Properties: вид, с которого она видна (front, side или top), opacity, size, X / Y, flip, <i>Only in its view</i>, <i>Behind the ship</i> и <i>Visible</i>. При добавлении камера поворачивается на вид картинки (<b>Go to view</b> делает это снова).</p>
+<p>Референс ни к чему не относится: он не часть корабля, никогда не записывается в код корабля и никогда не экспортируется. Картинки хранятся только в вашем браузере (они вернутся в следующий раз) и никуда не загружаются.</p>
+
+<h2 id="check">Check</h2>
+<figure><img src="guide-img/check.jpg" alt="Список Check." loading="lazy"><figcaption>Список Check.</figcaption></figure>
+
+<p>Кнопка <b>Check</b> показывает, сколько вероятных проблем у корабля: body меньше чем с двумя секциями, списки разной длины, меньше 3 сторон, отрицательные размеры, несуществующие текстуры, отсутствующий родитель, нет пушки (если у корабля нет dash). Щёлкните, чтобы увидеть список; щёлкните строку, чтобы выбрать эту деталь. Красный — ошибка, жёлтый — предупреждение; это подсказки, последнее слово за игрой.</p>
+
+<h2 id="windows">Окна и устройства</h2>
+<figure><img src="guide-img/float.jpg" alt="Workspace и 3D-вид отделены и перемещены; колонка Properties осталась закреплённой." loading="lazy"><figcaption>Workspace и 3D-вид отделены и перемещены; колонка Properties осталась закреплённой.</figcaption></figure>
+
+<p>На широком экране (1000 px и больше) перетаскивайте промежутки между Workspace, 3D-видом и Properties, чтобы менять их ширину (двойной щелчок по промежутку сбрасывает). Три окна также могут <b>плавать</b>: щёлкните кнопку ⧉ в углу окна или оттащите его заголовок. Перемещайте за строку заголовка, меняйте размер за правый нижний угол, щёлкните, чтобы вынести на передний план. <b>Dock</b> (или двойной щелчок по заголовку) возвращает окно на место.</p>
+<figure><img src="guide-img/dock.jpg" alt="Направляющие закрепления при перетаскивании окна: цели у краёв и между закреплёнными окнами, синий предпросмотр места." loading="lazy"><figcaption>Направляющие закрепления при перетаскивании окна: цели у краёв и между закреплёнными окнами, синий предпросмотр места.</figcaption></figure>
+
+<p>Когда вы тащите плавающее окно, у левого и правого края области страницы и между закреплёнными окнами появляются цели. Наведите на одну: синий предпросмотр показывает, где окно займёт место; если отпустить, оно закрепится там (удерживайте <kbd>Shift</kbd>, чтобы отключить). Порядок окон и раскладка запоминаются в этом браузере.</p>
+<figure><img src="guide-img/phone.jpg" alt="На телефоне Workspace, 3D model, Properties и Code — это четыре вкладки." loading="lazy"><figcaption>На телефоне Workspace, 3D model, Properties и Code — это четыре вкладки.</figcaption></figure>
+
+<p>На узких экранах четыре панели становятся вкладками. Сенсорный ввод: касание выбирает, перетаскивание вращает вид, два пальца двигают и масштабируют щипком, <b>Multi</b> и <b>Section</b> вместо <kbd>Shift</kbd> и <kbd>Alt</kbd>, а кнопка <b>Edit</b> вместо <kbd>Tab</kbd>. Тяните маркеры на выделении, чтобы перемещать, поворачивать или масштабировать.</p>
+<p>На сенсорных экранах у мелких элементов (точки-глазки, стрелки сворачивания в Workspace, ссылки внизу) область касания больше, а у окна кода есть имя для программ чтения с экрана. Если система просит уменьшить анимацию, страница не анимируется.</p>
+
+<h2 id="code">Окно кода</h2>
+<figure><img src="guide-img/code.jpg" alt="Вкладка Code с деталями, свёрнутыми до строк с именами." loading="lazy"><figcaption>Вкладка Code с деталями, свёрнутыми до строк с именами.</figcaption></figure>
+
+<p>Вкладка Code — небольшой редактор для CoffeeScript корабля: цвета как в редакторе, <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> — отступ, <kbd>Enter</kbd> сохраняет отступ, скобки и кавычки закрываются сами, <kbd>Ctrl+Space</kbd> предлагает подходящие ключи корабля, <b>Find / Replace</b> (<kbd>Ctrl+F</kbd>, пока показана вкладка Code; <kbd>Ctrl+G</kbd> — следующее совпадение). <kbd>Esc</kbd>, затем <kbd>Tab</kbd> выводит из окна. <b>Copy code</b> и <b>Download</b> находятся в панели над ним. Набранные изменения читаются после короткой паузы и показываются в 3D; сообщение под окном говорит, когда код не удаётся прочитать.</p>
+<p><b>Сворачивание.</b> У каждой строки, которая оканчивается на <code>:</code> и под которой есть ещё строки с отступом, на левом поле есть маленькая стрелка ▾: щёлкните, чтобы свернуть этот блок в одну строку (<code>… 13 lines folded</code>); стрелка ▸ в той же строке открывает его снова. <b>Fold parts</b> сворачивает каждую деталь (и каждую группу <code>specs</code>) до строки с именем, <b>Unfold</b> открывает всё. Сворачивание нужно для чтения: окно хранит весь код (Save, Copy и Find используют его целиком), а первая нажатая клавиша, вставка или изменение в Workspace снова открывает всё.</p>
+
+<h2 id="save">Сохранение и экспорт</h2>
+<table class="keys">
+<tr><td>Save (<kbd>Ctrl+S</kbd>)</td><td>Скачивает код ship editor (.txt) для <i>Load ship</i> в ship editor. Также <b>Download</b> и <b>Copy code</b> на вкладке Code.</td></tr>
+<tr><td>Export ▾ (<kbd>Ctrl+E</kbd>)</td><td>Код для мода (.js, корабль как строка JSON для списка <code>ships</code> мода), изображение (PNG, в том числе с прозрачным фоном), 3D-модель с текстурами, карта текстур, OBJ, бинарный FBX (X в сторону, Y вверх, Z вдоль корабля), код ship editor.</td></tr>
+</table>
+<figure><img src="guide-img/export.jpg" alt="Меню Export." loading="lazy"><figcaption>Меню Export.</figcaption></figure>
+
+<h3>Текстуры в Blender и других программах</h3>
+<p><b>Texture map (PNG)</b> сохраняет лист игровых текстур 8 × 8 одной картинкой (плитка <i>n</i> находится в столбце <i>n</i> mod 8, строке <i>n</i> div 8). <b>3D model with textures</b> сохраняет три файла, которые идут вместе: <code>.obj</code>, <code>.mtl</code>, указывающий на PNG, и сам PNG. Держите их в одной папке и импортируйте OBJ (Blender: File → Import → Wavefront). UV-координаты уже указывают на лист, поэтому модель приходит с текстурами. У FBX те же UV; загрузите PNG как его текстуру вручную. Плитки, которые игра подкрашивает цветом корабля, сохраняются в цвете, который есть у корабля при экспорте (сначала измените Ship color, если нужен другой). Одно ограничение: текстура, повторяющаяся вдоль длинного body, накладывается один раз на грань, поэтому, если она выглядит обрезанной, задайте у изображения extension <i>Repeat</i>.</p>
+<p>Ваша работа также автоматически сохраняется в этом браузере и восстанавливается при следующем визите. При перезагрузке или закрытии страницы с изменениями, которые не были сохранены, скопированы или экспортированы, сначала будет вопрос.</p>
+
+<h2 id="keys">Все сочетания клавиш</h2>
+<h3>Файл и общее</h3>
+<table class="keys">
+<tr><td><kbd>Ctrl+K</kbd></td><td>Найти корабль</td></tr>
+<tr><td><kbd>Ctrl+O</kbd></td><td>Open code</td></tr>
+<tr><td><kbd>Ctrl+S</kbd></td><td>Сохранить как код ship editor</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Меню Export</td></tr>
+<tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Отмена, повтор</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Fire (на вкладке Code: Find / Replace)</td></tr>
+<tr><td>Правый щелчок</td><td>Меню инструментов для выделения</td></tr>
+</table>
+<h3>Выделение и показ</h3>
+<table class="keys">
+<tr><td><kbd>A</kbd> / <kbd>Ctrl+A</kbd>, <kbd>Alt+A</kbd>, <kbd>Ctrl+I</kbd></td><td>Выделить всё, ничего, инвертировать</td></tr>
+<tr><td><kbd>B</kbd>, перетаскивание левой кнопкой</td><td>Выделение рамкой</td></tr>
+<tr><td><kbd>Shift+G</kbd>, <kbd>{</kbd> <kbd>}</kbd></td><td>Выделить тот же вид; добавить родителя / детей</td></tr>
+<tr><td><kbd>H</kbd>, <kbd>Alt+H</kbd>, <kbd>Shift+H</kbd>, <kbd>Numpad /</kbd></td><td>Скрыть, показать всё, isolate, local view</td></tr>
+<tr><td><kbd>Z</kbd> / <kbd>Alt+Z</kbd>, <kbd>Shift+F</kbd>, <kbd>Shift+E</kbd></td><td>X-ray, сетка пола, оси</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Отменить операцию, закрыть меню, выйти из Edit mode или снять выделение</td></tr>
+</table>
+<h3>Перемещение, поворот, масштаб</h3>
+<table class="keys">
+<tr><td><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd></td><td>Перемещение, поворот, масштаб мышью</td></tr>
+<tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> / <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd></td><td>Инструмент Select, Move, Rotate, Scale (в Edit mode только <kbd>1</kbd>–<kbd>4</kbd>)</td></tr>
+<tr><td><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd>, <kbd>Shift</kbd>+они</td><td>Заблокировать ось, исключить ось (во время G / R / S)</td></tr>
+<tr><td><kbd>Shift</kbd> (во время G / R / S)</td><td>Точное управление: мышь считается в десять раз медленнее</td></tr>
+<tr><td><kbd>Shift+Tab</kbd>, <kbd>[</kbd> <kbd>]</kbd></td><td>Snap вкл. / выкл., шаг привязки меньше / больше</td></tr>
+</table>
+<h3>Создание и организация</h3>
+<table class="keys">
+<tr><td><kbd>Shift+A</kbd></td><td>Меню Add</td></tr>
+<tr><td><kbd>Shift+D</kbd> / <kbd>Ctrl+D</kbd>, <kbd>Alt+D</kbd></td><td>Копировать (сразу «берётся в руку»), array</td></tr>
+<tr><td><kbd>Ctrl+R</kbd>, <kbd>Ctrl+J</kbd>, <kbd>Ctrl+M</kbd>, <kbd>P</kbd></td><td>Loop cut, join, mirror copy, separate mirror</td></tr>
+<tr><td><kbd>Shift+Alt+X</kbd> <kbd>Y</kbd> <kbd>Z</kbd>, <kbd>Shift+Alt+1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Align, distribute</td></tr>
+<tr><td><kbd>Ctrl+P</kbd>, <kbd>Alt+P</kbd></td><td>Parent (сначала дети, родитель последним), unparent</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd> / <kbd>Alt+G</kbd></td><td>Group, ungroup</td></tr>
+<tr><td><kbd>X</kbd> / <kbd>Delete</kbd>, <kbd>F2</kbd></td><td>Удалить, переименовать</td></tr>
+</table>
+<h3>Edit mode</h3>
+<table class="keys">
+<tr><td><kbd>Tab</kbd></td><td>Войти в Edit mode / выйти</td></tr>
+<tr><td><kbd>A</kbd>, <kbd>Numpad +</kbd> / <kbd>Numpad -</kbd>, <kbd>Esc</kbd></td><td>Выделить все ring, больше / меньше, снять</td></tr>
+<tr><td><kbd>E</kbd>, <kbd>F</kbd>, <kbd>M</kbd>, <kbd>W</kbd>, <kbd>Ctrl+B</kbd></td><td>Extrude, закрыть конец, слить в центре, subdivide, bevel</td></tr>
+<tr><td><kbd>Shift+D</kbd> / <kbd>Ctrl+D</kbd>, <kbd>X</kbd> / <kbd>Delete</kbd></td><td>Копировать ring, удалить ring</td></tr>
+<tr><td><kbd>O</kbd></td><td>Пропорциональное редактирование вкл. / выкл.</td></tr>
+<tr><td><kbd>Alt</kbd>+щелчок</td><td>Выбрать одну точку ring</td></tr>
+</table>
+<h3>Камера</h3>
+<table class="keys">
+<tr><td>Перетаскивание правой кнопкой, <kbd>Shift</kbd>+перетаскивание правой кнопкой</td><td>Вращать камеру, сдвигать камеру вбок</td></tr>
+<tr><td><kbd>F</kbd> / <kbd>Numpad .</kbd></td><td>Показать выделение в кадре (в Edit mode F закрывает конец; Numpad . по-прежнему берёт в кадр)</td></tr>
+<tr><td><kbd>Home</kbd>, <kbd>Shift+C</kbd></td><td>Показать весь корабль целиком</td></tr>
+<tr><td><kbd>Numpad 1</kbd> <kbd>3</kbd> <kbd>7</kbd> (+<kbd>Ctrl</kbd>), <kbd>5</kbd>, <kbd>0</kbd>, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>2</kbd></td><td>Виды по осям, перспектива вкл. / выкл., вид под углом, поворот шагами</td></tr>
+</table>
+<h3>Окно кода</h3>
+<table class="keys">
+<tr><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>Enter</kbd></td><td>Отступ, новая строка с тем же отступом</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Предложить ключи корабля</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+G</kbd></td><td>Find / Replace, следующее совпадение</td></tr>
+<tr><td><kbd>Esc</kbd>, затем <kbd>Tab</kbd></td><td>Выйти из окна</td></tr>
+</table>
+
+<h2 id="speed">Если тормозит</h2>
+<ul>
+<li>3D-вид перерисовывается только тогда, когда что-то меняется. Пламя двигателей мерцает только при включённом <b>Fire</b> или при <b>Options → Animate booster flames</b> (по умолчанию выключено).</li>
+<li><b>Options → Picture</b>: <i>Auto</i> использует не больше 1,5 пикселя на пиксель экрана и рисует меньшим числом пикселей, пока страница тормозит; <i>Fast</i> использует меньше всего; <i>Always sharp</i> использует каждый пиксель экрана. По умолчанию Fast; для более чёткой картинки выберите <i>Auto</i> или <i>Always sharp</i> (ваш выбор запоминается).</li>
+<li>Текст кода записывается, когда вкладка Code на экране или браузер простаивает, поэтому правка при скрытой вкладке Code легче. Очень большие корабли записываются чуть дольше.</li>
+<li>Референсные картинки остаются в браузере; очень большие изображения немного замедляют отрисовку. Скрывайте их глазком, когда они не нужны.</li>
+</ul>
+
+<h2 id="tips">Советы</h2>
+<ul>
+<li>Пока удерживается Alt, показаны все точки модели.</li>
+<li>Предпросмотр приблизителен: форма следует ship editor, текстуры — новые рисунки в том же стиле (или таблица из самой игры, прочитанная в реальном времени), а движение пушек иллюстративно.</li>
+<li>Модели кораблей, загруженных через Find ship, принадлежат их авторам. Они читаются из оригинального источника в реальном времени и никогда здесь не хранятся.</li>
+<li>Undo отменяет всё, что сделано мышью (Join, Array, Add, перемещения и так далее); правки, набранные в окне кода, отменяются в самом окне по <kbd>Ctrl+Z</kbd>, пока оно в фокусе.</li>
+</ul>
+<a class="back" href="index.html" style="margin-top:28px">← Назад в Studio</a>
+</div></body></html>
