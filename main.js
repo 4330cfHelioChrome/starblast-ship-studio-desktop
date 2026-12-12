@@ -1,0 +1,155 @@
+// Starblast Ship Studio, desktop edition: the web Studio (app/) in its own window.
+// It runs from local files, so it works without the internet (only Find ship needs it).
+const { app, BrowserWindow, Menu, protocol, net, shell, dialog, session, screen } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { resolveAppPath, uniquePath, usableBounds } = require('./lib.js');
+
+const APP_DIR = path.join(__dirname, 'app');
+const SCHEME = 'studio';
+const HOME = `${SCHEME}://app/index.html`;
+const SITES = {
+  'Ship Index': 'https://4330cfheliochrome.github.io/starblast-ship-index/',
+  'Sector Index': 'https://4330cfheliochrome.github.io/starblast-sector-index/',
+  'Web version': 'https://4330cfheliochrome.github.io/starblast-ship-studio/',
+  'GitHub': 'https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop',
+};
+
+// the studio:// address gets its own origin, so storage (autosave, reference pictures) and fetch work like on a website
+protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+
+if (process.env.ELECTRON_USER_DATA) app.setPath('userData', process.env.ELECTRON_USER_DATA);   // for tests
+
+if (!process.env.ELECTRON_USER_DATA && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+
+/* ---------- small settings file: window size, last save folder ---------- */
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+let settings = {};
+const loadSettings = () => { try { settings = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch (e) { settings = {}; } };
+const saveSettings = () => { try { fs.writeFileSync(settingsFile(), JSON.stringify(settings)); } catch (e) {} };
+
+/* ---------- windows ---------- */
+let main = null;
+function guard(win) {                                                       // a window may only show the Studio's own pages; anything else opens in the browser
+  const wc = win.webContents;
+  wc.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(`${SCHEME}://app/`)) return { action: 'allow', overrideBrowserWindowOptions: { width: 1000, height: 800, autoHideMenuBar: true, backgroundColor: '#0e1014', webPreferences: { sandbox: true, contextIsolation: true } } };
+    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  wc.on('will-navigate', (e, url) => { if (!url.startsWith(`${SCHEME}://app/`)) { e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+  wc.on('did-create-window', child => guard(child));
+}
+
+function createWindow() {
+  const b = usableBounds(settings.bounds, screen.getAllDisplays().map(d => d.workArea));
+  main = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 700, minHeight: 500, ...(b || {}),
+    show: false, autoHideMenuBar: true, backgroundColor: '#0e1014', title: 'Starblast Ship Studio',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
+  });
+  if (settings.maximized) main.maximize();
+  main.once('ready-to-show', () => main.show());
+  main.on('close', () => { settings.maximized = main.isMaximized(); if (!main.isMaximized() && !main.isMinimized()) settings.bounds = main.getBounds(); saveSettings(); });
+  main.on('closed', () => { main = null; });
+  guard(main);
+  main.webContents.on('page-title-updated', e => e.preventDefault());       // keep one fixed title
+  main.loadURL(HOME);
+}
+
+/* ---------- saving: the page "downloads" files; show a real Save dialog instead ---------- */
+// One export can make several files at once (OBJ + MTL + PNG). The first one asks where to save; the others go to the same folder.
+let batch = null;                                                           // { dir: Promise<string|null>, at: ms }
+function hookDownloads(ses) {
+  ses.on('will-download', (event, item) => {
+    const name = item.getFilename() || 'ship.txt', started = Date.now();
+    const tmp = path.join(app.getPath('temp'), `ship-studio-${Date.now()}-${Math.random().toString(36).slice(2)}-${name}`);
+    item.setSavePath(tmp);
+    item.once('done', async (e, state) => {
+      try {
+        if (state !== 'completed') return;
+        const win = BrowserWindow.getFocusedWindow() || main;
+        let target;
+        if (batch && started - batch.at < 1500) {
+          const dir = await batch.dir; if (!dir) return;                    // the first file was cancelled: so are the rest
+          target = uniquePath(dir, name);
+        } else {
+          const first = dialog.showSaveDialog(win, { title: 'Save', defaultPath: path.join(settings.saveDir || app.getPath('documents'), name) });
+          batch = { at: started, dir: first.then(r => (r.canceled || !r.filePath ? null : path.dirname(r.filePath))) };
+          const r = await first; if (r.canceled || !r.filePath) return;
+          target = r.filePath; settings.saveDir = path.dirname(target); saveSettings();
+        }
+        fs.copyFileSync(tmp, target);
+      } catch (err) { dialog.showErrorBox('Could not save the file', String(err && err.message || err)); }
+      finally { fs.rm(tmp, { force: true }, () => {}); }
+    });
+  });
+}
+
+/* ---------- menu ---------- */
+function openGuide() {
+  const w = new BrowserWindow({ width: 1000, height: 800, autoHideMenuBar: true, backgroundColor: '#0e1014', title: 'Guide · Starblast Ship Studio', webPreferences: { sandbox: true, contextIsolation: true } });
+  guard(w); w.loadURL(`${SCHEME}://app/guide.html`);
+}
+function buildMenu() {
+  // Only a few entries and no Edit menu: the Studio has its own Ctrl+Z, Ctrl+R, Ctrl+D ... and menu accelerators would take them away.
+  const tpl = [
+    { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
+    { label: 'View', submenu: [
+      { label: 'Reload', accelerator: 'F5', click: () => main && main.webContents.reload() },
+      { role: 'togglefullscreen' },
+      { type: 'separator' },
+      { label: 'Zoom in', accelerator: 'CommandOrControl+Plus', click: () => zoom(+0.5) },
+      { label: 'Zoom out', accelerator: 'CommandOrControl+-', click: () => zoom(-0.5) },
+      { label: 'Actual size', accelerator: 'CommandOrControl+0', click: () => main && main.webContents.setZoomLevel(0) },
+      ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }]),
+    ] },
+    { label: 'Help', submenu: [
+      { label: 'Guide', accelerator: 'F1', click: openGuide },
+      { type: 'separator' },
+      ...['Ship Index', 'Sector Index', 'Web version', 'GitHub'].map(k => ({ label: k, click: () => shell.openExternal(SITES[k]) })),
+      { type: 'separator' },
+      { label: 'Check for updates…', click: () => checkUpdates(true) },
+      { label: `About (version ${app.getVersion()})`, click: () => dialog.showMessageBox({ type: 'info', title: 'About', message: 'Starblast Ship Studio', detail: `Desktop edition, version ${app.getVersion()}.\nUnofficial Starblast.io tool. Made by 4330cfHelioChrome.\n${webVersion()}` }) },
+    ] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+const zoom = d => { if (main) main.webContents.setZoomLevel(Math.max(-3, Math.min(5, main.webContents.getZoomLevel() + d))); };
+const webVersion = () => { try { return fs.readFileSync(path.join(APP_DIR, 'WEB-VERSION.txt'), 'utf8').trim(); } catch (e) { return ''; } };
+
+/* ---------- updates (only in the installed program; they come from the GitHub releases of this project) ---------- */
+let updater = null;
+function checkUpdates(manual) {
+  if (!app.isPackaged) { if (manual) dialog.showMessageBox({ type: 'info', message: 'Updates are only checked in the installed program.' }); return; }
+  try {
+    if (!updater) {
+      updater = require('electron-updater').autoUpdater;
+      updater.autoDownload = true; updater.autoInstallOnAppQuit = true;
+      updater.on('update-downloaded', info => dialog.showMessageBox({ type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, message: `Version ${info.version} is ready`, detail: 'It is also installed the next time you close the program.' }).then(r => { if (r.response === 0) updater.quitAndInstall(); }));
+      updater.on('update-not-available', () => { if (updater._manual) dialog.showMessageBox({ type: 'info', message: 'You have the newest version.' }); });
+      updater.on('error', err => { if (updater._manual) dialog.showMessageBox({ type: 'warning', message: 'Could not check for updates', detail: String(err && err.message || err) }); });
+    }
+    updater._manual = !!manual; updater.checkForUpdates().catch(() => {});
+  } catch (e) { /* no update info in this build: ignore */ }
+}
+
+/* ---------- start ---------- */
+app.on('second-instance', () => { if (main) { if (main.isMinimized()) main.restore(); main.focus(); } });
+app.whenReady().then(() => {
+  loadSettings();
+  protocol.handle(SCHEME, req => {
+    const file = resolveAppPath(APP_DIR, new URL(req.url).pathname);
+    if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response('Not found', { status: 404 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+  const OK = new Set(['pointerLock', 'clipboard-sanitized-write', 'fullscreen']);                // what the Studio uses; everything else (camera, location ...) is refused
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(OK.has(perm)));
+  hookDownloads(session.defaultSession);
+  buildMenu(); createWindow();
+  setTimeout(() => checkUpdates(false), 4000);
+  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+});
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
