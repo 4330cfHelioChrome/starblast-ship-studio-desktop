@@ -1,0 +1,30 @@
+// Starts the real program (needs a display: on Linux without one, run it as `xvfb-run -a node scripts/e2e.js`).
+// Not part of `npm test` because it needs Electron and a screen. Uses Playwright's Electron support (npm i -D playwright).
+const { _electron } = require('playwright');
+const path = require('path'), fs = require('fs'), os = require('os'), assert = require('assert');
+(async () => {
+  const root = path.join(__dirname, '..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-e2e-'));
+  const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'], env: { ...process.env, ELECTRON_USER_DATA: out } });
+  const w = await app.firstWindow(); const errs = []; w.on('pageerror', e => errs.push(e.message));
+  await w.waitForLoadState(); await w.waitForTimeout(3000);
+  assert.equal(await w.title(), 'Starblast Ship Studio'); assert.ok(w.url().startsWith('studio://app/'));
+  assert.ok(await w.evaluate(() => !!document.getElementById('modelCv') && document.getElementById('codeText').value.length > 100), 'the Studio did not start');
+  // saving: the page downloads a file; the program must ask for a place and write the file there
+  const target = path.join(out, 'saved-ship.txt');
+  await app.evaluate(({ dialog }, t) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: t }); }, target);
+  await w.click('#saveBtn'); await w.waitForTimeout(1500);
+  assert.ok(fs.existsSync(target) && fs.readFileSync(target, 'utf8').includes('name'), 'Save did not write the file');
+  await w.waitForTimeout(2000);
+  // an export of several files (OBJ + MTL + PNG) asks once and puts all three in the same folder
+  let asked = 0; const dir2 = path.join(out, 'obj'); fs.mkdirSync(dir2);
+  await app.evaluate(({ dialog }, d) => { global.__asked = 0; dialog.showSaveDialog = async () => { global.__asked++; return { canceled: false, filePath: d + '/ship.obj' }; }; }, dir2);
+  await w.click('#exportBtn'); await w.click('[data-export=objtex]'); await w.waitForTimeout(2500);
+  asked = await app.evaluate(() => global.__asked);
+  assert.equal(asked, 1, 'the save dialog should open once, not ' + asked + ' times');
+  assert.deepEqual(fs.readdirSync(dir2).map(n => path.extname(n)).sort(), ['.mtl', '.obj', '.png'], 'OBJ + MTL + PNG expected, got ' + fs.readdirSync(dir2));
+  // the Guide opens inside the program, other sites in the browser
+  const [g] = await Promise.all([app.waitForEvent('window'), w.click('a[href="guide.html"]')]);
+  await g.waitForLoadState(); assert.ok(g.url().endsWith('/guide.html'), g.url());
+  assert.equal(errs.length, 0, errs.join('\n'));
+  await app.close(); console.log('app e2e: ok');
+})().catch(e => { console.error(e); process.exit(1); });
