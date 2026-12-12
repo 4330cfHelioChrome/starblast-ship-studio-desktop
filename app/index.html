@@ -1,0 +1,1234 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Starblast Ship Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A ship editor for Starblast.io: edit ship editor code and watch the 3D model, colors and cannon fire follow as you type.">
+<meta name="theme-color" content="#0f1114">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Starblast Ship Studio">
+<meta property="og:description" content="A 3D editor for Starblast ship code, in your browser.">
+<meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=mxkk1dev"><script src="model.js?v=mxkk1dev"></script><script src="parse.js?v=mxkk1dev"></script><script src="textures.js?v=mxkk1dev"></script><script src="editor.js?v=mxkk1dev"></script><script src="ship-edit.js?v=mxkk1dev"></script><script src="workspace.js?v=mxkk1dev"></script></head><body>
+<div class="wrap">
+  <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
+<div class="studiobar">
+    <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
+    <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
+    <button type="button" class="dbtn" id="saveBtn" title="Save the ship as ship editor code (.txt), ready for the ship editor's Load ship (Ctrl+S)">Save</button>
+    <button type="button" class="dbtn ghost" id="newBtn" title="Start again from the example ship">New ship</button>
+    <span class="menuwrap"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
+      <div id="exportMenu" class="menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-export="mod">Modding code (.js)</button>
+        <button type="button" role="menuitem" data-export="png">Image (PNG)</button>
+        <button type="button" role="menuitem" data-export="pngt">Image, transparent (PNG)</button>
+        <button type="button" role="menuitem" data-export="objtex">3D model with textures (OBJ + MTL + PNG)</button>
+        <button type="button" role="menuitem" data-export="texmap">Texture map (PNG)</button>
+        <button type="button" role="menuitem" data-export="obj">3D model (OBJ)</button>
+        <button type="button" role="menuitem" data-export="fbx">3D model (FBX)</button>
+        <button type="button" role="menuitem" data-export="code">Ship editor code (.txt)</button>
+      </div></span>
+    <span class="grow"></span>
+    <button type="button" class="helpbtn" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="Quick help: the main controls at a glance"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg><span>Help</span></button>
+    <a class="helpbtn" href="guide.html" target="_blank" rel="noopener" title="The full guide: every tool and shortcut">Guide ↗</a>
+  </div>
+<span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
+  <div id="aboutBox" class="aboutbox" hidden>
+    <div class="aboutgrid">
+      <section><h4>Select</h4><p>Click a part in the 3D view or the Workspace. <kbd>Shift</kbd>+click adds, <kbd>Ctrl</kbd>+click toggles, <kbd>Ctrl+A</kbd> all, <kbd>Alt+A</kbd> none. <kbd>Alt</kbd>+click picks one section of a part.</p></section>
+      <section><h4>Move, turn, scale</h4><p><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> like Blender, or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> for the Select / Move / Rotate / Scale tools with handles. <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> locks an axis, <kbd>Shift</kbd>+axis leaves one out, type a number, <kbd>Enter</kbd> applies, <kbd>Esc</kbd> cancels. <kbd>Shift+Tab</kbd> snaps, <kbd>[</kbd> <kbd>]</kbd> change the snap step.</p></section>
+      <section><h4>Camera</h4><p>Right drag turns, <kbd>Shift</kbd>+right drag moves, a left drag selects with a box, the wheel zooms (<kbd>Ctrl</kbd>+wheel sets the zoom speed). Click a ball of the compass or press the number pad (<kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top, <kbd>Ctrl</kbd> for the other side, <kbd>5</kbd> perspective on / off).</p></section>
+      <section><h4>Link parts</h4><p><b>Parent:</b> select the children, then the parent last, press <kbd>Ctrl+P</kbd> (or drag a part onto another in the Workspace). The children follow the parent. <kbd>Alt+P</kbd> frees them. <b>Group:</b> <kbd>Ctrl+G</kbd> binds parts so a click picks them all; <kbd>Ctrl+Shift+G</kbd> undoes it.</p></section>
+      <section><h4>Shape</h4><p><kbd>Ctrl+R</kbd> loop cut (wheel: more cuts, click: cut). <kbd>Shift+D</kbd> copy, <kbd>Alt+D</kbd> array, <kbd>P</kbd> separate a mirrored part, <kbd>H</kbd> hide, <kbd>Shift+H</kbd> isolate, <kbd>X</kbd> delete, <kbd>F2</kbd> rename, <kbd>Ctrl+Z</kbd> undo.</p></section>
+      <section><h4>Save</h4><p><b>Save</b> (<kbd>Ctrl+S</kbd>) downloads ship editor code for the editor's Load ship. <b>Export</b> makes modding code, PNG, OBJ or FBX. Your work is also kept in this browser; nothing is uploaded. The preview is approximate (the game's textures are not used).</p></section>
+    </div>
+    <p class="aboutfoot"><a href="guide.html" target="_blank" rel="noopener">Open the full guide ↗</a> · Code box: <kbd>Ctrl+F</kbd> finds and replaces, <kbd>Tab</kbd> indents, <kbd>Ctrl+Space</kbd> completes.</p>
+  </div>
+  <div class="dtabs studiotabs" role="tablist" aria-label="Preview or code">
+    <button type="button" role="tab" aria-selected="false" data-pane="work">Workspace</button>
+    <button type="button" role="tab" aria-selected="true" data-pane="model">3D model</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="props">Properties</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="code">Code</button>
+  </div>
+  <main class="studio">
+    <section id="paneWork" class="dpane" role="tabpanel" aria-label="Workspace" hidden>
+      <h2 class="shiptitle">Workspace</h2>
+      <div class="wsbar">
+        <span class="menuwrap"><button type="button" class="mbtn" data-menu="addMenu" aria-haspopup="true" aria-expanded="false" title="Add a new part">+ Add ▾</button>
+          <div id="addMenu" class="menu wsmenu" hidden>
+            <button type="button" data-prim="cube" title="A cube (a body with square sections)">Cube</button><button type="button" data-prim="sphere" title="A sphere (a body)">Sphere</button><button type="button" data-prim="cylinder" title="A cylinder (a body)">Cylinder</button><button type="button" data-prim="plane" title="A flat plane (a very flat body)">Plane</button><hr class="msep"><button type="button" data-add="body" title="Add a body">Body</button><button type="button" data-add="wing" title="Add a wing">Wing</button><button type="button" data-add="torus" title="Add a ring">Ring</button><hr class="msep"><button type="button" id="addRefBtn" title="Add a reference picture (shown behind or over the ship in the front, side or top view)">Reference image…</button></div></span>
+        <button type="button" id="wsDup" title="Duplicate the selection (Shift+D)">Copy</button><button type="button" id="wsDel" title="Delete the selection (X)">Delete</button>
+        <span class="menuwrap"><button type="button" class="mbtn" data-menu="linkMenu" aria-haspopup="true" aria-expanded="false" title="Bind parts together: parent / children and groups">Link ▾</button>
+          <div id="linkMenu" class="menu wsmenu" hidden>
+            <button type="button" id="parWs" title="Select the children, then the parent last: the children follow it">Parent <kbd>Ctrl+P</kbd></button>
+            <button type="button" id="unparWs" title="Make the selected parts free again">Unparent <kbd>Alt+P</kbd></button>
+            <button type="button" id="grpWs" title="A click on one of them then picks them all">Group <kbd>Ctrl+G</kbd></button>
+            <button type="button" id="ungrpWs" title="Take the selected parts out of their group">Ungroup <kbd>Ctrl+Shift+G</kbd></button></div></span>
+        <span class="menuwrap"><button type="button" class="mbtn" data-menu="moreMenu" aria-haspopup="true" aria-expanded="false" title="More tools for the selection">More ▾</button>
+          <div id="moreMenu" class="menu wsmenu" hidden>
+            <button type="button" id="alignWs" title="Line the selected parts up with the last one picked (Shift+Alt+X / Y / Z)">Align… <kbd>Shift+Alt+X</kbd></button>
+            <button type="button" id="distWs" title="Spread three or more parts evenly (Shift+Alt+1 / 2 / 3 for X / Y / Z)">Distribute… <kbd>Shift+Alt+1</kbd></button>
+            <button type="button" id="joinWs" title="Make the selected bodies one body (they need the same number of sides)">Join <kbd>Ctrl+J</kbd></button>
+            <button type="button" id="sepWs" title="Make a mirrored part and its mirror image two separate parts">Separate mirror <kbd>P</kbd></button>
+            <button type="button" id="arrWs" title="Repeat the selected parts">Array… <kbd>Alt+D</kbd></button>
+            <button type="button" id="isoBtn" title="Hide everything but the selection">Isolate <kbd>Shift+H</kbd></button>
+            <button type="button" id="showAllWs" title="Show every part again">Show all <kbd>Alt+H</kbd></button></div></span>
+      </div>
+      <input id="wsFilter" type="search" class="wsfilter" placeholder="Filter parts" aria-label="Filter parts" autocomplete="off">
+      <div id="wsTree" class="wstree" role="tree" aria-label="All parts of the ship" tabindex="0"></div>
+      <p class="dim wshint">Click selects · Shift+click adds · Ctrl+click toggles · Ctrl+A all · Alt+A none · H hide · F2 rename</p>
+    </section>
+    <section id="paneModel" class="dpane" role="tabpanel" aria-label="3D model">
+      <h2 class="shiptitle" id="codeTitle">Ship</h2>
+      <div class="tools" id="tools" role="toolbar" aria-label="Tools">
+        <button type="button" data-tool="select" aria-pressed="true" title="Select (Q)">Select</button><button type="button" data-tool="move" aria-pressed="false" title="Move (W). Or press G">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Rotate (E). Or press R">Rotate</button><button type="button" data-tool="scale" aria-pressed="false" title="Scale (T). Or press S">Scale</button>
+        <span class="seg" id="upgSeg" role="group" aria-label="Upgrade level of the cannons in the preview"><em>Upgrade</em><button type="button" data-u="none" aria-pressed="false" title="Shots as with no upgrades">None</button><button type="button" data-u="full" aria-pressed="true" title="Shots with full upgrades">Full</button><button type="button" data-u="range" aria-pressed="false" title="Anything between none and full">Range</button></span><span class="touchonly"><button type="button" id="multiBtn" aria-pressed="false" title="Touch: the next taps add to the selection (like Shift+click)">Multi</button><button type="button" id="secBtn" aria-pressed="false" title="Touch: the next tap picks one section of a part (like Alt+click)">Section</button></span>
+        <span class="grow"></span><button type="button" id="fireBtn" class="fire" aria-pressed="false" title="Fire the cannons (Ctrl+F)">Fire</button><button type="button" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      </div>
+      <div class="cvwrap"><canvas id="refCv" aria-hidden="true" hidden></canvas><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
+      <div class="vbar"><span class="dim vhint">Right drag: rotate · Shift+right drag: move camera · left drag: box select · wheel: zoom · Ctrl+wheel: zoom speed</span></div>
+      <div class="vtool" role="toolbar" aria-label="Editing, display and camera">
+        <input type="file" id="refFile" accept="image/*" multiple hidden>
+        <div class="vgrp" role="group" aria-label="Editing"><em>Edit</em><button type="button" id="propBtn" aria-pressed="false" title="Proportional editing on / off (O): moving or scaling rings also pulls the rings next to them">Prop</button><button type="button" id="editBtn" aria-pressed="false" title="Edit mode (Tab): move or scale the sections and points of the selected part; the other parts turn see-through">Edit</button><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select></div>
+        <div class="vgrp" role="group" aria-label="Display"><em>Show</em><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" data-menu="optMenu" aria-haspopup="true" aria-expanded="false" title="Pivot, what snapping snaps to, proportional and mirror editing">Options ▾</button><div id="optMenu" class="menu wsmenu optmenu" hidden>
+<label>Pivot <select id="pivotSel" title="What turning and scaling goes round"><option value="median">Middle of the selection</option><option value="individual">Each part by itself</option><option value="origin">Ship origin</option></select></label>
+<label>Snap to <select id="snapTo" title="What Snap snaps to"><option value="grid">Grid steps</option><option value="points">Points of other parts</option></select></label>
+<label class="chk"><input type="checkbox" id="propOn"> Proportional editing <kbd>O</kbd></label>
+<label>Falloff <select id="propR" title="How many rings on each side follow"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option></select> rings</label>
+<label class="chk"><input type="checkbox" id="wrapOn"> Wrap the pointer at the view edge <span class="dim">(the browser then shows its own “press Esc” note)</span></label>
+<label class="chk"><input type="checkbox" id="flameOn"> Animate booster flames <span class="dim">(keeps the graphics card busy all the time; off by default)</span></label>
+<label>Picture <select id="qualSel" title="Auto draws fewer pixels when the page is slow; Sharp always draws every pixel"><option value="auto">Auto (fast, sharpens on small screens)</option><option value="fast">Fast (lowest load)</option><option value="full">Always sharp (the screen's own pixels)</option></select></label>
+<label class="chk"><input type="checkbox" id="mirOn"> Mirror editing <span class="dim">(rings of a part and its _L / _mirror copy move together)</span></label></div></span><button type="button" id="checkBtn" title="Check the ship for things that are likely to go wrong in the game">Check</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts or the booster flames for a moment, and the field of view">View ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button><div class="hlrow"><span>Selection highlight</span><label><input type="radio" name="hl" value="edges" checked> Outline</label><label><input type="radio" name="hl" value="full"> All edges</label><label><input type="radio" name="hl" value="off"> Off</label><small>It also hides itself while you edit a texture.</small></div><div class="fovrow"><label for="fov">Field of view</label><span><input type="range" id="fov" min="10" max="120" step="1" value="35"><output id="fovOut" for="fov">35°</output><button type="button" id="fovReset" title="Back to 35°">Reset</button></span><small>Zooming moves the camera; it does not change this.</small></div></div></span></div>
+        <div class="vgrp" role="group" aria-label="Camera"><em>Camera</em><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></div>
+      </div>
+      <p class="dim gunnote" id="gunInfo" hidden></p>
+      <div class="huebox" role="group" aria-labelledby="hueLbl">
+        <span class="huelbl" id="hueLbl">Ship color</span>
+        <span class="swatches" id="swatches"><button type="button" data-h="0" aria-label="Red" title="Red" style="--sw:hsl(0 100% 65%)"></button><button type="button" data-h="28" aria-label="Orange" title="Orange" style="--sw:hsl(28 100% 65%)"></button><button type="button" data-h="55" aria-label="Yellow" title="Yellow" style="--sw:hsl(55 100% 65%)"></button><button type="button" data-h="130" aria-label="Green" title="Green" style="--sw:hsl(130 100% 65%)"></button><button type="button" data-h="190" aria-label="Cyan" title="Cyan" style="--sw:hsl(190 100% 65%)"></button><button type="button" data-h="225" aria-label="Blue" title="Blue" style="--sw:hsl(225 100% 65%)"></button><button type="button" data-h="275" aria-label="Purple" title="Purple" style="--sw:hsl(275 100% 65%)"></button><button type="button" data-h="325" aria-label="Pink" title="Pink" style="--sw:hsl(325 100% 65%)"></button></span>
+        <input type="range" id="hue" min="0" max="359" step="1" value="190" aria-labelledby="hueLbl" aria-valuetext="190 degrees">
+        <output id="hueOut" for="hue">190°</output>
+      </div>
+      <p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p>
+    </section>
+    <div class="sidecol">
+      <div class="dtabs sidetabs" role="tablist" aria-label="Properties or code">
+        <button type="button" role="tab" aria-selected="true" data-pane="props">Properties</button><button type="button" role="tab" aria-selected="false" data-pane="code">Code</button>
+      </div>
+      <section id="paneProps" class="dpane" role="tabpanel" aria-label="Properties">
+        <div id="props" class="props"></div>
+      </section>
+    <section id="paneCode" class="dpane" role="tabpanel" aria-label="Ship code" hidden>
+      <div class="codebar">
+        <button type="button" id="foldBtn" class="dbtn ghost" title="Fold the parts: every part under Bodies, Wings and Rings shrinks to its name line (click the ▾ in the margin to fold one block)">Fold parts</button><button type="button" id="unfoldBtn" class="dbtn ghost" title="Open every folded block">Unfold</button><button type="button" id="findBtn" class="dbtn ghost" title="Find and replace in the code (Ctrl+F)">Find / Replace</button>
+        <span class="grow"></span>
+        <button type="button" id="codeDownload" class="dbtn ghost" title="Save the code as a .txt file (for the ship editor's Load ship)">Download</button>
+        <button type="button" id="codeCopy" class="dbtn ghost">Copy code</button>
+      </div>
+      <div id="findBar" class="findbar" role="search" hidden>
+        <input id="findIn" type="text" placeholder="Find" aria-label="Find" autocomplete="off" spellcheck="false">
+        <input id="replIn" type="text" placeholder="Replace with" aria-label="Replace with" autocomplete="off" spellcheck="false">
+        <label class="chk" title="Match case"><input type="checkbox" id="findCase">Aa</label>
+        <button type="button" id="findPrev" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
+        <button type="button" id="findNext" title="Next match (Enter)" aria-label="Next match">↓</button>
+        <button type="button" id="replOne">Replace</button>
+        <button type="button" id="replAll">Replace all</button>
+        <span id="findCount" class="dim" role="status"></span>
+        <button type="button" id="findClose" aria-label="Close find and replace" title="Close (Esc)">×</button>
+      </div>
+      <div class="codewrap"><pre id="codeMirror" aria-hidden="true"></pre><pre id="codeColor" aria-hidden="true"></pre><textarea id="codeText" spellcheck="false" wrap="off" aria-label="Ship editor code"></textarea><ul id="acList" class="aclist" role="listbox" hidden></ul></div>
+      <p class="dim gunnote" id="codeStatus" role="status"></p>
+    </section>
+    </div>
+  </main>
+  <footer>
+    <span>Unofficial Starblast.io tool · Made by <a href="https://github.com/4330cfHelioChrome" target="_blank" rel="noopener">4330cfHelioChrome</a> · <a href="https://4330cfheliochrome.github.io/starblast-ship-index/">Starblast Ship Index</a> · <a href="https://4330cfheliochrome.github.io/starblast-sector-index/">Starblast Sector Index</a></span>
+    <a class="gh" href="https://github.com/4330cfHelioChrome/starblast-ship-studio" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub repository"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </footer>
+</div>
+<dialog id="arrayDlg" class="codedlg arraydlg" aria-labelledby="arrTitle">
+  <div class="dhead"><h2 id="arrTitle">Array</h2><button type="button" class="dclose" onclick="document.getElementById('arrayDlg').close()" aria-label="Close">×</button></div>
+  <p class="dnote">Repeat the selected parts. Each copy is moved by the offset from the one before it (ship data units). Copies are normal parts you can edit.</p>
+  <div class="arrgrid"><label>Count<input id="arrN" type="number" min="2" max="60" value="3"></label><label>X (sideways)<input id="arrX" type="number" value="0"></label><label>Y (along)<input id="arrY" type="number" value="30"></label><label>Z (up)<input id="arrZ" type="number" value="0"></label></div>
+  <div class="dfoot"><span class="dim">Count includes the original.</span><span><button type="button" class="dbtn ghost" id="arrCancel">Cancel</button> <button type="button" class="dbtn" id="arrGo">Make array</button></span></div>
+</dialog>
+<dialog id="findDlg" class="codedlg finddlg" aria-labelledby="findTitle">
+  <div class="dhead"><h2 id="findTitle">Find a ship</h2><button type="button" class="dclose" id="findShipClose" aria-label="Close">×</button></div>
+  <p class="dnote">Search every ship in the Ship Index (vanilla and mods). Its code is read live from the original source (the Starblast modding repository or the mod's own script) and opened here; the models belong to their authors.</p>
+  <input id="shipQ" type="search" class="shipq" placeholder="Ship or mod name, e.g. Fly, Odyssey, MCST" autocomplete="off" spellcheck="false" aria-label="Search ships" role="combobox" aria-controls="shipList" aria-expanded="true">
+  <ul id="shipList" class="shiplist" role="listbox" aria-label="Ships"></ul>
+  <div class="dfoot"><span id="shipStatus" class="dim" role="status"></span></div>
+</dialog>
+<dialog id="pasteDlg" class="codedlg pastedlg" aria-labelledby="pasteTitle">
+  <div class="dhead"><h2 id="pasteTitle">Open code</h2><button type="button" class="dclose" id="pasteClose" aria-label="Close">×</button></div>
+  <p class="dnote">Paste ship editor code or a modding script (a mod with ship codes). The page works out which it is. The code is only read in your browser: nothing is uploaded.</p>
+  <textarea id="pasteText" aria-label="Ship editor code or modding script" spellcheck="false" wrap="off" placeholder="return model = ..."></textarea>
+  <div class="dfoot"><span id="pasteStatus" class="dim" role="status"></span><select id="pasteShip" hidden aria-label="Ship in the script"></select><button type="button" id="pasteGo" class="dbtn">Show ship</button></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const scripts = {};
+const loadScript = src => scripts[src] || (scripts[src] = new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(t); }));
+const dlg = { open: true };                // (the viewer stops animating when its dialog is closed; here the page is always open)
+const STORE = 'ship-studio:code';
+// An example ship, written for this page: a body, two cannons and a pair of wings.
+const STARTER = `return model =
+  name: 'My Ship'
+  level: 1
+  model: 1
+  size: 1.2
+  specs:
+    shield:
+      capacity: [75, 100]
+      reload: [2, 3]
+    generator:
+      capacity: [40, 60]
+      reload: [10, 15]
+    ship:
+      mass: 60
+      speed: [125, 145]
+      rotation: [110, 130]
+      acceleration: [100, 120]
+  bodies:
+    main:
+      section_segments: 10
+      offset:
+        x: 0
+        y: 0
+        z: 0
+      position:
+        x: [0, 0, 0, 0, 0]
+        y: [-60, -50, 0, 40, 50]
+        z: [0, 0, 0, 0, 0]
+      width: [0, 14, 20, 14, 10]
+      height: [0, 10, 14, 10, 8]
+      texture: [4, 4, 10, 1]
+      propeller: true
+    cannon:
+      section_segments: 6
+      offset:
+        x: 24
+        y: -20
+        z: 0
+      position:
+        x: [0, 0, 0]
+        y: [-30, -20, 10]
+        z: [0, 0, 0]
+      width: [0, 3, 4]
+      height: [0, 3, 4]
+      texture: [6]
+      laser:
+        damage: [6, 8]
+        rate: 3
+        type: 1
+        speed: [140, 170]
+        number: 1
+        error: 0
+  wings:
+    main:
+      length: [50, 20]
+      width: [60, 30, 20]
+      angle: [-10, 10]
+      position: [0, 20, 30]
+      doubleside: true
+      offset:
+        x: 10
+        y: 10
+        z: 0
+      bump:
+        position: 30
+        size: 10
+      texture: [11, 63]
+`;
+
+/* ---- 3D preview: the editor's geometry (model.js) drawn with WebGL (depth buffer, so surfaces never show through each other);
+   a plain 2D canvas with sorted triangles is the fallback when WebGL is not available ---- */
+const viewer = (() => {
+  const cv = $('modelCv');
+  const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
+  const ctx = gl ? null : cv.getContext('2d');
+  let shown = false, reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, axisView = null, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
+  let hue = 190;                                           // the "ship color": what the color-based textures follow
+  let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
+  const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
+  const hsv = (h, sat, v) => { const f = n => { const k = (n + h * 6) % 6; return v - v * sat * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map(x => Math.round(x * 255)); };
+  // Colors of the editor's texture numbers (from the texture chart): 0-5 grays, 6-15 misc, 10/11/16/17/18/63 follow the ship color,
+  // 42-50 are white with ship-color lights, 39 a rainbow, 62 always red. The editor shows texture 15 as 13 (15.1 shows the real 15).
+  const MISC = { 6: [200, 173, 132], 7: [53, 70, 90], 8: [118, 118, 122], 9: [40, 58, 76], 12: [136, 136, 140], 13: [70, 70, 74], 14: [38, 75, 134], 15: [40, 40, 46], 62: [168, 32, 32] };
+  const GREY = [200, 166, 133, 96, 44, 6];
+  function base(raw, rainbow = 0) { return base0(raw - Math.floor(raw) >= .5 ? Math.floor(raw) + 1 : raw, rainbow); }      // a decimal part slides to the next texture (see textures.js)
+  function base0(raw, rainbow = 0) {
+    const t = raw === 15 ? 13 : Math.floor(raw);
+    if (t === 63 || t === 31) return ACCENT;
+    if (t >= 0 && t <= 5) return [GREY[t], GREY[t], GREY[t]];
+    if (MISC[t]) return MISC[t];
+    if (t === 39) return hsv(rainbow, .75, .85);
+    if (t === 17) return mix(ACCENT, [255, 255, 255], .5);
+    if (t === 10 || t === 11 || t === 16 || t === 18) return mix([150, 150, 154], ACCENT, .3);
+    if (t >= 42 && t <= 50) return mix([232, 232, 232], ACCENT, .12);
+    return (l => [l, l + 4, l + 10])(104 + ((t * 37) % 7) * 9);   // numbers the chart does not show: a plain gray
+  }
+  const LIGHT = [-.35, .55, .75], LL = Math.hypot(...LIGHT);
+
+  // scene axes: x = sideways, y = forward (the nose points up on screen from above), z = up
+  const scene = v => [v[1] - mid[0], -v[0] - mid[1], v[2] - mid[2]];
+  // keep: an edit of the same ship. The camera frame (centre and size) stays where it was, so moving or scaling a part is seen as it is,
+  // and the view does not zoom or slide to follow the new bounds. Without keep (a new ship), the view is fitted to the model.
+  let framed = false;
+  function load(m, keep) {
+    model = m; freeBuf();
+    if (!m || !m.bounds) return;
+    const { lo, hi } = m.bounds, hold = keep && framed;
+    if (!hold) {
+      mid = [(lo[1] + hi[1]) / 2, -(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2];
+      radius = Math.max(.01, ...m.vertices.map(v => Math.hypot(...scene(v))));
+    }
+    framed = true;
+    // guns far out from the hull (Starfish: a ring of cannons that fire inwards, through the ship) need the view to include them,
+    // and their shots a longer flight to cross the ship and come out the far side
+    reach = Math.max(0, ...(m.guns || []).map(g => Math.hypot(...scene(g.p))));
+    if (!hold && reach > radius * 1.6) radius = Math.min(reach * .8, radius * 6);
+  }
+
+  /* shots: the ship's cannons fire forever at their own rate and speed. Stateless: the shot number k of a gun left at k * period,
+     so the picture at time t follows from t alone (speed and sideways error are hashed from k). */
+  let firing = false, bgA = 1, baseA = 1;
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }, hashf = hash;
+  // Look taken from the wiki's ship pictures: a shot is a small bright pill (white core, ship-color edge, about a seventh of the ship long)
+  // inside a round, faint halo of the ship color (laser type 2, as on the Pulse-Fighter, is still one shot). It flies at a constant speed (the recording of the real game shows no
+  // slowing down): distance = speed * age. Speed is in ship lengths per second.
+  const SLREF = 2;   // sizes and speeds are in units of a 2-unit ship (Fly), the same for every ship, so a bigger ship has relatively smaller shots
+  const LIFE = 1.8, LEN = .3, WID = .022, SPEEDK = 3;
+  function shots(t) {                                    // -> segments [x1,y1,z1, x2,y2,z2, alpha, size, seed] in scene axes (head first); size grows with damage
+    const out = []; if (!firing || !model || !model.guns || !model.bounds) return out;
+    const sl = SLREF;
+    model.guns.forEach((g, gi) => {
+      const T = 1 / Math.max(.5, Math.min(20, g.rate)), tt = t;                                        // every gun with the same rate fires at the same moment
+      const dm = (g.damage[0] + g.damage[1]) / 2, zf0 = Math.max(.6, Math.min(3.3, (dm > 12 ? 1 + .75 * Math.log(dm / 12) : Math.max(.6, Math.sqrt(dm / 12))) * (g.type === 2 ? 1.15 : 1)));   // damage 12 = normal size; grows with the logarithm of the damage (mid-size pulse guns read as the big gun, the heaviest ones do not balloon); pulse type 2 is 15% bigger; capped at 3.3x
+      // dozens of bullets with almost no spread (Octopus, U-Marksman, ...) are drawn one by one: they leave within a few frames of each other and the
+      // later ones are slowed by the recoil of the earlier ones. At first they lie on top of each other (one round blob with a huge highlight, because the
+      // light adds up), then they come apart into a line.
+      const agg = (g.number >= 8 && !(g.spread > 2)) || (g.number >= 2 && g.spread > 0 && g.spread <= 2), lf = 1,   // a burst of bullets: many at once, or several in a very narrow fan (U-Bruiser: 4 within 2 degrees)
+         zf = agg && g.number >= 8 ? zf0 * 1.5 : zf0;
+      const lagMax = agg ? Math.min(.85, .05 + (g.recoil || 0) / 60) : 0;   // how far the last bullet falls behind the first, as a share of the distance flown: set by the recoil (10 -> 22%, 20 -> 38%, 50 -> 85%)
+      for (let k = Math.floor(tt / T); k * T > tt - LIFE && out.length < 2400; k--) {
+        const fan = g.number > 1 && g.spread > 2;                    // several shots only fan out when the gun has a spread; otherwise they fly on top of each other (Howler's center gun: one shot)
+        const units = fan ? Math.min(g.number, 36) : agg ? Math.min(g.number, 48) : 1;
+        for (let j = 0; j < units; j++) {
+          const id = k * 31 + gi * 7 + j, sp = g.speed[0] + (g.speed[1] - g.speed[0]) * hash(k * 31 + j), v = Math.pow(sp / 150, .6) * SPEEDK * sl * Math.max(1, reach * 2.2 / 3.4);   // very fast shots (400, 700) are eased so they stay in view for a while
+          const a = Math.PI / 180 * ((hash(id + .5) - .5) * 2 * g.error + (fan || agg ? j - (units - 1) / 2 : 0) * ((fan || agg) && g.spread ? g.spread / Math.max(1, units - 1) : 0)), c = Math.cos(a), sn = Math.sin(a);
+          const dx = g.d[0] * c - g.d[1] * sn, dy = g.d[0] * sn + g.d[1] * c, age = tt - k * T;
+          if (age < 0 || age > LIFE) continue;
+          const body = LEN * lf * (zf < 1 ? Math.pow(zf, 4) : 1 + (zf - 1) * .3) * sl;   // weak guns (zf below 1) get a clearly shorter body
+          const delay = agg ? j / units * .08 : 0, ag = age - delay;                         // each bullet leaves a moment after the one before
+          if (ag < 0) continue;
+          const lag = agg ? lagMax * j / Math.max(1, units - 1) : 0;                          // and is slowed more
+          const run = v * ag * (1 - lag) + v * .033, tail = run, head = run + body;   // constant speed, as in the recording of the real game (no slowing down); the shot is already one frame ahead of the gun when it first shows
+          // every shot is gone at the same moment (LIFE); a slow one starts fading early and fades gently (a long, even fade), a fast one holds on and then fades away quickly
+          const fs = LIFE * (.3 + .3 * Math.max(0, Math.min(1, Math.log2(sp / 100) / 2.5))), fade = (age > fs ? (LIFE - age) / (LIFE - fs) : 1) * (agg ? Math.min(1, 1.5 / Math.sqrt(units)) : 1);   // the whole body starts in front of the gun, so it is never half inside the hull
+          for (const off of [0]) {
+            const ox = -dy * off * WID * zf * 1.6 * sl, oy = dx * off * WID * zf * 1.6 * sl;
+            const A = scene([g.p[0] + dx * head + ox, g.p[1] + dy * head + oy, g.p[2]]), B = scene([g.p[0] + dx * tail + ox, g.p[1] + dy * tail + oy, g.p[2]]);
+            out.push(...A, ...B, fade, zf, agg && j ? -1 : hash(id + 9.1), age / LIFE);   // seed -1: a bullet of a burst (no halo and no pieces of its own)
+          }
+        }
+      }
+    });
+    return out;
+  }
+  let now = 0;
+  const locCache = new Map();                                  // getUniformLocation is slow: ask once per program and name
+  const loc = (pr, name) => { let m = locCache.get(pr); if (!m) locCache.set(pr, m = {}); return name in m ? m[name] : (m[name] = gl.getUniformLocation(pr, name)); };
+
+  /* WebGL */
+  let prog = null, fprog = null, bprog = null, shotBuf = null, atlasCv = null, chartTried = false;
+  // the game's own panels, cut live out of the wiki's texture chart (see textures.js); the drawn tiles remain if it cannot be read
+  function fetchChart() {
+    if (chartTried) return; chartTried = true;
+    const img = new Image(); img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
+    img.onload = () => {
+      try {
+        ShipTextures.fromChart(atlasCv, img); refreshAtlasUrl();
+        gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCv);
+        redraw();
+      } catch (e) { /* tainted canvas or lost context: keep the drawn tiles */ }
+    };
+    img.src = ShipTextures.CHART_URL;
+  }
+  function compile(vs, fs) {
+    const mk = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  function initGL() {
+    prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile;
+      uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
+      void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
+        float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
+      void main() {
+        vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
+        local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
+        float tn = step(2.0, vTile.z), fr = vTile.z - 4.0 * tn;                          // tint flag and the decimal part of the texture number (slides the window)
+        vec3 col = texture2D(uTex, vec2(mod(vTile.x + fr + local.x, 8.0), vTile.y + local.y) / 8.0).rgb;
+        if (tn > 0.5) { float base = min(col.g, col.b); col = vec3(base) + uShip * max(col.r - base, 0.0); }
+        float lit = abs(dot(normalize(vNor), uLight));
+        gl_FragColor = vec4(col * (0.35 + 0.65 * lit), uAlpha); }`);
+    fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
+      void main() { vec3 p = uRot * aPos; vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+      `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
+      void main() { float along = min(vUv.y / uFlick.x, 1.0), across = abs(vUv.x * 2.0 - 1.0);
+        float core = along < 0.25 ? smoothstep(0.0, 0.25, along) : pow(max(0.0, 1.0 - (along - 0.25) / 0.75), 2.2);
+        float a = core * (1.0 - across * across) * 0.85 * uFlick.y * step(vUv.y, uFlick.x);
+        gl_FragColor = vec4(uFlame * a, a); }`);
+    // A shot, drawn in units of its own half-height (vUv: x along the flight, y across; vG: half-length of the body). As in the wiki's
+    // pictures it is a flat rounded body of dim ship color, a bright white core with a soft bloom near its rear, and a small dot that
+    // follows behind. The round halo is a separate quad (alpha sent negative) with no edge.
+    bprog = compile(`attribute vec2 aClip; attribute vec2 aUv; attribute float aA; attribute float aZ; attribute float aG; attribute float aS; varying vec2 vUv; varying float vA; varying float vG; varying float vS;
+      void main() { vUv = aUv; vA = aA; vG = aG; vS = aS; gl_Position = vec4(aClip, aZ, 1.0); }`,
+      `precision mediump float; varying vec2 vUv; varying float vA; varying float vG; varying float vS; uniform vec3 uCol;
+      void main() {
+        if (vA < 0.0) { float r = length(vUv); if (r > 1.0) discard; float a = 0.5 * smoothstep(1.0, 0.4, r) * -vA; gl_FragColor = vec4(uCol * a, a); return; }   // the halo: a fairly even, faint disc of the ship color with a soft edge, as in the recording
+        if (vG < 0.0) {                                                                   // a trailing fragment: a small rounded piece with a bright middle
+          float asp = -vG; vec2 f = abs(vUv) - vec2(asp - 0.8, 0.0); float sd = length(max(f, 0.0)) - 0.8;
+          float fb = 1.0 - smoothstep(-0.7, 0.45, sd), rm = length(vUv / vec2(asp, 1.0));   // soft edges: pieces are blurred
+          vec3 fc = uCol * fb * 0.9 + mix(uCol, vec3(1.0), 0.85) * (1.0 - smoothstep(0.0, 0.7, rm)) * fb + uCol * pow(1.0 - smoothstep(0.0, 2.6, length(vUv)), 2.0) * 0.45;
+          fc *= 1.3; gl_FragColor = vec4(fc * vA, clamp(max(fc.r, max(fc.g, fc.b)), 0.0, 1.0) * vA); return; }
+        float bl = vG; vec2 p = vUv;
+        // proportions taken from close-ups of the big shots in the wiki pictures (Aries, Odyssey, Pulse-Fighter, Scorpion): a flat, pale blue body about
+        // 3x as long as it is high, corners rounded to about a third of its height; a white oval core 1.4x the body's height and 1.6x as long, sitting
+        // at the rear third, with a bloom round it; the body shows behind and in front of the core
+        float ea = min(1.6, bl), ex = max(abs(p.x) - (bl - ea), 0.0) / ea;                      // the ends are stretched curves, but less curved than a true ellipse (a superellipse: flatter sides, tighter corners)
+        float er = pow(pow(ex, 2.5) + pow(abs(p.y), 2.5), 1.0 / 2.5), body = 1.0 - smoothstep(0.88, 1.0, er), tube = 1.0 - 0.35 * smoothstep(0.2, 1.0, abs(p.y));
+        float rear = smoothstep(bl, -bl, p.x);                                       // 0 at the front, 1 at the rear
+        // as in the recording of the real game the head is a pale ship-color pill with only a small, soft brightening inside, not a big white core
+        float e = length(vec2((p.x + 0.2 * bl) / 1.5, p.y / 1.3));
+        float core = (1.0 - smoothstep(0.3, 0.9, e)) * 0.5, bloom = pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.75;   // the highlight glows: a wide soft bloom round the bright spot
+        // the bigger the shot, the more of its rear is white-hot (recording of the real game, big twin shots: pale front, white rear 40%, soft change between)
+        float hot = smoothstep(1.8, 3.2, vS), white = smoothstep(0.4, 0.85, rear) * hot;
+        vec3 c = (mix(uCol, vec3(1.0), 0.25 + 0.3 * hot) * (0.65 + 0.3 * tube) * (0.9 + 0.2 * rear) * body * (1.0 - 0.5 * white) + vec3(1.0) * white * body * 0.75 + vec3(1.0) * core * (0.6 + 0.6 * hot) + mix(uCol, vec3(1.0), 0.3) * bloom) * 1.0;
+        float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
+  }
+  let ghostKey = null, nSolid = 0, atlasTex = null, atlasObj = null; const atlasListeners = [];
+  // the texture sheet as a picture address, for the texture chips in Properties (CSS pictures: no canvas is drawn for them)
+  function refreshAtlasUrl() {
+    if (!atlasCv || !atlasCv.toBlob) return;
+    atlasCv.toBlob(b => { if (!b) return; if (atlasObj) URL.revokeObjectURL(atlasObj); atlasObj = URL.createObjectURL(b); atlasListeners.forEach(f => f()); });
+  }
+  function freeBuf() { buf = null; }                           // (the buffers themselves are kept and refilled by upload)
+  // The graphics-card buffers are made once and refilled on every upload (no new ones per edit); the data is built in typed arrays.
+  const glb = {};
+  const fill = (name, arr) => {
+    if (!glb[name]) glb[name] = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); return glb[name];
+  };
+  const tileCache = new Map();
+  let lastTex = null, lastUv = null, lastGhost = null;
+  function upload() {
+    const F0 = model.faces, V = model.vertices, nF = F0.length;
+    // edit mode: the faces of the part being edited come first (drawn solid), the rest after them (drawn see-through)
+    const F = ghostKey == null ? F0 : F0.filter(f => f.key === ghostKey).concat(F0.filter(f => f.key !== ghostKey));
+    nSolid = ghostKey == null ? nF : F0.reduce((a, f) => a + (f.key === ghostKey ? 1 : 0), 0);
+    // Only the points and the shading directions change when a part is moved or reshaped; the texture coordinates and tiles stay: when no face changed its
+    // texture or coordinates since the last upload, those two buffers are left as they are (like Blender, which only refreshes the data that changed).
+    const same = lastTex && lastTex.length === nF && lastGhost === ghostKey && glb.uv && glb.tile && F.every((f, k) => f.tex === lastTex[k] && f.uv === lastUv[k]);
+    lastTex = F.map(f => f.tex); lastUv = F.map(f => f.uv); lastGhost = ghostKey;
+    const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = same ? null : new Float32Array(nF * 6), tile = same ? null : new Float32Array(nF * 9);
+    const sx = new Float64Array(V.length), sy = new Float64Array(V.length), sz = new Float64Array(V.length);     // the points in scene axes, worked out once
+    for (let i = 0; i < V.length; i++) { const v = V[i]; sx[i] = v[1] - mid[0]; sy[i] = -v[0] - mid[1]; sz[i] = v[2] - mid[2]; }
+    for (let k = 0; k < nF; k++) {
+      const f = F[k], i0 = f.i[0], i1 = f.i[1], i2 = f.i[2];
+      const ux = sx[i1] - sx[i0], uy = sy[i1] - sy[i0], uz = sz[i1] - sz[i0], vx = sx[i2] - sx[i0], vy = sy[i2] - sy[i0], vz = sz[i2] - sz[i0];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      let t = null, tz = 0; if (!same) { t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } tz = t.tint * 4 + t.frac; }
+      const o = k * 9, o2 = k * 6, id = [i0, i1, i2];
+      for (let c = 0; c < 3; c++) {
+        const j = id[c];
+        pos[o + c * 3] = sx[j]; pos[o + c * 3 + 1] = sy[j]; pos[o + c * 3 + 2] = sz[j];
+        nor[o + c * 3] = nx; nor[o + c * 3 + 1] = ny; nor[o + c * 3 + 2] = nz;
+        if (!same) { const q = f.uv ? f.uv[c] : null; uv[o2 + c * 2] = q ? q[0] : 0; uv[o2 + c * 2 + 1] = q ? q[1] : .5; tile[o + c * 3] = t.col; tile[o + c * 3 + 1] = t.row; tile[o + c * 3 + 2] = tz; }
+      }
+    }
+    const lp = []; for (const l of model.lasers) lp.push(...scene(l));
+    // booster flames: two triangles per quad, with texture coordinates (across, along)
+    const fp = [], fu = [];
+    for (const q of model.flames || []) {
+      const P = q.map(scene), U = [[0, 0], [0, 1], [1, 1], [1, 0]];
+      for (const k of [0, 1, 2, 2, 3, 0]) { fp.push(...P[k]); fu.push(...U[k]); }
+    }
+    buf = { pos: fill('pos', pos), nor: fill('nor', nor), uv: same ? glb.uv : fill('uv', uv), tile: same ? glb.tile : fill('tile', tile), n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
+      flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
+    if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
+      atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      atlasCv = ShipTextures.atlas(); refreshAtlasUrl(); fetchChart();
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCv);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+  }
+  // perspective: how strongly things nearer the camera grow (1 / camera distance, in scene units); 0 in an orthographic view
+  // Zooming moves the camera (a dolly), it does not change the field of view: the further in, the closer the camera and the stronger the perspective.
+  // The field of view is a setting of its own (View menu). distance = radius / tan(fov / 2), shrinking as 1 / zoom.
+  const pers = () => (ortho ? 0 : zoom * Math.tan(fov * Math.PI / 360) / radius);
+  const rot = () => {
+    const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return [c, cp * s, -sp * s, -s, cp * c, -sp * c, 0, sp, cp];          // column-major: tilt after turn
+  };
+  // The canvas box is read once and reused: asking the browser for it after the page changed makes it work the whole layout out again, which is slow on a busy page.
+  let rectC = null, rectT = 0;
+  const crect = () => { const t = performance.now(); if (!rectC || t - rectT > 150) { rectC = cv.getBoundingClientRect(); rectT = t; } return rectC; };
+  const dirtyRect = () => { rectC = null; };
+  if (window.ResizeObserver) new ResizeObserver(dirtyRect).observe(cv);
+  window.addEventListener('resize', dirtyRect); window.addEventListener('scroll', dirtyRect, true); cv.addEventListener('pointerdown', dirtyRect, true);
+  function size() {
+    const r = crect(), d = dprNow() * rscale;
+    const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w, h, d };
+  }
+  function drawGL() {
+    const { w, h, d } = size();
+    gl.viewport(0, 0, w, h); gl.clearColor(0.027 * bgA, 0.031 * bgA, 0.039 * bgA, bgA); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!model || !model.bounds || !model.faces.length) return empty(w, h, d);
+    if (!prog) initGL();
+    if (!buf) upload();
+    const sc = Math.min(w, h) * 0.5 / radius * zoom, uScale = [sc / (w / 2), sc / (h / 2)], uPan = [2 * pan[0] * d / w, -2 * pan[1] * d / h], R = new Float32Array(rot());
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+    gl.useProgram(prog);
+    gl.uniformMatrix3fv(loc(prog, 'uRot'), false, R);
+    gl.uniform2fv(loc(prog, 'uScale'), uScale); gl.uniform2fv(loc(prog, 'uPan'), uPan); gl.uniform1f(loc(prog, 'uPers'), pers());
+    gl.uniform1f(loc(prog, 'uDepth'), 0.5 / radius);
+    gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(loc(prog, 'uTex'), 0);
+    const ship = hsv(hue / 360, .7, 1).map(x => x / 255);
+    gl.uniform3f(loc(prog, 'uShip'), ship[0], ship[1], ship[2]);
+    for (const [name, b, n] of [['aPos', buf.pos, 3], ['aNor', buf.nor, 3], ['aUv', buf.uv, 2], ['aTile', buf.tile, 3]]) {
+      const loc = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
+    }
+    gl.uniform1f(loc(prog, 'uAlpha'), xray ? .3 : 1);
+    if (xray) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }          // X-ray: see through the hull
+    gl.drawArrays(gl.TRIANGLES, 0, buf.ns * 3);
+    if (xray) { gl.depthMask(true); gl.disable(gl.BLEND); }
+    if (buf.n > buf.ns * 3) {                                                                  // the other parts while a part is edited
+      gl.uniform1f(loc(prog, 'uAlpha'), .13); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.drawArrays(gl.TRIANGLES, buf.ns * 3, buf.n - buf.ns * 3); gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+    for (const name of ['aPos', 'aNor', 'aUv', 'aTile']) gl.disableVertexAttribArray(gl.getAttribLocation(prog, name));
+    if (buf.flame) {                                         // booster flames: added light, hidden behind the hull but not hiding anything
+      gl.useProgram(fprog);
+      gl.uniformMatrix3fv(loc(fprog, 'uRot'), false, R);
+      gl.uniform2fv(loc(fprog, 'uScale'), uScale); gl.uniform2fv(loc(fprog, 'uPan'), uPan); gl.uniform1f(loc(fprog, 'uPers'), pers());
+      gl.uniform1f(loc(fprog, 'uDepth'), 0.5 / radius);
+      const fl = hsv(hue / 360, .45, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
+      gl.uniform2f(loc(fprog, 'uFlick'), flick(), 0.8 + 0.2 * flick());
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+      for (const [name, b, n] of [['aPos', buf.flame, 3], ['aUv', buf.flameUv, 2]]) {
+        const loc = gl.getAttribLocation(fprog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, buf.nf);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+      for (const name of ['aPos', 'aUv']) gl.disableVertexAttribArray(gl.getAttribLocation(fprog, name));
+    }
+    const sh = firing ? shots(now / 1000) : [];
+    if (sh.length) {                                         // shots: bars built on the CPU in clip space, added light
+      if (!shotBuf) shotBuf = gl.createBuffer();
+      const M = rot(), PR = pers(), px = p => { const k = 1 / Math.max(.15, 1 - PR * (M[2] * p[0] + M[5] * p[1] + M[8] * p[2])); return [(M[0] * p[0] + M[3] * p[1] + M[6] * p[2]) * uScale[0] * k + uPan[0], (M[1] * p[0] + M[4] * p[1] + M[7] * p[2]) * uScale[1] * k + uPan[1], Math.max(-.999, Math.min(.999, -(M[2] * p[0] + M[5] * p[1] + M[8] * p[2]) * 0.5 / radius - .3))]; };   // well toward the viewer, so the hull does not slice a shot as it leaves the gun (only a really tall part covers it)     // clamped: a far shot is never cut by the depth limits
+      const V = [], sl = SLREF;
+      const pxu = Math.min(w, h) * 0.5 / radius * zoom;                                  // pixels per model unit
+      const fh = Math.max(.5 * d, .8 * WID * sl * pxu * 1.6);                                 // (no big floor: shots grow and shrink with the zoom)                           // half-height of a trailing fragment: the same for every shot, big or small
+      for (let i = 0; i < sh.length; i += 10) {
+        const A = px(sh.slice(i, i + 3)), B = px(sh.slice(i + 3, i + 6)), zf = sh[i + 7], seed = sh[i + 8], life = sh[i + 9];
+        let ux = (A[0] - B[0]) * w / 2, uy = (A[1] - B[1]) * h / 2; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
+        const hh = Math.max(.6 * d, 0.8 * WID * Math.pow(zf, 1.5) * sl * pxu * 1.6);   // half-height of the body: thin for a small shot, thick for a big one
+        const nx = -uy, ny = ux, bl = Math.max(1, l / 2 / hh + 1);                       // seen end-on the body shortens to a round dot                       // body half-length in half-heights
+        const C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2], al = sh[i + 6];
+        const quad = (off, unit, x0, x1, y0, y1, a, g, ty = 1, sz = 0) => { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]])
+          V.push(C[0] + (ux * (off + x * unit)) * 2 / w + nx * y * unit * ty * 2 / w, C[1] + (uy * (off + x * unit)) * 2 / h + ny * y * unit * ty * 2 / h, x, y, a, C[2] + dz * (off + x * unit), g, sz); };
+        const dz = (A[2] - B[2]) / l;                                                      // depth changes along the shot, so a hull can hide just part of it
+        const R = (l / 2 + hh) * 2.4 / hh;
+        const solo = seed < 0;
+        if (!solo) quad(-.3 * (l / 2 + hh), hh, -R, R, -R, R, -al, 0);   // the halo sits a little behind the head, so it covers the first pieces too                                      // halo (no edge)
+        quad(0, hh, -bl - 5, bl + 5, -5, 5, al, bl, 1, zf);                                 // body, core and bloom
+        // trailing pieces, as in the recording of the real game: 4-5 small rounded pieces behind the head, each smaller and fainter than the one before.
+        // Just after the shot leaves they touch the head (one continuous streak) and within ~0.13 s they come apart; the gaps keep growing slowly after that.
+        // They stay the same size whatever the shot size.
+        const n = solo ? 0 : 4 + Math.floor(seed * 2), g = 1 - Math.exp(-life / .05) + .6 * life;
+        let used = l / 2 + hh * .3, gaps = 0;                                                  // where the pieces start: the rear end of the head
+        for (let k = 0; k < n; k++) {
+          const sz = fh * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = 1.1 + .3 * hashf(seed * 17 + k);
+          gaps += fh * (.35 + .2 * k + .25 * hashf(seed * 53 + k * 3));
+          quad(-(used + sz * asp + g * gaps), sz, -asp - 1.6, asp + 1.6, -3.2, 3.2, al * Math.pow(.82, k), -asp, 1);
+          used += 2 * sz * asp;
+        }
+      }
+      gl.useProgram(bprog);
+      const sc3 = hsv(hue / 360, .6, 1).map(x => x / 255); gl.uniform3f(loc(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, shotBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+      const L = ['aClip', 'aUv', 'aA', 'aZ', 'aG', 'aS'].map(n => gl.getAttribLocation(bprog, n)), SZ = [2, 2, 1, 1, 1, 1];
+      let off = 0; L.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, SZ[k], gl.FLOAT, false, 32, off); off += SZ[k] * 4; });
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);      // hidden behind the hull, never hiding it
+      gl.drawArrays(gl.TRIANGLES, 0, V.length / 8);
+      gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
+    }
+  }
+
+  /* 2D fallback: triangles sorted far to near */
+  function draw2D() {
+    const { w, h, d } = size();
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#07080a'; ctx.fillRect(0, 0, w, h);
+    if (!model || !model.bounds || !model.faces.length) return empty(w, h, d);
+    const sc = Math.min(w, h) * 0.5 / radius * zoom, cx = w / 2 + pan[0] * d, cy = h / 2 + pan[1] * d;
+    const M = rot(), tr = p => [M[0] * p[0] + M[3] * p[1] + M[6] * p[2], M[1] * p[0] + M[4] * p[1] + M[7] * p[2], M[2] * p[0] + M[5] * p[1] + M[8] * p[2]];
+    const pts = model.vertices.map(v => tr(scene(v)));
+    const order = model.faces.map(f => ({ f, z: (pts[f.i[0]][2] + pts[f.i[1]][2] + pts[f.i[2]][2]) / 3 })).sort((a, b) => a.z - b.z);
+    const sh = firing ? shots(now / 1000) : [];
+    const drawShots = behind => {                          // painter's order: a shot whose head is behind the middle of the ship goes under the hull
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (let i = 0; i < sh.length; i += 10) {
+        const A = tr(sh.slice(i, i + 3)), B = tr(sh.slice(i + 3, i + 6));
+        if ((A[2] + B[2]) / 2 < 0 !== behind) continue;
+        const f = sh[i + 7], mx = cx + (A[0] + B[0]) / 2 * sc, my = cy - (A[1] + B[1]) / 2 * sc, R = (Math.hypot((A[0] - B[0]) * sc, (A[1] - B[1]) * sc) / 2 + Math.max(3, 3.5 * d) * Math.sqrt(f)) * 1.9;
+        const hg = ctx.createRadialGradient(mx, my, 0, mx, my, R); hg.addColorStop(0, `rgba(${ACCENT[0]},${ACCENT[1]},${ACCENT[2]},${.22 * sh[i + 6]})`); hg.addColorStop(1, `rgba(${ACCENT[0]},${ACCENT[1]},${ACCENT[2]},0)`);
+        if (sh[i + 8] >= 0) { ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(mx, my, R, 0, 7); ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(cx + A[0] * sc, cy - A[1] * sc); ctx.lineTo(cx + B[0] * sc, cy - B[1] * sc);
+        const hh = 0.8 * Math.max(3, 3.5 * d) * Math.sqrt(f), al = sh[i + 6], L = Math.hypot((A[0] - B[0]) * sc, (A[1] - B[1]) * sc) || 1;
+        ctx.strokeStyle = `rgba(${ACCENT[0]},${ACCENT[1]},${ACCENT[2]},${.6 * al})`; ctx.lineWidth = hh * 1.6; ctx.stroke();          // flat body
+        const rx = cx + B[0] * sc, ry = cy - B[1] * sc, ux = (A[0] - B[0]) * sc / L, uy = -(A[1] - B[1]) * sc / L;                  // the rear end and the flight direction on screen
+        ctx.fillStyle = `rgba(255,255,255,${.95 * al})`; ctx.beginPath(); ctx.arc(rx + ux * L * .3, ry + uy * L * .3, hh * 1.4, 0, 7); ctx.fill();   // bright core
+        for (let k = 0, back = hh * 2.5; k < 3 + Math.floor(sh[i + 8] * 3); k++) { back += hash(sh[i + 8] * 31 + k) * hh + hh * .6; ctx.fillStyle = `rgba(255,255,255,${.7 * al * (1 - .18 * k)})`; ctx.beginPath(); ctx.arc(rx - ux * back, ry - uy * back, Math.max(2, 2.2 * d) * (.6 + .6 * hash(sh[i + 8] * 17 + k)), 0, 7); ctx.fill(); }   // fragments behind
+      }
+      ctx.lineCap = 'butt'; ctx.globalCompositeOperation = 'source-over';
+    };
+    drawShots(true);
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(.6, w / 900);
+    for (const { f } of order) {
+      const a = pts[f.i[0]], b = pts[f.i[1]], c = pts[f.i[2]];
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
+      const k = 0.35 + 0.65 * Math.abs((nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / (nl * LL)), col = base(f.tex, .3);
+      const fill = `rgb(${Math.round(col[0] * k)},${Math.round(col[1] * k)},${Math.round(col[2] * k)})`;
+      ctx.beginPath(); ctx.moveTo(cx + a[0] * sc, cy - a[1] * sc); ctx.lineTo(cx + b[0] * sc, cy - b[1] * sc); ctx.lineTo(cx + c[0] * sc, cy - c[1] * sc); ctx.closePath();
+      ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.fill(); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'lighter';              // booster flames as soft added light
+    for (const q of model.flames || []) {
+      const P = q.map(v => tr(scene(v))), X = p => cx + p[0] * sc, Y = p => cy - p[1] * sc;
+      const m0 = [(P[0][0] + P[3][0]) / 2, (P[0][1] + P[3][1]) / 2], m1 = [(P[1][0] + P[2][0]) / 2, (P[1][1] + P[2][1]) / 2];
+      const g = ctx.createLinearGradient(cx + m0[0] * sc, cy - m0[1] * sc, cx + m1[0] * sc, cy - m1[1] * sc);
+      const fk = flick(); g.addColorStop(0.25, `rgba(140,220,245,${0.3 * (0.8 + 0.2 * fk)})`); g.addColorStop(Math.max(0.3, fk), 'rgba(140,220,245,0)');
+      ctx.beginPath(); ctx.moveTo(X(P[0]), Y(P[0])); for (let k = 1; k < 4; k++) ctx.lineTo(X(P[k]), Y(P[k])); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    }
+    drawShots(false);                                      // shots in front of the ship (the ones behind it were drawn first)
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  const empty = () => {};                                    // nothing to draw: the canvas stays blank
+  // booster flicker: flame length jumps a little many times a second (sum of fast sines + a stepped random kick), 0.9..1 of full length
+  let flickT = 0, flickV = 1;
+  const flick = () => flickV;
+  const tick = t => {
+    const k = Math.floor(t / 45);                                  // new random kick every ~45 ms
+    if (k !== flickT) { flickT = k; flickV = Math.max(0.9, Math.min(1, 0.95 + 0.025 * Math.sin(t * 0.045) + 0.015 * Math.sin(t * 0.113) + (Math.random() - 0.5) * 0.03)); }
+  };
+  // The picture is only redrawn when something changes. The booster flames flicker only while Fire is on, or when "Animate booster flames" is switched on in Options:
+  // an animation that never stops keeps the graphics card busy all the time, even when you do nothing.
+  let flameAnim = false; const needAnim = () => firing || (flameAnim && (model.flames || []).length > 0);
+  let animOn = false, lastAnim = 0;
+  const loop = t => {
+    if (!dlg.open || !model || !needAnim()) { animOn = false; return; }
+    if (t - lastAnim < 30) { requestAnimationFrame(loop); return; }                       // the flames and shots move at 30 pictures a second: half the work for the graphics card
+    lastAnim = t; now = t; tick(t); draw(true); requestAnimationFrame(loop);
+  };
+  let afterDraw = null;
+  // The selection overlay (grid, axes, outlines) is only redrawn when something asked for a redraw, not on every frame of the flame / shot animation.
+  let overlayDirty = true;
+  // Picture sharpness follows the speed: when the pictures come slowly (a slow graphics card, a huge ship, a very sharp screen) the 3D view is drawn with fewer
+  // pixels (down to half) and stretched; it sharpens again when things are fast. busyUntil: the camera is being turned, so the overlay may skip its costly parts.
+  // pixels per CSS pixel: Auto never goes above 1.5 (a sharp 3x phone screen has 9 times the pixels of a normal one), Fast is 1, Sharp is the screen's own
+  const dprNow = () => Math.min(window.devicePixelRatio || 1, quality === 'full' ? 8 : quality === 'fast' ? 1 : 1.5);
+  let rscale = 1, lastDraw = 0, slow = 0, fast = 0, quality = 'fast', busyUntil = 0, busyT = 0;
+  const bump = () => { busyUntil = performance.now() + 170; clearTimeout(busyT); busyT = setTimeout(() => redraw(), 190); };
+  const draw = anim => {
+    const t0 = performance.now(), dt = t0 - lastDraw; lastDraw = t0;
+    // Only a run of slow pictures one after the other counts (one slow picture, e.g. the page changing after a click, does not), and it sharpens again quickly.
+    if (dt > 0 && dt < 300) {
+      if (dt > 45) { slow++; fast = 0; } else { fast++; slow = 0; }
+      if (quality === 'auto') { if (slow >= 10 && rscale > .5) { rscale = Math.max(.5, rscale * .8); slow = 0; } else if (fast >= 20 && rscale < 1) { rscale = Math.min(1, rscale * 1.3); fast = 0; } }
+    } else { slow = 0; }
+    gl ? drawGL() : draw2D(); if (afterDraw && (!anim || overlayDirty)) { overlayDirty = false; afterDraw(); }
+  };
+  let framePending = false;                                    // many redraw() calls in one frame draw once
+  const redraw = () => {
+    overlayDirty = true;
+    if (!framePending) { framePending = true; requestAnimationFrame(t => { framePending = false; now = t; draw(); }); }
+    if (!animOn && dlg.open && model && needAnim()) { animOn = true; requestAnimationFrame(loop); }
+  };
+  // one finger / mouse drag turns the ship; two fingers pinch to zoom (and a double tap resets the view)
+  const ptrs = new Map(); let pinch = 0, lastTap = 0;
+  const gap = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  let hook = null, hooked = null, panning = false;
+  const mid2 = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };                            // the workspace can take a pointer first (gizmo handles, picking parts)
+  cv.addEventListener('pointerdown', e => {
+    if (hook && ptrs.size === 0 && hook.down(e)) { hooked = e.pointerId; cv.setPointerCapture(e.pointerId); return; }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId);
+    panning = e.pointerType !== 'touch' && e.shiftKey && (e.button === 2 || e.button === 1);      // right drag turns; Shift + right (or middle) drag pans; a left drag is a box select (the workspace takes it first)
+    if (e.button === 1) e.preventDefault();
+    if (ptrs.size === 2) { pinch = gap(); drag = null; } else if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (hook && hooked === e.pointerId) { hook.move(e); return; }
+    if (hook && !ptrs.size && hook.hover) hook.hover(e);
+    if (!ptrs.has(e.pointerId)) return;
+    const before = ptrs.size >= 2 ? mid2() : null;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); bump();
+    if (ptrs.size >= 2) { const g = gap(), m2 = mid2(); zoom = Math.max(.2, Math.min(30, zoom * g / pinch)); pinch = g; pan = [pan[0] + m2.x - before.x, pan[1] + m2.y - before.y]; redraw(); return; }
+    if (!drag) return;
+    if (panning) { pan = [pan[0] + e.clientX - drag.x, pan[1] + e.clientY - drag.y]; drag = { x: e.clientX, y: e.clientY }; redraw(); return; }
+    yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(0, Math.min(Math.PI, pitch + (e.clientY - drag.y) * 0.01 * flip)); ortho = false; axisView = null;       // turning the camera by hand: perspective again
+    drag = { x: e.clientX, y: e.clientY }; redraw();
+  });
+  const end = e => {
+    const was = ptrs.size; ptrs.delete(e.pointerId);
+    if (ptrs.size === 1) { const [p] = [...ptrs.values()]; drag = { x: p.x, y: p.y }; } else drag = null;       // one finger left after a pinch: carry on turning
+    if (e.type === 'pointerup' && was === 1 && e.pointerType === 'touch') {                                      // double tap
+      const t = performance.now(); if (t - lastTap < 320) { zoom = 1; pan = [0, 0]; view('iso'); lastTap = 0; } else lastTap = t;
+    }
+  };
+  const endHooked = e => { if (hooked === e.pointerId) { hooked = null; hook.up(e); return true; } return false; };
+  cv.addEventListener('pointerup', e => { if (!endHooked(e)) end(e); }); cv.addEventListener('pointercancel', e => { if (!endHooked(e)) end(e); });
+  cv.addEventListener('pointerleave', () => { if (hook && hook.leave) hook.leave(); });
+  // wheel: zoom towards the cursor; Ctrl + wheel changes how fast the wheel zooms (remembered)
+  try { const k = parseFloat(localStorage.getItem('ship-studio:zoomk')); if (k > 0) zk = Math.min(8, Math.max(.1, k)); } catch (e) {}
+  const setFlip = (on, save = true) => {                                                  // the other way round: drag the model like a ball, or move the camera
+    flip = on ? -1 : 1; const b = $('invRot'); if (b) b.setAttribute('aria-pressed', String(on));
+    if (save) { try { localStorage.setItem('ship-studio:invert', on ? '1' : '0'); } catch (e) {} }
+  };
+  try { setFlip(localStorage.getItem('ship-studio:invert') === '1', false); } catch (e) {}
+  const invBtn = $('invRot'); if (invBtn) invBtn.onclick = () => { setFlip(flip === 1); toast(flip === -1 ? 'Up / down drag inverted' : 'Up / down drag normal'); };
+  const setFov = (d, save = true) => {
+    fov = Math.max(10, Math.min(120, Math.round(d))); const i = $('fov'); if (i) i.value = fov; const o = $('fovOut'); if (o) o.textContent = fov + '°';
+    if (save) { try { localStorage.setItem('ship-studio:fov', String(fov)); } catch (e) {} }
+    redraw();
+  };
+  try { const f = parseFloat(localStorage.getItem('ship-studio:fov')); if (f >= 10 && f <= 120) setFov(f, false); else setFov(fov, false); } catch (e) { setFov(fov, false); }
+  const fovIn = $('fov'); if (fovIn) { fovIn.oninput = () => setFov(+fovIn.value); $('fovReset').onclick = () => setFov(35); }
+  let toastT = 0;
+  const toast = t => { const el = $('opLine'); if (!el || !el.hidden && el.dataset.op) return; el.hidden = false; el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if (!el.dataset.op) el.hidden = true; }, 1300); };
+  const zoomAt = (f, x, y) => {                                                         // keep the point under (x, y) where it is
+    const r = crect(), cx = x - r.left - r.width / 2, cy = y - r.top - r.height / 2, z2 = Math.max(.2, Math.min(30, zoom * f)), k = z2 / zoom;
+    pan = [cx - (cx - pan[0]) * k, cy - (cy - pan[1]) * k]; zoom = z2; redraw();
+  };
+  cv.addEventListener('wheel', e => {
+    e.preventDefault(); bump();
+    if (hook && hook.wheel && hook.wheel(e)) return;                                   // (the loop cut uses the wheel for the number of cuts)
+    if (e.ctrlKey) {
+      zk = Math.min(8, Math.max(.1, zk * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); zk = Math.round(zk * 100) / 100;
+      try { localStorage.setItem('ship-studio:zoomk', String(zk)); } catch (err) {}
+      toast(`Zoom speed ×${zk}  (Ctrl + wheel)`); return;
+    }
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    zoomAt(Math.exp(-dy * 0.0015 * zk), e.clientX, e.clientY);
+  }, { passive: false });
+  cv.addEventListener('keydown', e => {                                                 // with the view focused: arrows move the camera, + / - zoom, Home resets
+    const step = e.shiftKey ? 80 : 30, r = crect(); let used = true;
+    if (e.key === 'ArrowLeft') pan = [pan[0] + step, pan[1]]; else if (e.key === 'ArrowRight') pan = [pan[0] - step, pan[1]];
+    else if (e.key === 'ArrowUp') pan = [pan[0], pan[1] + step]; else if (e.key === 'ArrowDown') pan = [pan[0], pan[1] - step];
+    else if (e.key === '+' || e.key === '=') zoomAt(1.2, r.left + r.width / 2, r.top + r.height / 2); else if (e.key === '-') zoomAt(1 / 1.2, r.left + r.width / 2, r.top + r.height / 2);
+    else if (e.key === 'Home') { pan = [0, 0]; zoom = 1; } else used = false;
+    if (used) { e.preventDefault(); redraw(); }
+  });
+  cv.addEventListener('dblclick', () => { if (hook && hook.dbl) return; zoom = 1; pan = [0, 0]; view('iso'); });
+  // The six axis views: the axis points at the viewer. A view along an axis is orthographic (flat); turning the camera by hand brings perspective back.
+  const AXVIEW = { '+z': [0, 0], '-z': [0, Math.PI], '+x': [-Math.PI / 2, Math.PI / 2], '-x': [Math.PI / 2, Math.PI / 2], '+y': [0, Math.PI / 2], '-y': [Math.PI, Math.PI / 2] };
+  const VIEWNAME = { '+z': 'Top (+Z)', '-z': 'Bottom (-Z)', '+x': 'Right (+X)', '-x': 'Left (-X)', '+y': 'Rear (+Y)', '-y': 'Front (-Y)' };
+  function viewAxis(k) { const v = AXVIEW[k]; yaw = v[0]; pitch = v[1]; ortho = true; axisView = k; redraw(); toast(`${VIEWNAME[k]} · orthographic (turn the camera for perspective, Numpad 5 switches)`); }
+  function view(name) {
+    const m = { top: '+z', bottom: '-z', side: '-x', front: '-y' }[name];
+    if (m) { viewAxis(m); return; }
+    yaw = -0.5; pitch = 0.9; ortho = false; axisView = null; redraw();
+  }
+  const setOrtho = on => { ortho = on; if (!on) axisView = null; redraw(); toast(on ? 'Orthographic' : 'Perspective'); };
+  window.addEventListener('resize', () => { if (dlg.open) redraw(); });
+  // the color control: slider, quick swatches and a readout, kept in step; the last color is remembered
+  const setHue = (h, save = true) => {
+    hue = ((Math.round(h) % 360) + 360) % 360; ACCENT = hsv(hue / 360, .7, 1);
+    const r = $('hue'); r.value = hue; r.setAttribute('aria-valuetext', hue + ' degrees');
+    $('hueOut').textContent = hue + '°'; r.style.setProperty('--thumb', `hsl(${hue} 100% 65%)`);
+    document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === hue)));
+    if (save) { try { localStorage.setItem('ship-studio:hue', String(hue)); } catch (e) {} }
+    redraw();
+  };
+  $('hue').addEventListener('input', e => setHue(+e.target.value));
+  $('swatches').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHue(+b.dataset.h); });
+  try { const h = parseInt(localStorage.getItem('ship-studio:hue'), 10); if (Number.isFinite(h)) setHue(h, false); else setHue(hue, false); } catch (e) { setHue(hue, false); }
+  const fire = on => { firing = on; redraw(); };
+  // screen position (CSS pixels in the canvas, y down) and depth (smaller = nearer) of a model vertex [L, F, A]
+  // a function that projects model points to the canvas (computes the camera once: use it when projecting many points)
+  const projector = () => {
+    const r = crect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), pe = pers();
+    return v => {
+      const q = scene(v), zr = M[2] * q[0] + M[5] * q[1] + M[8] * q[2], den = 1 - pe * zr;
+      if (den <= .02) return { x: NaN, y: NaN, d: -zr, w: 0 };                              // behind the camera
+      const k = 1 / den;
+      return { x: W / 2 + pan[0] + sc * k * (M[0] * q[0] + M[3] * q[1] + M[6] * q[2]), y: H / 2 + pan[1] - sc * k * (M[1] * q[0] + M[4] * q[1] + M[7] * q[2]), d: -zr, w: 1 / k };
+    };
+  };
+  const toScreen = v => projector()(v);
+  // a picture of the 3D view as a PNG (optionally with a see-through background)
+  const snapshot = (transparent, done) => {
+    if (!gl || !model) return done(null);
+    bgA = transparent ? 0 : baseA; drawGL();
+    cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
+  };
+  return { dpr: dprNow, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+      load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
+      if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
+    }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
+    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, atlasUrl: () => atlasObj, onAtlas: f => atlasListeners.push(f), camSig: () => [yaw, pitch, zoom, pan[0], pan[1], fov, ortho, radius, mid[0], mid[1], mid[2], cv.clientWidth, cv.clientHeight].join(','), model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+})();
+
+document.querySelectorAll('.vtool button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
+// the Fire button: only for ships whose cannons are known; the cannon figures are shown beside it
+function setGuns(m, keep = false) {
+  const g = (m && m.guns) || [], b = $('fireBtn'), info = $('gunInfo'), on = keep && g.length > 0 && viewer.isFiring();   // keep: Fire stays on if it was on and the ship still has guns
+  b.hidden = false; b.disabled = !g.length; b.title = g.length ? 'Fire the cannons (F)' : 'This ship has no cannon: add a cannon to a body (Properties, Cannon) to fire'; b.setAttribute('aria-pressed', String(on)); viewer.fire(on);
+  info.hidden = !g.length; if (!g.length) return;
+  const r = (a, f = x => x) => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? String(f(lo)) : f(lo) + '–' + f(hi); };
+  info.textContent = `${g.length} cannon${g.length > 1 ? 's' : ''} · damage ${r(g.flatMap(x => x.damage))} · ${r(g.map(x => x.rate))} shots/s · speed ${r(g.flatMap(x => x.speed))}` +
+    (g.some(x => x.number > 1) ? ' · multi-shot' : '') + ' · the motion is illustrative';
+}
+$('fireBtn').onclick = () => { const on = $('fireBtn').getAttribute('aria-pressed') !== 'true'; $('fireBtn').setAttribute('aria-pressed', String(on)); viewer.fire(on); };
+
+$('fireBtn').onclick = () => { const on = $('fireBtn').getAttribute('aria-pressed') !== 'true'; $('fireBtn').setAttribute('aria-pressed', String(on)); viewer.fire(on); };
+// narrow screens: Workspace, 3D model, Properties and Code are four tabs; wide screens show the workspace, the model and one of Properties / Code
+let curPane = 'model', sidePane = 'props';
+const wideQ = matchMedia('(min-width: 1000px)');
+function pane(name) {
+  curPane = name; if (name === 'props' || name === 'code') sidePane = name;
+  if (name === 'code') setTimeout(() => { Workspace.flush().then(() => { colorize(); Workspace.codeFocus(true); }); }, 0);                  // (the code text waits while the Code tab is not shown)
+  const wide = wideQ.matches;
+  for (const n of ['work', 'model', 'props', 'code']) {
+    const el = $('pane' + n[0].toUpperCase() + n.slice(1)), show = wide ? (n === 'work' || n === 'model' || n === sidePane) : n === name;
+    el.hidden = !show; el.classList.toggle('off', !show);
+  }
+  document.querySelectorAll('.dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pane === (b.closest('.sidetabs') ? sidePane : name))));
+  if (name === 'model' || wide) viewer.redraw();
+}
+wideQ.addEventListener('change', () => pane(curPane));
+document.querySelectorAll('.dtabs button').forEach(b => b.onclick = () => pane(b.dataset.pane));
+
+/* colours, Tab / Enter indentation and key suggestions in the code box (helpers live in editor.js) */
+// the text the box shows (with folded blocks collapsed); ta.value itself gives the whole code, folded or not (see the folding below)
+const NATIVE_VALUE = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value'), taShown = el => NATIVE_VALUE.get.call(el);
+// the colored text; a line that stands for folded lines gets a color of its own
+const markFolds = text => {
+  const html = ShipEditor.highlight(text); if (!/\u2026 \d+ lines? folded/.test(text)) return html;
+  const src = text.split('\n'), out = html.split('\n'); if (src.length !== out.length) return html;
+  return out.map((h, i) => (/^ *\u2026 \d+ lines? folded/.test(src[i]) ? `<span class="foldmark">${src[i].replace(/[\u200b-\u200d]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>` : h)).join('\n');
+};
+const colorize = (() => {
+  const ta = $('codeText'), col = $('codeColor'), list = $('acList'), wrap = ta.parentNode;
+  const sync = () => { col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList(); };
+  const paneOff = () => { const e = $('paneCode'); return e.hidden || e.classList.contains('off'); };
+  let stale = false;
+  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = markFolds(taShown(ta)) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener('scroll', sync);
+  // apply an edit as typing, so Ctrl+Z still works
+  const edit = ed => {
+    ta.focus(); if (ed.skip) { ta.setSelectionRange(ed.selStart, ed.selEnd); return; }
+    ta.setSelectionRange(ed.start, ed.end);
+    if (!document.execCommand || !document.execCommand('insertText', false, ed.insert)) { ta.setRangeText(ed.insert, ed.start, ed.end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    ta.setSelectionRange(ed.selStart, ed.selEnd);
+  };
+  const CLOSE_KEYS = '([{"\')]}';
+  // suggestions
+  let sug = null, sel = 0, leaveOnTab = false;
+  function hideList() { sug = null; list.hidden = true; }
+  const showList = force => {
+    const r = ta.selectionStart === ta.selectionEnd ? ShipEditor.suggest(ta.value, ta.selectionStart, force) : null;
+    if (!r) { hideList(); return; }
+    sug = r; sel = 0;
+    list.innerHTML = r.items.map((it, i) => `<li role="option" data-i="${i}"${i === 0 ? ' aria-selected="true"' : ''}>${it.label}</li>`).join('');
+    // place the list under the caret: line and column times the size of a character
+    const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 18, c = document.createElement('canvas').getContext('2d');
+    c.font = cs.fontSize + ' ' + cs.fontFamily; const cw = c.measureText('0').width;
+    const before = ta.value.slice(0, r.from).split('\n'), line = before.length - 1, colN = before[line].length;
+    list.hidden = false;
+    const x = parseFloat(cs.paddingLeft) + 1 + colN * cw - ta.scrollLeft, y = parseFloat(cs.paddingTop) + 1 + (line + 1) * lh - ta.scrollTop;
+    list.style.left = Math.max(0, Math.min(x, wrap.clientWidth - list.offsetWidth - 4)) + 'px';
+    list.style.top = (y + list.offsetHeight > wrap.clientHeight && y - lh - list.offsetHeight > 0 ? y - lh - list.offsetHeight : y) + 'px';
+  };
+  const mark = () => { [...list.children].forEach((li, i) => { li.toggleAttribute('aria-selected', i === sel); if (i === sel) li.scrollIntoView({ block: 'nearest' }); }); };
+  const accept = i => {
+    const it = sug.items[i], from = sug.from, to = sug.to; hideList();
+    const at = from + it.insert.length;
+    edit({ start: from, end: to, insert: it.insert, selStart: at, selEnd: at });
+  };
+  list.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li && sug) { e.preventDefault(); accept(+li.dataset.i); } });
+  ta.addEventListener('blur', hideList);
+  ta.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.code === 'Space') { e.preventDefault(); showList(true); return; }
+    if (sug) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : sug.items.length - 1)) % sug.items.length; mark(); return; }
+      if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter') { e.preventDefault(); accept(sel); return; }
+      if (e.key === 'Escape') { e.preventDefault(); hideList(); return; }
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {                         // brackets and quotes close themselves
+      if (e.key.length === 1 && (CLOSE_KEYS.includes(e.key))) { const ed = ShipEditor.pairEdit(ta.value, ta.selectionStart, ta.selectionEnd, e.key); if (ed) { e.preventDefault(); hideList(); edit(ed); return; } }
+      if (e.key === 'Backspace') { const ed = ShipEditor.backspacePair(ta.value, ta.selectionStart, ta.selectionEnd); if (ed) { e.preventDefault(); edit(ed); return; } }
+    }
+    if (e.key === 'Escape') { leaveOnTab = true; return; }             // Esc, then Tab, moves the focus on (keyboard users are not trapped)
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (leaveOnTab) { leaveOnTab = false; return; }
+      e.preventDefault(); edit(ShipEditor.tabEdit(ta.value, ta.selectionStart, ta.selectionEnd, e.shiftKey)); return;
+    }
+    leaveOnTab = false;
+    if (e.key === 'Enter' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); edit(ShipEditor.enterEdit(ta.value, ta.selectionStart, ta.selectionEnd)); }
+  });
+  ta.addEventListener('input', e => { paint(); if (e.inputType === 'insertText' || e.inputType === 'deleteContentBackward') showList(false); else hideList(); });
+  paint();
+  return paint;
+})();
+
+/* folding: a line that ends with ":" opens a block (the lines below it that are indented more); its margin arrow collapses the block to one line.
+   The folds are for reading: the box shows the shortened text, ta.value still gives the whole code, and the first edit (a key, a paste) or a new
+   text from the Workspace opens everything again, so editing always happens on the real text. */
+window.codeFold = (() => {
+  const ta = $('codeText'), wrap = ta.parentNode, gut = document.createElement('div'); gut.id = 'codeGutter'; gut.setAttribute('aria-hidden', 'true'); wrap.appendChild(gut);
+  const folds = new Map(); let seq = 0, raf = 0;
+  const MARK = /^( *)\u2026 (\d+) lines? folded ([\u200b\u200c]+)\u200d$/, dec = z => parseInt(z.replace(/\u200b/g, '0').replace(/\u200c/g, '1'), 2), enc = n => n.toString(2).replace(/0/g, '\u200b').replace(/1/g, '\u200c') + '\u200d', indentOf = l => l.length - l.trimStart().length;
+  const expand = t => { let out = t, n = 0; while (n++ < 20) { let hit = false; out = out.split('\n').map(l => { const m = MARK.exec(l); if (m && folds.has(dec(m[3]))) { hit = true; return folds.get(dec(m[3])); } return l; }).join('\n'); if (!hit) break; } return out; };
+  Object.defineProperty(ta, 'value', { configurable: true, get() { return folds.size ? expand(taShown(ta)) : taShown(ta); }, set(v) { folds.clear(); NATIVE_VALUE.set.call(ta, v); render(); } });
+  const block = (lines, i) => {                                                  // [first, last] of the block below header line i, or null
+    const L = lines[i]; if (!/:\s*$/.test(L) || MARK.test(L)) return null; const h = indentOf(L); let j = i + 1, last = -1;
+    while (j < lines.length) { const t = lines[j]; if (t.trim() === '') { j++; continue; } if (indentOf(t) > h) { last = j; j++; } else break; }
+    return last > i && !(last === i + 1 && MARK.test(lines[last])) ? [i + 1, last] : null;           // (a block that is already folded is only its marker line)
+  };
+  function foldAt(i, quiet) {
+    const lines = taShown(ta).split('\n'), b = block(lines, i); if (!b) return false;
+    const id = ++seq, hidden = lines.slice(b[0], b[1] + 1); folds.set(id, hidden.join('\n'));
+    lines.splice(b[0], b[1] - b[0] + 1, ' '.repeat(indentOf(lines[i]) + 2) + `\u2026 ${hidden.length} line${hidden.length > 1 ? 's' : ''} folded ${enc(id)}`);
+    NATIVE_VALUE.set.call(ta, lines.join('\n')); if (!quiet) { colorize(); render(); } return true;
+  }
+  function unfoldAt(i) {                                                         // i: the marker line
+    const lines = taShown(ta).split('\n'), m = MARK.exec(lines[i]); if (!m) return; const t = folds.get(dec(m[3])); folds.delete(dec(m[3]));
+    lines.splice(i, 1, ...t.split('\n')); NATIVE_VALUE.set.call(ta, lines.join('\n')); colorize(); render();
+  }
+  const caretFull = off => {                                                     // an offset in the shown text -> the same place in the whole text
+    const lines = taShown(ta).split('\n'); let pos = 0, full = 0;
+    for (const l of lines) { const m = MARK.exec(l), len = l.length + 1; if (off < pos + len) return m && folds.has(dec(m[3])) ? full : full + (off - pos); pos += len; full += (m && folds.has(dec(m[3])) ? expand(l).length : l.length) + 1; }
+    return full;
+  };
+  function unfoldAll() {
+    if (!folds.size) return; const a = ta.selectionStart, b = ta.selectionEnd, st = ta.scrollTop, A = caretFull(a), B = caretFull(b), whole = expand(taShown(ta));
+    folds.clear(); NATIVE_VALUE.set.call(ta, whole); ta.setSelectionRange(A, B); ta.scrollTop = st; colorize(); render();
+  }
+  function foldParts() {                                                         // every part (the blocks two levels in: bodies.main, wings.top ...) shrinks to its name
+    unfoldAll(); let lines = taShown(ta).split('\n'), done = true;
+    while (done) {
+      done = false; lines = taShown(ta).split('\n');
+      for (let i = lines.length - 1; i >= 0; i--) if (indentOf(lines[i]) === 4 && block(lines, i)) { foldAt(i, true); done = true; break; }
+    }
+    colorize(); render(); ta.scrollTop = 0;
+  }
+  function render() {
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      const pane = $('paneCode'); if (pane.hidden || pane.classList.contains('off')) return;
+      const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 18, pad = (parseFloat(cs.paddingTop) || 10) + 1, lines = taShown(ta).split('\n');
+      const first = Math.max(0, Math.floor((ta.scrollTop - pad) / lh) - 1), last = Math.min(lines.length - 1, Math.ceil((ta.scrollTop + ta.clientHeight) / lh) + 1); let h = '';
+      for (let i = first; i <= last; i++) {
+        if (MARK.test(lines[i])) continue;                                     // (the arrow of a folded block sits on its header line, where the ▾ was)
+        const mk = /:\s*$/.test(lines[i]) && i + 1 < lines.length && MARK.test(lines[i + 1]) && indentOf(lines[i + 1]) > indentOf(lines[i]), b = !mk && block(lines, i); if (!mk && !b) continue;
+        h += `<button type="button" tabindex="-1" data-line="${mk ? i + 1 : i}" data-open="${mk ? 1 : 0}" title="${mk ? 'Open this block' : 'Fold this block'}" style="top:${pad + i * lh - ta.scrollTop}px;height:${lh}px">${mk ? '▸' : '▾'}</button>`;
+      }
+      gut.innerHTML = h;
+    });
+  }
+  gut.addEventListener('mousedown', e => e.preventDefault());                    // (the text box keeps its caret)
+  gut.addEventListener('click', e => { const b = e.target.closest('[data-line]'); if (!b) return; const i = +b.dataset.line; if (b.dataset.open === '1') unfoldAt(i); else foldAt(i); });
+  ta.addEventListener('scroll', render); ta.addEventListener('input', render);
+  const editKey = e => !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || ['Enter', 'Backspace', 'Delete', 'Tab'].includes(e.key)) || ((e.ctrlKey || e.metaKey) && ['v', 'x', 'z', 'y'].includes(e.key.toLowerCase()));
+  ta.addEventListener('keydown', e => { if (folds.size && editKey(e)) unfoldAll(); }, true);
+  ta.addEventListener('beforeinput', () => { if (folds.size) unfoldAll(); }, true);
+  $('foldBtn').onclick = foldParts; $('unfoldBtn').onclick = unfoldAll;
+  new ResizeObserver(render).observe(ta); render();
+  return { active: () => folds.size > 0, unfoldAll, render };
+})();
+
+/* find and replace in the code (Ctrl+F while the code is shown) */
+(() => {
+  const ta = $('codeText'), fi = $('findIn'), ri = $('replIn'), bar = $('findBar'), cs = $('findCase');
+  const mirror = $('codeMirror'), esc2 = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  // the matches are painted on a copy of the text behind the code (a text field hides its selection while another field has the focus)
+  const paint = (all, cur) => {
+    if (bar.hidden || !all.length) { mirror.textContent = ''; return; }
+    const n = fi.value.length, t = ta.value; let out = '', last = 0;
+    all.forEach((pos, k) => { out += esc2(t.slice(last, pos)) + `<mark${k === cur ? ' class="cur"' : ''}>` + esc2(t.slice(pos, pos + n)) + '</mark>'; last = pos + n; });
+    mirror.innerHTML = out + esc2(t.slice(last)) + '\n'; mirror.scrollTop = ta.scrollTop; mirror.scrollLeft = ta.scrollLeft;
+  };
+  ta.addEventListener('scroll', () => { mirror.scrollTop = ta.scrollTop; mirror.scrollLeft = ta.scrollLeft; });
+  const matches = () => { const q = fi.value; if (!q) return []; const hay = cs.checked ? ta.value : ta.value.toLowerCase(), n = cs.checked ? q : q.toLowerCase(), out = []; let i = 0;
+    while ((i = hay.indexOf(n, i)) >= 0) { out.push(i); i += n.length; } return out; };
+  const count = (all, cur) => { $('findCount').textContent = !fi.value ? '' : all.length ? `${cur >= 0 ? cur + 1 : '–'} of ${all.length}` : 'no matches'; };
+  const select = (pos, len) => {                                   // select the match and bring it into view (the textarea keeps its own scroll)
+    ta.setSelectionRange(pos, pos + len);
+    const lh = parseFloat(getComputedStyle(ta).lineHeight) || 17, line = ta.value.slice(0, pos).split('\n').length - 1;
+    ta.scrollTop = Math.max(0, line * lh - ta.clientHeight / 2);
+  };
+  const step = dir => {
+    const all = matches(); if (!all.length) { count(all, -1); return; }
+    const from = dir > 0 ? ta.selectionEnd : ta.selectionStart - 1;
+    let k = dir > 0 ? all.findIndex(x => x >= from) : all.length - 1 - [...all].reverse().findIndex(x => x <= from);
+    if (k < 0 || k >= all.length || (dir < 0 && all.every(x => x > from))) k = dir > 0 ? 0 : all.length - 1;
+    select(all[k], fi.value.length); count(all, k); paint(all, k);
+  };
+  const changed = () => { ta.dispatchEvent(new Event('input', { bubbles: true })); if (!bar.hidden) paint(matches(), -1); };       // the 3D model follows the edit
+  const open = () => {
+    if (window.codeFold) codeFold.unfoldAll();                                              // the matches are found in the whole text
+        if (getComputedStyle($('paneCode')).display === 'none') pane('code');                // narrow screens: switch to the Code tab (side by side on wide ones)
+    bar.hidden = false; $('findBtn').setAttribute('aria-pressed', 'true');
+    const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) fi.value = sel;
+    fi.focus(); fi.select(); const all = matches(); count(all, -1); paint(all, -1);
+  };
+  const close = () => { bar.hidden = true; $('findBtn').setAttribute('aria-pressed', 'false'); mirror.textContent = ''; ta.focus(); };
+  $('findBtn').onclick = () => bar.hidden ? open() : close();
+  $('findClose').onclick = close;
+  $('findNext').onclick = () => step(1); $('findPrev').onclick = () => step(-1);
+  fi.oninput = () => { const all = matches(); count(all, -1); paint(all, -1); };
+  cs.onchange = fi.oninput;
+  const replaceOne = () => {
+    if (ta.readOnly) return;
+    const q = fi.value; if (!q) return;
+    const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+    if ((cs.checked ? sel : sel.toLowerCase()) === (cs.checked ? q : q.toLowerCase())) {
+      const a = ta.selectionStart; ta.setRangeText(ri.value, a, ta.selectionEnd, 'end'); changed();
+    }
+    step(1);
+  };
+  $('replOne').onclick = replaceOne;
+  $('replAll').onclick = () => {
+    if (ta.readOnly || !fi.value) return;
+    const re = new RegExp(fi.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), cs.checked ? 'g' : 'gi'), n = (ta.value.match(re) || []).length;
+    if (!n) { count([], -1); return; }
+    const top = ta.scrollTop; ta.value = ta.value.replace(re, () => ri.value); ta.scrollTop = top; changed();
+    $('findCount').textContent = `${n} replaced`;
+  };
+  fi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } });
+  ri.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); replaceOne(); } });
+  bar.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
+  document.addEventListener('keydown', e => {
+    if ( !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const pc = $('paneCode'), codeOn = !pc.hidden && !pc.classList.contains('off');                  // Find belongs to the Code tab: elsewhere Ctrl+F is Fire
+    if (e.key === 'f' || e.key === 'F') { if (codeOn) { e.preventDefault(); open(); } }
+    else if ((e.key === 'g' || e.key === 'G') && !bar.hidden) { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+  });
+})();
+
+
+/* reading code: ship editor code, a ship object or a modding script */
+function runEditorCode(js) {                 // the pasted editor code is run in a worker: no page, no storage, and it is stopped after 3 s
+  return new Promise((resolve, reject) => {
+    const src = `const arrayMult = (a, n) => a.map(x => x * n);
+      self.onmessage = e => { try { let r = new Function(e.data)(); if (r === undefined) r = new Function(e.data + '\\n;return typeof model !== "undefined" ? model : undefined')();
+        self.postMessage({ ok: true, ship: JSON.parse(JSON.stringify(r)) }); } catch (err) { self.postMessage({ ok: false, error: String(err && err.message || err) }); } };`;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
+    const done = () => { clearTimeout(t); w.terminate(); URL.revokeObjectURL(url); };
+    const t = setTimeout(() => { done(); reject(new Error('the code took too long to run')); }, 3000);
+    w.onmessage = e => { done(); e.data.ok ? resolve(e.data.ship) : reject(new Error(e.data.error)); };
+    w.onerror = e => { done(); reject(new Error(e.message || 'the code could not be run')); };
+    w.postMessage(js);
+  });
+}
+async function readPasted(text) {
+  const d = ShipParse.detectCode(text);
+  if (d.kind === 'empty') throw new Error('Paste some code first.');
+  if (d.kind === 'json' || d.kind === 'mod') return { kind: d.kind, ships: d.ships, text };
+  if (d.kind === 'editor') {
+    await loadScript('vendor/coffeescript.js');
+    let js;
+    try { js = CoffeeScript.compile(text, { bare: true }); }
+    catch (e) { js = text; }                                   // not CoffeeScript: it may be plain JavaScript
+    const ship = await runEditorCode(js);
+    if (!ship || typeof ship !== 'object' || !(ship.bodies || ship.wings)) throw new Error('The code ran, but it did not give a ship (no bodies or wings).');
+    return { kind: 'editor', ships: [{ name: typeof ship.name === 'string' ? ship.name : 'Pasted ship', ship }], text };
+  }
+  if (d.kind === 'mod-noships') throw new Error('This looks like a modding script, but no ship codes were found in it.');
+  throw new Error('This is neither ship editor code nor a modding script.');
+}
+const KIND_LABEL = { json: 'a ship object (JSON)', mod: 'a modding script', editor: 'ship editor code' };
+
+/* the code box: every change is read again, and the 3D model follows (the camera and Fire stay as they are) */
+let applyTimer = 0, applySeq = 0, saveTimer = 0;
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, $('codeText').value); } catch (e) {} }, 400); };
+async function applyCode(keep) {
+  colorize(); Workspace.codeFocus(false); clearTimeout(applyTimer); const seq = ++applySeq, st = $('codeStatus'), text = $('codeText').value;
+  try {
+    st.textContent = 'Reading…';
+    const r = await readPasted(text); if (seq !== applySeq) return;
+    const entry = r.ships[0], ship = { ...entry.ship }, vl = ShipParse.viewLasers(entry.ship); delete ship.typespec; if (vl) ship.lasers = vl;       // cannons only in the compiled form are kept, so Fire works
+    Workspace.loaded(ship, !keep, true); const m = Workspace.build(ship);
+    $('codeTitle').textContent = entry.name; viewer.show(m, keep); $('modelEmpty').hidden = m.faces.length > 0; setGuns(m, keep);
+    st.textContent = (m.vertices.length ? `${m.vertices.length} vertices · ${m.faces.length} faces · ` : '') + `${text.split('\n').length} lines of code`;
+  } catch (e) { if (seq === applySeq) st.textContent = 'Not applied: ' + e.message; }
+}
+$('codeText').addEventListener('input', () => { clearTimeout(applyTimer); $('codeStatus').textContent = 'Editing…'; applyTimer = setTimeout(() => applyCode(true), 300); save(); });
+// a change made with the mouse: the ship is shown at once; the code text follows (Workspace writes it a moment later)
+function showShip(ship) {
+  Workspace.loaded(ship, false); const m = Workspace.build(ship);
+  $('codeTitle').textContent = ship.name || 'Ship'; viewer.show(m, true); $('modelEmpty').hidden = m.faces.length > 0; setGuns(m, true);
+  $('codeStatus').textContent = `${m.vertices.length} vertices · ${m.faces.length} faces`;
+}
+function setCodeText(text) {
+  $('codeText').value = text; save(); colorize(); Workspace.codeFocus(false); const m = viewer.model();
+  $('codeStatus').textContent = (m && m.vertices.length ? `${m.vertices.length} vertices · ${m.faces.length} faces · ` : '') + `${text.split('\n').length} lines of code`;
+}
+const codeReady = () => typeof js2coffee !== 'undefined' && typeof JSON5 !== 'undefined';
+const toCodeSync = ship => ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
+function setCode(text, keep) { $('codeText').value = text; save(); return applyCode(keep); }
+$('codeCopy').onclick = async () => {
+  await Workspace.flush();
+  const b = $('codeCopy'), old = b.textContent;
+  try { await navigator.clipboard.writeText($('codeText').value); b.textContent = 'Copied'; markSaved(); }
+  catch (e) { $('codeText').select(); document.execCommand('copy'); b.textContent = 'Copied'; markSaved(); }
+  setTimeout(() => { b.textContent = old; }, 1400);
+};
+$('codeDownload').onclick = async () => {
+  await Workspace.flush();
+  const name = ($('codeTitle').textContent || 'ship').replace(/[^\w.-]+/g, '_') || 'ship', a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([$('codeText').value], { type: 'text/plain' })); a.download = name + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); markSaved();
+};
+$('saveBtn').onclick = () => $('codeDownload').click();
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('codeDownload').click(); } });
+$('newBtn').onclick = async () => { if (!confirmReplace('Start again from the Fly? Your current code will be lost.')) return; const c = await startCode(); setCode(c, false); clean = c; };
+
+/* Open code: ship editor code, a ship object or a modding script (several ships: pick one) */
+let pasted = [], pasteKind = '';
+async function showPasted(entry, kind, text) {
+  await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
+  const ship = { ...entry.ship }, vl = ShipParse.viewLasers(entry.ship); delete ship.typespec; if (vl) ship.lasers = vl;
+  const code = kind === 'editor' ? text : ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);   // a script's ship becomes editor code
+  $('pasteDlg').close(); await setCode(code, false);
+}
+$('openBtn').onclick = () => { $('pasteStatus').textContent = ''; $('pasteShip').hidden = true; $('pasteGo').textContent = 'Show ship'; pasted = []; $('pasteDlg').showModal(); $('pasteText').focus(); };
+$('pasteClose').onclick = () => $('pasteDlg').close();
+$('pasteText').oninput = () => { pasted = []; $('pasteShip').hidden = true; $('pasteGo').textContent = 'Show ship'; $('pasteStatus').textContent = ''; };
+$('pasteGo').onclick = async () => {
+  const st = $('pasteStatus'), go = $('pasteGo');
+  try {
+    if (!pasted.length) {
+      go.disabled = true; st.textContent = 'Reading…';
+      const r = await readPasted($('pasteText').value); pasted = r.ships; pasteKind = r.kind; pasted.text = r.text;
+      st.textContent = `Recognized as ${KIND_LABEL[r.kind]}${pasted.length > 1 ? `: ${pasted.length} ships` : ''}.`;
+      if (pasted.length > 1) {
+        $('pasteShip').innerHTML = pasted.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join(''); $('pasteShip').hidden = false; go.textContent = 'Show selected ship'; return;
+      }
+    }
+    await showPasted(pasted[+$('pasteShip').value || 0], pasteKind, pasted.text);
+  } catch (e) { st.textContent = e.message; pasted = []; }
+  finally { go.disabled = false; }
+};
+$('aboutBtn').onclick = () => { const b = $('aboutBtn'), box = $('aboutBox'); box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden)); b.classList.toggle('on', !box.hidden); };
+
+// start with the code from last time, or the example ship
+let first = null;
+try { const t = localStorage.getItem(STORE); if (t && t.trim()) first = t; } catch (e) {}
+/* ships that are already in the game: the list comes from the Ship Index, the code is read live from the original source */
+const INDEX_URL = 'https://4330cfheliochrome.github.io/starblast-ship-index/ships.json';
+const PMGL_URL = 'https://raw.githubusercontent.com/pmgl/starblast-modding/master/mods/', ARCHIVE_URL = 'https://bhpsngum.github.io/starblast/mods/modsinfo.json';
+const PMGL_FILE = { vanilla: 'vanilla.js', mcst: 'mcst.js', nautic: 'nauticseries.js', useries: 'useries.js', alien: 'alienintrusion.js', kest: 'kest.js',
+  ctf: 'capture_the_flag.js', dtm: 'destroy_the_mothership.js', sdc: 'dueling_championship.js', src: 'racing_championship.js', racing: 'racing.js',
+  escalation: 'escalation.js', rumble: 'rumble.js', megarumble: 'mega_rumble.js', strawberry: 'strawberry.js', prototypes: 'prototypes.js' };
+const squash = n => String(n).toLowerCase().replace(/[^a-z0-9]/g, '');
+let clean = '';                                                           // the code as last loaded or started: only code that differs is worth a warning
+const markSaved = () => { clean = $('codeText').value; };                 // the code as it was when it was last saved, copied or exported
+// leaving or reloading the page with changes that were not saved / copied / exported asks first
+window.addEventListener('beforeunload', e => { if ($('codeText').value !== clean || Workspace.pending()) { e.preventDefault(); e.returnValue = ''; return ''; } });
+const confirmReplace = msg => $('codeText').value === clean || $('codeText').value.trim() === '' || confirm(msg);
+const scriptCache = {};
+async function scriptMap(url) {                                           // a script's ships by name
+  if (!scriptCache[url]) {
+    const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const m = new Map(); for (const o of ShipParse.scriptShips(await r.text())) if (!m.has(squash(o.name))) m.set(squash(o.name), o);
+    if (!m.size) throw new Error('no ships found in the script');
+    scriptCache[url] = m;
+  }
+  return scriptCache[url];
+}
+async function toEditorCode(found) {
+  await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
+  const o = { ...found }; const vl = ShipParse.viewLasers(found); delete o.typespec;
+  if (vl) o.lasers = vl;                                      // cannons that only the compiled form lists: kept so Fire works
+  return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(o)).code);
+}
+let archive = null;
+const hasGuns = o => !!(o.lasers || Object.values(o.bodies || {}).some(b => b && b.laser) || ShipParse.viewLasers(o));
+async function liveShip(set, ship) {                                       // -> { code, source } for a ship of the Ship Index
+  const key = squash(ship.name), key2 = squash(ship.id || ship.name), own = PMGL_FILE[set.id];
+  for (const f of [own, 'vanilla.js'].filter((x, i, a) => x && a.indexOf(x) === i)) {
+    try { const f1 = (await scriptMap(PMGL_URL + f)); const o = f1.get(key) || f1.get(key2); if (o && ship.src && !hasGuns(o)) continue; if (o) return { code: await toEditorCode(o), source: 'the Starblast modding repository (pmgl)' }; } catch (e) { delete scriptCache[PMGL_URL + f]; }
+  }
+  let raw = ship.src;
+  if (!raw && set.archive) {
+    if (!archive) { const r = await fetch(ARCHIVE_URL); if (!r.ok) throw new Error('the mods archive answered HTTP ' + r.status); archive = await r.json(); }
+    const mod = archive.find(m => m.name === set.archive), g = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|tree)\/(.+)$/.exec((mod && mod.link && mod.link.url) || '');
+    if (g) raw = `https://raw.githubusercontent.com/${g[1]}/${g[2]}/${g[3]}`;
+  }
+  if (!raw) throw new Error('no readable code source for this ship');
+  const m = await scriptMap(raw), o = m.get(key) || m.get(key2); if (!o) throw new Error('the ship is not in the mod script any more');
+  return { code: await toEditorCode(o), source: "the mod's own script" };
+}
+// the ship the Studio starts from: the Fly, read live (nothing of it is stored here); the built-in example if it cannot be read
+async function startCode() {
+  try { const t = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000)); return (await Promise.race([liveShip({ id: 'vanilla' }, { name: 'Fly', id: 'Fly' }), t])).code; }
+  catch (e) { return STARTER; }
+}
+let shipList = null;
+async function loadShipList() {
+  if (shipList) return shipList;
+  const r = await fetch(INDEX_URL); if (!r.ok) throw new Error('the Ship Index answered HTTP ' + r.status);
+  const d = await r.json(); shipList = [];
+  for (const st of d.sets) for (const s of st.ships) if (s.code !== false) shipList.push({ name: s.name, id: s.id, tier: s.tier, set: st.id, setName: st.name, archive: st.archive, src: s.src });
+  return shipList;
+}
+let found = [], foundSel = 0;
+function renderFound() {
+  const q = $('shipQ').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+  const hit = (shipList || []).filter(x => words.every(w => (x.name + ' ' + x.setName + ' T' + x.tier).toLowerCase().includes(w)));
+  hit.sort((a, b) => (+(b.set === 'vanilla') - +(a.set === 'vanilla')) || (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1) || a.name.localeCompare(b.name));
+  found = hit.slice(0, 120); foundSel = Math.min(foundSel, Math.max(0, found.length - 1));
+  $('shipList').innerHTML = found.map((x, i) => `<li role="option" data-i="${i}" ${i === foundSel ? 'aria-selected="true"' : ''}><span class="sn">${esc(x.name)}</span><span class="dim">${x.tier ? 'T' + x.tier + ' · ' : ''}${esc(x.setName)}</span></li>`).join('') || '<li class="dim empty">No ships match.</li>';
+  $('shipStatus').textContent = shipList ? `${hit.length} ship${hit.length === 1 ? '' : 's'}${hit.length > 120 ? ' (first 120 shown; type more)' : ''}` : '';
+}
+async function openFind() {
+  $('findDlg').showModal(); $('shipQ').focus(); $('shipQ').select();
+  if (!shipList) { $('shipStatus').textContent = 'Loading the ship list…'; try { await loadShipList(); } catch (e) { $('shipStatus').textContent = 'Could not load the list: ' + e.message; return; } }
+  renderFound();
+}
+async function pickFound(i) {
+  const x = found[i]; if (!x) return;
+  if (!confirmReplace(`Replace the code with ${x.name}? Your current code will be lost.`)) return;
+  $('shipStatus').textContent = `Loading ${x.name}…`;
+  try {
+    const r = await liveShip({ id: x.set, archive: x.archive }, x);
+    $('findDlg').close(); clean = r.code; await setCode(r.code, false);
+    $('codeStatus').textContent = `${x.name} (${x.setName}) read live from ${r.source}. The model belongs to its authors. ` + $('codeStatus').textContent;
+  } catch (e) { $('shipStatus').textContent = 'Could not load ' + x.name + ': ' + e.message; }
+}
+$('shipQ').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('findDlg').close(); } });                    // (a search box would only clear itself)
+$('findShipBtn').onclick = openFind; $('findShipClose').onclick = () => $('findDlg').close();
+$('shipQ').oninput = () => { foundSel = 0; renderFound(); };
+$('shipQ').onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!found.length) return; foundSel = (foundSel + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length; renderFound(); $('shipList').children[foundSel].scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickFound(foundSel); }
+};
+$('shipList').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) pickFound(+li.dataset.i); };
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openFind(); } });
+
+async function shipToCode(ship) {                       // the editor's CoffeeScript for a ship object (comments in the old code are not kept)
+  await Promise.all([loadScript('vendor/json5.min.js'), loadScript('vendor/js2coffee.js')]);
+  return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
+}
+Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
+pane('model');
+loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');                  // ready for writing code after a mouse edit
+(async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
+</script></body></html>
