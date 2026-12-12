@@ -1,0 +1,68 @@
+{
+  "name": "starblast-ship-studio-desktop",
+  "version": "0.1.0",
+  "description": "Starblast Ship Studio as a desktop program: a 3D editor for Starblast ship code.",
+  "main": "main.js",
+  "author": "4330cfHelioChrome",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "sync": "node scripts/sync.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "build": {
+    "appId": "io.github.4330cfheliochrome.starblast-ship-studio",
+    "productName": "Starblast Ship Studio",
+    "copyright": "4330cfHelioChrome",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "lib.js",
+      "app/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Starblast-Ship-Studio-${version}-${os}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Graphics",
+      "artifactName": "Starblast-Ship-Studio-${version}-linux-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "4330cfHelioChrome",
+        "repo": "starblast-ship-studio-desktop"
+      }
+    ]
+  }
+}
