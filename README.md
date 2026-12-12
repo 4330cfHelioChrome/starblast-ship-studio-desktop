@@ -1,0 +1,49 @@
+# Starblast Ship Studio (desktop)
+
+The [Starblast Ship Studio](https://github.com/4330cfHelioChrome/starblast-ship-studio) as a program for Windows and Linux: a 3D editor for Starblast ship code. Unofficial Starblast.io tool, made by 4330cfHelioChrome.
+
+It is the same Studio as on the website, in its own window, with a few things only a program can do:
+
+- **Real file dialogs**: Save and Export open a normal "Save as" window (and remember the folder). An export of several files (OBJ + MTL + PNG) asks once and puts all of them in the same folder.
+- **Works offline**: all files are inside the program. Only *Find ship* needs the internet (it reads the Ship Index and the original mod sources live).
+- **Updates**: the installed program checks the GitHub releases of this project and offers new versions (Help → Check for updates).
+- It remembers the window size and position. The Guide opens in its own window (F1); links to other sites open in your browser.
+
+Your work is autosaved in the program, separately from the website's autosave (they do not share data). Use Save to keep a file.
+
+## Install
+
+Download from the **Releases** page:
+
+- **Windows**: `Starblast-Ship-Studio-<version>-win-x64.exe` (installer) or the `portable` file (no installation, no automatic updates). The program is not code-signed, so Windows SmartScreen may warn on the first start: choose *More info → Run anyway*.
+- **Linux**: `Starblast-Ship-Studio-<version>-linux-x86_64.AppImage`. Make it executable (`chmod +x`) and start it.
+
+## How it is made
+
+- [Electron](https://www.electronjs.org/): a Chromium window plus a small Node program (`main.js`). Electron is used because the Studio draws with WebGL, which then behaves exactly as in the browser on every computer.
+- `app/` is a copy of the built website (the website's `dist/`), shown through a private `studio://` address. The website stays the one source of truth: after changing it, run `npm run sync` here (it builds the website, copies it into `app/` and writes `app/WEB-VERSION.txt`), then commit `app/`.
+- `main.js`: window, menu, Save dialogs, updates, safety rules (the window can only show the Studio's own pages, other links go to the browser, no camera / location permission).
+- `lib.js`: small tested helpers (safe file paths, unique file names, window position).
+
+## Develop
+
+```
+npm install
+npm run sync            # copy the website here (expects ../starblast-ship-studio, or: node scripts/sync.js <folder>)
+npm start               # run it
+npm test                # unit tests
+xvfb-run -a node scripts/e2e.js   # starts the real program: Save, multi-file export, Guide (needs a screen; xvfb on a server)
+npm run dist:linux      # AppImage into dist/ (Windows installers are built by the release workflow)
+```
+
+## Release
+
+1. `npm run sync`, commit `app/`.
+2. Raise `version` in `package.json`, commit.
+3. `git tag v<version>` and `git push --tags`. The *Release* workflow builds the Windows and Linux files and attaches them to a GitHub release; installed programs then offer the update.
+
+The auto-update needs the releases to be readable without a login, so the repository has to be public.
+
+## License
+
+MIT, see `LICENSE`.
