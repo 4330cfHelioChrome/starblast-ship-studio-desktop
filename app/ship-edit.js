@@ -307,6 +307,33 @@ function separate(ship, id) {
   for (const key of Object.keys(ship[g])) { out[key] = ship[g][key]; if (key === k) out[lk] = left; }
   ship[g] = out; return [id, g + '.' + lk];
 }
+// Wing to body: the game cannot make a one-sided wing, but it can make a body, and a body turned 90 degrees lies sideways like a wing. Every ring of the wing becomes a
+// section of the body: a flat diamond (leading edge, the bump on top and below, trailing edge), spaced along the span. The body replaces the wing (same key if free).
+// A wing on the middle line (offset.x 0) gets offset.x 0.01, because the game only mirrors a body that sits off center. Returns the new id, or null.
+function wingToBody(ship, id) {
+  const [g, k] = split(id); const w = partOf(ship, id); if (g !== 'wings' || !w) return null;
+  const len = listOf(w.length), wid = listOf(w.width), ang = listOf(w.angle), pos = listOf(w.position);
+  const p = Math.min(len.length, wid.length - 1, ang.length, pos.length - 1); if (p < 1) return null;
+  const bump = Object.assign({ size: 0, position: 0 }, w.bump), off = Object.assign({ x: 0, y: 0, z: 0 }, w.offset);
+  const cosT = Math.max(-1, Math.min(1, -.02 * (Number(bump.position) || 0))), sT = Math.sqrt(1 - cosT * cosT) || 1e-6, aT = Math.acos(cosT) * 180 / Math.PI;
+  const b = { section_segments: 4, position: { x: [], y: [], z: [] }, width: [], height: [], texture: [], angle: 90, offset: { x: Number(off.x) || 0.01, y: Number(off.y) || 0, z: Number(off.z) || 0 } };
+  // section angle s (degrees) = segment + 90: leading edge s 0, top s aT, trailing edge s 180, bottom s 360 - aT
+  b.section_segments = [-90, r2(aT - 90), 90, r2(270 - aT)];
+  let v = 0, T = 0;
+  for (let o = 0; o <= p; o++) {
+    const wd = Number(wid[o]) || 0;
+    b.position.x.push(r2(-(Number(pos[o]) || 0))); b.position.y.push(r2(v)); b.position.z.push(r2(T));
+    b.width.push(r2(wd / 2)); b.height.push(o < p ? r2((Number(bump.size) || 0) * wd * .01 / sT) : 0);
+    if (len[o] != null) { const a = (Number(ang[o]) || 0) * Math.PI / 180; v += (Number(len[o]) || 0) * Math.cos(a); T += (Number(len[o]) || 0) * Math.sin(a); }
+  }
+  b.texture = listOf(w.texture).length ? listOf(w.texture).slice() : [w.texture || 0];
+  if (typeof w.group === 'string') b.group = w.group; if (typeof w.parent === 'string') b.parent = w.parent;
+  ship.bodies = ship.bodies || {};
+  const key = freeKey(ship, 'bodies', k); ship.bodies[key] = b;
+  const out = {}; for (const kk of Object.keys(ship.wings)) if (kk !== k) out[kk] = ship.wings[kk]; ship.wings = out;
+  for (const q of ['wings', 'bodies', 'tori']) for (const pk of Object.keys(ship[q] || {})) if (ship[q][pk] && ship[q][pk].parent === id) ship[q][pk].parent = 'bodies.' + key;
+  return 'bodies.' + key;
+}
 // mirror on / off for a part (off: a single free part)
 function setMirror(ship, id, on) {
   const p = partOf(ship, id); if (!p) return false; const [g] = split(id); if (!canMirror(g, p)) return false;
@@ -688,5 +715,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { wingToBody, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
