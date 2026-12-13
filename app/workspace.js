@@ -1356,6 +1356,38 @@ const Workspace = (() => {
     if (!op.eff) { op.eff = { x: op.m0.x, y: op.m0.y }; op.prev = { x: op.m0.x, y: op.m0.y }; }
     const kk = op.shift ? .1 : 1; op.eff = { x: op.eff.x + (m.x - op.prev.x) * kk, y: op.eff.y + (m.y - op.prev.y) * kk }; op.prev = { x: m.x, y: m.y };      // Shift held: fine control, the mouse counts a tenth
     m = op.eff; op.last = m; opPending = m; if (!opRaf) opRaf = requestAnimationFrame(() => { opRaf = 0; const q = opPending; opPending = null; if (op && q) updateOpNow(q); }); }
+  // Moving under perspective: the screen distance of one unit along an axis changes along the way (a big ship, a close camera, an axis pointing at the viewer), so the
+  // straight-line guess made at the start drifts, can flip, and pushes the part up and then back down. This refines the guess: the moved point is placed so that it
+  // really lands under the mouse (Gauss-Newton with the projection itself). dirs: the axes moved along (1 to 3); u0: the first guess for each; returns the amounts.
+  function refineMove(dirs, u0, dx, dy) {
+    const O = viewer.toScreen(op.c), tx = O.x + dx, ty = O.y + dy, n = dirs.length;
+    const res = u => {
+      const p = [op.c[0], op.c[1], op.c[2]]; dirs.forEach((a, i) => { p[0] += a[0] * u[i]; p[1] += a[1] * u[i]; p[2] += a[2] * u[i]; });
+      const S = viewer.toScreen(p); return [S.x - tx, S.y - ty, ...(n === 3 ? [S.d - O.d] : [])];
+    };
+    const nrm = r => Math.hypot(...r), ok = r => r.every(Number.isFinite);
+    let u = u0.slice(), r = res(u); if (!ok(r)) return u0;
+    for (let it = 0; it < 8; it++) {
+      const h = 0.05, J = r.map(() => new Array(n).fill(0));
+      for (let i = 0; i < n; i++) { const v = u.slice(); v[i] += h; const r2 = res(v); if (!ok(r2)) return u; for (let k = 0; k < r.length; k++) J[k][i] = (r2[k] - r[k]) / h; }
+      const A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => J.reduce((q, row) => q + row[i] * row[j], 0) + (i === j ? 1e-9 : 0)));
+      const b = Array.from({ length: n }, (_, i) => -J.reduce((q, row, k) => q + row[i] * r[k], 0));
+      for (let i = 0; i < n; i++) {                                                   // a small Gaussian elimination
+        let p = i; for (let j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+        if (Math.abs(A[p][i]) < 1e-12) return u; [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
+        for (let j = i + 1; j < n; j++) { const q = A[j][i] / A[i][i]; for (let c = i; c < n; c++) A[j][c] -= q * A[i][c]; b[j] -= q * b[i]; }
+      }
+      const du = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let q = b[i]; for (let c = i + 1; c < n; c++) q -= A[i][c] * du[c]; du[i] = q / A[i][i]; }
+      if (!du.every(Number.isFinite)) return u;
+      let stepF = 1, moved = false;
+      for (let tries = 0; tries < 4; tries++) {                                       // take the step, or half of it, while the point gets nearer to the mouse
+        const v = u.map((x, i) => x + du[i] * stepF), r2 = res(v);
+        if (ok(r2) && nrm(r2) < nrm(r)) { u = v; r = r2; moved = true; break; } stepF /= 2;
+      }
+      if (!moved || Math.max(...du.map(Math.abs)) * stepF < 1e-6) break;
+    }
+    return u;
+  }
   function updateOpNow(m) {
     if (!op) return; op.last = m;
     if (op.ref) { updateRefOp(m); return; }
@@ -1369,18 +1401,18 @@ const Workspace = (() => {
       const grid = t => (snapNow() && snapMode === 'grid' ? Math.round(t * k / snapStep) * snapStep / k : t);
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) { const a = op.axis || (op.plane ? ['x', 'y', 'z'].find(q => q !== op.plane) : 'y'); vec = AX[a].map(x => x * parseFloat(op.num) / k); data = `${a.toUpperCase()}: ${parseFloat(op.num)}`; }
       else if (op.axis) {
-        const sc2 = sv(op.axis), l2 = sc2[0] * sc2[0] + sc2[1] * sc2[1] || 1; const t = grid((dx * sc2[0] + dy * sc2[1]) / l2);
+        const sc2 = sv(op.axis), l2 = sc2[0] * sc2[0] + sc2[1] * sc2[1] || 1; const t = grid(refineMove([AX[op.axis]], [(dx * sc2[0] + dy * sc2[1]) / l2], dx, dy)[0]);
         vec = AX[op.axis].map(x => x * t); data = `${op.axis.toUpperCase()}: ${+(t * k).toFixed(2)}`;
       } else if (op.plane) {                                                             // Shift + X / Y / Z: any direction except that axis
         const [a1, a2] = ['x', 'y', 'z'].filter(a => a !== op.plane), s1 = sv(a1), s2 = sv(a2), det = s1[0] * s2[1] - s1[1] * s2[0] || 1e-9;
-        const t1 = grid((dx * s2[1] - dy * s2[0]) / det), t2 = grid((s1[0] * dy - s1[1] * dx) / det);
+        const [r1, r2] = refineMove([AX[a1], AX[a2]], [(dx * s2[1] - dy * s2[0]) / det, (s1[0] * dy - s1[1] * dx) / det], dx, dy), t1 = grid(r1), t2 = grid(r2);
         vec = add3(add3([0, 0, 0], AX[a1], t1), AX[a2], t2); data = `${a1.toUpperCase()}${a2.toUpperCase()} plane  ${a1.toUpperCase()}: ${+(t1 * k).toFixed(2)}  ${a2.toUpperCase()}: ${+(t2 * k).toFixed(2)}`;
       } else {                                                                           // free: anywhere in the plane of the screen, so all three axes can change
         const cx3 = sv3('x'), cy3 = sv3('y'), cz3 = sv3('z');
         const M = [[cx3[0], cy3[0], cz3[0]], [cx3[1], cy3[1], cz3[1]], [cx3[2], cy3[2], cz3[2]]], rhs = [dx, dy, 0];
         const det3 = m3 => m3[0][0] * (m3[1][1] * m3[2][2] - m3[1][2] * m3[2][1]) - m3[0][1] * (m3[1][0] * m3[2][2] - m3[1][2] * m3[2][0]) + m3[0][2] * (m3[1][0] * m3[2][1] - m3[1][1] * m3[2][0]);
         const D = det3(M) || 1e-9, T = [0, 1, 2].map(c => det3(M.map((row, r) => row.map((v, cc) => (cc === c ? rhs[r] : v)))) / D);
-        const [tx, ty, tz] = T.map(grid); vec = [ty, tx, tz];                             // AX: x -> [0,1,0], y -> [1,0,0], z -> [0,0,1]
+        const [tx, ty, tz] = refineMove([AX.x, AX.y, AX.z], T, dx, dy).map(grid); vec = [ty, tx, tz];                             // AX: x -> [0,1,0], y -> [1,0,0], z -> [0,0,1]
         data = `X: ${+(tx * k).toFixed(2)}  Y: ${+(ty * k).toFixed(2)}  Z: ${+(tz * k).toFixed(2)}`;
       }
       // a mirrored part moved sideways would pull its two halves apart: such parts are separated first (see Separate), the halves move together
