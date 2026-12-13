@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   // New folder in the library, with no ship folder chosen yet
   await w.click('#libBtn, [data-lib], button:has-text("Library")'); await w.waitForTimeout(1200);
   assert.ok(fs.existsSync(lib), 'the library folder should exist after the library is opened');
-  await w.click('button:has-text("New folder")'); await w.fill('.newf input', 'Clan project'); await w.click('.newf button:has-text("Create")'); await w.waitForTimeout(800);
+  await w.click('.lib .acts button:has-text("New folder")'); await w.fill('.newf input', 'Clan project'); await w.click('.newf button:has-text("Create")'); await w.waitForTimeout(800);
   assert.ok(fs.statSync(path.join(lib, 'Clan project')).isDirectory(), 'the new folder should be inside the library folder');
   console.log('page errors:', errs); await app.evaluate(({ app }) => app.exit(0));
   // Save on a first start: the Save window opens in the new folder
