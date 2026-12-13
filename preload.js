@@ -10,6 +10,15 @@ const CSS = `
   .dropmark { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; background: rgba(14,16,20,.82);
     color: #e8eaee; font: 600 20px/1.4 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: .06em; border: 2px dashed #6c7686; margin: 14px; pointer-events: none; }
   .dropmark.on { display: flex; }
+  .shiplist li { align-items: center; }
+  .shiplist li .sn { flex: 1; min-width: 0; }
+  .shiplist li .shipthumb { width: 46px; height: 32px; flex: none; object-fit: contain; background: #0b0d11; border: 1px solid var(--line2, #2b313b); }
+  .shiplist li .shipthumb.none, .shiplist li .shipthumb.bad { visibility: hidden; }
+  .shippreview { display: flex; align-items: center; gap: 14px; margin: 0 16px 10px; padding: 8px; height: 100px; box-sizing: border-box; background: #0b0d11; border: 1px solid var(--line2, #2b313b); }
+  .shippreview img { width: 140px; height: 84px; object-fit: contain; flex: none; }
+  .shippreview .ph { width: 140px; height: 84px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--dim, #8a93a0); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  .shippreview .nm { font-size: 15px; font-weight: 600; }
+  .shippreview .dt { font-size: 12px; color: var(--dim, #8a93a0); margin-top: 2px; }
   .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100000; background: #e8eaee; color: #0e1014; padding: 9px 16px; font: 600 13px/1.3 "IBM Plex Sans", system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.5); max-width: 80vw; pointer-events: none; opacity: 0; transition: opacity .15s; }
   .toast.on { opacity: 1; }
   .lib { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; background: rgba(6,8,11,.72); }
@@ -106,6 +115,46 @@ function toast(text) {
   let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = text; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2400);
 }
+
+// ---------- pictures of the ships in "Find ship": the Ship Index has a picture for many of them (read from where the Ship Index reads it) ----------
+const shipPics = (() => {
+  const INDEX = 'https://4330cfheliochrome.github.io/starblast-ship-index/ships.json';
+  let map = null, loading = null, prev = null;
+  const load = () => loading || (loading = fetch(INDEX).then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))).then(d => {
+    map = new Map(); const host = typeof d.imageHost === 'string' && /^https:\/\//.test(d.imageHost) ? d.imageHost : '';
+    for (const st of d.sets || []) for (const sh of st.ships || []) if (sh.img && host) map.set(sh.name + '|' + st.name, host + sh.img);
+    return map;
+  }).catch(() => { loading = null; return null; }));
+  const keyOf = li => { const n = li.querySelector('.sn'), d = li.querySelector('.dim'); if (!n || !d) return null; return n.textContent + '|' + d.textContent.replace(/^T\d+ · /, ''); };
+  function paint() {
+    const ul = document.getElementById('shipList'); if (!ul || !map) return;
+    let sel = null;
+    for (const li of ul.querySelectorAll('li[data-i]')) {
+      if (li.querySelector('.shipthumb')) { if (li.hasAttribute('aria-selected')) sel = li; continue; }
+      const url = map.get(keyOf(li)), im = document.createElement('img'); im.className = 'shipthumb' + (url ? '' : ' none'); im.alt = '';
+      if (url) { im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.dataset.url = url; im.src = url; im.onerror = () => im.classList.add('bad'); } else im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
+      li.prepend(im); if (li.hasAttribute('aria-selected')) sel = li;
+    }
+    preview(sel);
+  }
+  function preview(li) {                                           // a bigger picture of the ship that is highlighted
+    const dlg = document.getElementById('findDlg'); if (!dlg) return;
+    let box = document.getElementById('shipPreview');
+    if (!box) { box = document.createElement('div'); box.id = 'shipPreview'; box.className = 'shippreview'; box.setAttribute('aria-hidden', 'true'); document.getElementById('shipList').before(box); }
+    const url = li && map.get(keyOf(li)), key = li ? keyOf(li) : '';
+    if (prev === key + '|' + url && box.firstChild) return; prev = key + '|' + url; box.textContent = '';
+    const pic = document.createElement('div'); pic.className = 'ph'; pic.textContent = 'No picture';
+    if (url) { const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = url; im.onerror = () => { im.replaceWith(pic); }; box.append(im); } else box.append(pic);
+    const t = document.createElement('div'), nm = document.createElement('div'), dt = document.createElement('div'); nm.className = 'nm'; dt.className = 'dt';
+    if (li) { nm.textContent = li.querySelector('.sn').textContent; dt.textContent = li.querySelector('.dim').textContent; } t.append(nm, dt); box.append(t);
+  }
+  function init() {
+    const ul = document.getElementById('shipList'); if (!ul) return;
+    load().then(() => { paint(); });
+    new MutationObserver(() => { if (map) paint(); }).observe(ul, { childList: true, attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+  }
+  return { init };
+})();
 
 // ---------- the ship library window ----------
 const lib = (() => {
@@ -377,6 +426,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   lib.init();
+  shipPics.init();
   ipcRenderer.on('open-text', (e, o) => { const prev = codeVal(); openText(o.text); baselineAfter(prev, o.text, !!o.file); });
   ipcRenderer.on('doc:saved', (e, text) => { savedText = text; lastDirty = false; ipcRenderer.send('doc:dirty', false); });
   ipcRenderer.on('toast', (e, text) => toast(text));
