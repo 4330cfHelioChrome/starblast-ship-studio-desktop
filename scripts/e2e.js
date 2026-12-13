@@ -67,7 +67,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(Hh, 4); ihdr[8] = 8; ihdr[9] = 6;
   const png = path.join(out, 'icon-src.png'); fs.writeFileSync(png, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, png);
-  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg .ic:has-text("Picture")'); await w.waitForSelector('.lib .dlg .prev img.fimg'); await w.click('.lib .dlg button:has-text("Save")');
+  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg .ic.up'); await w.waitForSelector('.lib .dlg .prev img.fimg'); await w.click('.lib .dlg button:has-text("Save")');
   await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
   assert.ok(fs.existsSync(path.join(libDir, 'Clan project', '.shipfolder-icon.png')) && JSON.parse(fs.readFileSync(styleFile, 'utf8')).image === true, 'picture icon was not kept');
   assert.ok(await w.$('.lib .cardwrap .pic img.fimg'), 'the card does not show the picture');
