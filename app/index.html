@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlqy2h1"><script src="model.js?v=mxlqy2h1"></script><script src="parse.js?v=mxlqy2h1"></script><script src="textures.js?v=mxlqy2h1"></script><script src="editor.js?v=mxlqy2h1"></script><script src="ship-edit.js?v=mxlqy2h1"></script><script src="workspace.js?v=mxlqy2h1"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlr3j8g"><script src="model.js?v=mxlr3j8g"></script><script src="parse.js?v=mxlr3j8g"></script><script src="textures.js?v=mxlr3j8g"></script><script src="editor.js?v=mxlr3j8g"></script><script src="ship-edit.js?v=mxlr3j8g"></script><script src="workspace.js?v=mxlr3j8g"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -787,7 +787,7 @@ const viewer = (() => {
   try { const f = parseFloat(localStorage.getItem('ship-studio:fov')); if (f >= 10 && f <= 120) setFov(f, false); else setFov(fov, false); } catch (e) { setFov(fov, false); }
   const fovIn = $('fov'); if (fovIn) { fovIn.oninput = () => setFov(+fovIn.value); $('fovReset').onclick = () => setFov(35); }
   let toastT = 0;
-  const toast = t => { const el = $('opLine'); if (!el || !el.hidden && el.dataset.op) return; el.hidden = false; el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if (!el.dataset.op) el.hidden = true; }, 1300); };
+  const toast = t => { const el = $('opLine'); if (!el || !el.hidden && el.dataset.op) return; el.hidden = false; el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if (!el.dataset.op) el.hidden = true; }, Math.max(1300, Math.min(7000, String(t).length * 55))); };      // a long message stays longer
   const zoomAt = (f, x, y) => {                                                         // keep the point under (x, y) where it is
     const r = crect(), cx = x - r.left - r.width / 2, cy = y - r.top - r.height / 2, z2 = Math.max(.2, Math.min(30, zoom * f)), k = z2 / zoom;
     pan = [cx - (cx - pan[0]) * k, cy - (cy - pan[1]) * k]; zoom = z2; redraw();
