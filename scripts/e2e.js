@@ -52,7 +52,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   await w.screenshot({ path: path.join(out, 'library.png') });
   // the look of a folder: colour and icon (kept in the folder), and a default look for the others
   const styleFile = path.join(libDir, 'Clan project', '.shipfolder.json');
-  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg .sw[data-c="#e5534b"]'); await w.click('.lib .dlg .ic[data-i="rocket"]'); await w.screenshot({ path: path.join(out, 'library-editor.png') }); await w.click('.lib .dlg button:has-text("Save")');
+  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .menu button:has-text("Icon and colour")'); await w.click('.lib .dlg .sw[data-c="#e5534b"]'); await w.click('.lib .dlg .ic[data-i="rocket"]'); await w.screenshot({ path: path.join(out, 'library-editor.png') }); await w.click('.lib .dlg button:has-text("Save")');
   await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
   assert.deepEqual(JSON.parse(fs.readFileSync(styleFile, 'utf8')), { color: '#e5534b', icon: 'rocket' }, 'folder look was not saved in the folder');
   assert.equal(await w.$eval('.lib .cardwrap .pic svg', e => e.getAttribute('stroke')), '#e5534b', 'the folder card does not show its colour');
@@ -67,16 +67,16 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(Hh, 4); ihdr[8] = 8; ihdr[9] = 6;
   const png = path.join(out, 'icon-src.png'); fs.writeFileSync(png, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, png);
-  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg .ic.up'); await w.waitForSelector('.lib .dlg .prev img.fimg'); await w.click('.lib .dlg button:has-text("Save")');
+  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .menu button:has-text("Icon and colour")'); await w.click('.lib .dlg .ic.up'); await w.waitForSelector('.lib .dlg .prev img.fimg'); await w.click('.lib .dlg button:has-text("Save")');
   await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
   assert.ok(fs.existsSync(path.join(libDir, 'Clan project', '.shipfolder-icon.png')) && JSON.parse(fs.readFileSync(styleFile, 'utf8')).image === true, 'picture icon was not kept');
   assert.ok(await w.$('.lib .cardwrap .pic img.fimg'), 'the card does not show the picture');
-  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg button:has-text("Use the default look")');
+  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .menu button:has-text("Icon and colour")'); await w.click('.lib .dlg button:has-text("Use the default look")');
   await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
   assert.ok(!fs.existsSync(styleFile) && !fs.existsSync(path.join(libDir, 'Clan project', '.shipfolder-icon.png')), 'resetting should remove the look files'); assert.equal(await w.$eval('.lib .cardwrap .pic svg', e => e.getAttribute('stroke')), '#5b9cf5', 'a folder without its own look uses the default');
   await w.click('.lib .card:has-text("Clan project")'); await w.waitForSelector('.lib .card:has-text("Charlie")');
   assert.ok((await w.textContent('.lib .crumbs')).includes('Clan project'), 'breadcrumb');
-  await w.fill('.lib .tools input[type=search]', 'zzz'); assert.ok((await w.textContent('.lib .body')).includes('Nothing matches'));
+  await w.fill('.lib .tools input[type=search]', 'zzz'); await w.waitForFunction(() => document.querySelector('.lib .body').textContent.includes('Nothing matches'), null, { timeout: 5000 });
   await w.fill('.lib .tools input[type=search]', '');
   await w.click('.lib .tools button:has-text("New folder")'); await w.fill('.lib .newf input', 'Sub project'); await w.press('.lib .newf input', 'Enter');
   await w.waitForSelector('.lib .card:has-text("Sub project")'); assert.ok(fs.existsSync(path.join(libDir, 'Clan project', 'Sub project')), 'folder was not made');
