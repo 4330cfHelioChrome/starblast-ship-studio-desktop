@@ -11,6 +11,7 @@ if (!fs.existsSync(path.join(web, 'build.js'))) { console.error('The web Studio 
 execFileSync(process.execPath, ['build.js'], { cwd: web, stdio: 'inherit' });
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(web, 'dist'), out, { recursive: true });
+fs.rmSync(path.join(out, 'download.html'), { force: true });                 // the page for downloading the program is for the website only
 let rev = '';
 try { rev = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: web }).toString().trim(); } catch (e) {}
 fs.writeFileSync(path.join(out, 'WEB-VERSION.txt'), `Built from starblast-ship-studio ${rev || '(unknown revision)'}\n`);
