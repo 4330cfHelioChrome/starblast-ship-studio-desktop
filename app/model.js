@@ -192,8 +192,7 @@
     for (const key in (ship.wings || {})) {
       const w = ship.wings[key];
       addPart('wings.' + key, w, pm => {
-        if (w.mirror === false) addWing(pm, w, w.flip ? -1 : 1, true);          // a single wing (mirror off); flip: it points to the left
-        else { addWing(pm, w, 1); addWing(pm, w, -1); }
+        addWing(pm, w, 1); addWing(pm, w, -1);                                  // the game builds every wing on both sides (it ignores `mirror: false`), so the preview does too
       });
     }
     m.guns = [];
