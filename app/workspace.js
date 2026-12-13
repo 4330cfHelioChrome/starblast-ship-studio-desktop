@@ -603,8 +603,8 @@ const Workspace = (() => {
     mutate(s => { for (const id of sel) { const r = E.separate(s, id); if (r) { n++; made.push(...r); } } if (!n) { api.status(sel.some(i => E.split(i)[0] === 'wings') ? 'A wing cannot be separated: the game builds every wing on both sides. For a one-sided shape use a body.' : 'Nothing to separate: the selected parts are not mirrored.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
   }
   function wingToBodySel() {                                                                      // wings become bodies (a body can be one-sided, a wing cannot)
-    const made = []; mutate(s => { for (const id of sel) if (E.split(id)[0] === 'wings') { const r = E.wingToBody(s, id); if (r) made.push(r); } if (!made.length) { api.status('Select a wing first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
-    if (made.length) viewer.toast(`${made.length} wing${made.length > 1 ? 's' : ''} turned into ${made.length > 1 ? 'bodies' : 'a body'}: Mirror off or Separate now give single bodies`);
+    const made = []; mutate(s => { for (const id of sel) if (E.split(id)[0] === 'wings') { const r = E.wingToBody(s, id); if (r) made.push(...r); } if (!made.length) { api.status('Select a wing first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+    if (made.length) viewer.toast(`${made.length} wing${made.length > 1 ? 's' : ''} turned into bodies (a right and a left one, _L)`);
   }
   function openArray() {
     if (!sel.length) { api.status('Select the parts to repeat first.'); return; }
