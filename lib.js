@@ -66,4 +66,15 @@ function sortEntries(list, by) {
   return dirs.concat(files);
 }
 
-module.exports = { resolveInside, safeFolderName, sortEntries, resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
+// A folder's look: a colour (#rrggbb) and one icon of a fixed set (or a picture, kept apart). Anything else is dropped.
+const FOLDER_ICONS = ['folder', 'ship', 'rocket', 'star', 'flag', 'shield', 'bolt', 'cube', 'wrench', 'crown', 'target', 'gem'];
+const HEX = /^#[0-9a-f]{6}$/i;
+function cleanStyle(x) {
+  const o = {}; if (!x || typeof x !== 'object') return o;
+  if (typeof x.color === 'string' && HEX.test(x.color)) o.color = x.color.toLowerCase();
+  if (typeof x.icon === 'string' && FOLDER_ICONS.includes(x.icon)) o.icon = x.icon;
+  if (x.image === true) o.image = true;
+  return o;
+}
+
+module.exports = { FOLDER_ICONS, cleanStyle, resolveInside, safeFolderName, sortEntries, resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
