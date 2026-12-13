@@ -89,5 +89,10 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   await g.waitForLoadState(); assert.ok(g.url().endsWith('/guide.html'), g.url());
   const dl = await w.evaluate(() => window.__dlg); console.log('page dialogs:', dl);
   assert.equal(errs.length, 0, errs.join('\n'));
+  // the Settings button opens the settings window, and the keys use the same font as the other text
+  { const [sw] = await Promise.all([app.waitForEvent('window'), w.click('#settingsBtn')]); await sw.waitForLoadState(); await sw.waitForSelector('.krow .kb');
+    assert.ok(sw.url().startsWith('studio://ui/settings.html'), 'the Settings button opens the settings window');
+    const fam = await sw.evaluate(() => ({ kb: getComputedStyle(document.querySelector('.krow .kb')).fontFamily, lbl: getComputedStyle(document.querySelector('.krow .lbl')).fontFamily, kbd: getComputedStyle(document.querySelector('.note kbd')).fontFamily }));
+    assert.equal(fam.kb, fam.lbl, 'a key is written in the font of the other text'); assert.equal(fam.kbd, fam.lbl, 'kbd too'); await sw.close(); }
   await app.evaluate(({ app }) => app.exit(0)).catch(() => {}); console.log('app e2e: ok');   // (close() would trip over the page's "unsaved changes" question)
 })().catch(e => { console.error(e); process.exit(1); });
