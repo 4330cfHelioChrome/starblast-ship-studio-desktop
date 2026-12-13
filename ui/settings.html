@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings</title>
+<link rel="stylesheet" href="studio://app/style.css">
+<link rel="stylesheet" href="studio://ui/settings.css">
+</head><body>
+<div class="swrap">
+  <h1>Settings</h1>
+  <section>
+    <h2>Keys</h2>
+    <p class="note">Click a key to change it, then press the new keys. <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> turns the key off. These are the keys of the program; the keys of the Studio's own tools (G, R, S ...) stay as they are.</p>
+    <div id="keys"></div>
+    <p><button type="button" class="dbtn ghost" id="resetAll">Back to the standard keys</button></p>
+  </section>
+  <section>
+    <h2>Offline use</h2>
+    <label class="chk"><input type="checkbox" id="offline"> Keep a copy of the ships that Find ship reads, and use it when there is no internet</label>
+    <p class="note" id="offInfo"></p>
+    <p><button type="button" class="dbtn ghost" id="clearCache">Delete the copies</button></p>
+  </section>
+  <section>
+    <h2>Ship folder</h2>
+    <p class="note" id="libInfo"></p>
+    <p><button type="button" class="dbtn ghost" id="chooseLib">Choose another folder…</button></p>
+  </section>
+</div>
+<script src="studio://ui/settings.js"></script>
+</body></html>
