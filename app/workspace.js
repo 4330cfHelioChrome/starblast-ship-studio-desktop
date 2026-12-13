@@ -1064,7 +1064,10 @@ const Workspace = (() => {
   // that follows the camera: round from above, a thin line from the side.
   // A body turns about the vertical axis (its ring lies on the floor); a wing's `angle` tips it up and down about the ship's length axis, so with only wings
   // selected the ring stands upright across the ship (the plane of sideways and up).
-  const wingTurn = ids => { const l = (ids || []).filter(i => kindOf(i) !== 'torus'); return l.length > 0 && l.every(i => kindOf(i) === 'wing'); };
+  // A `vertical` body (stood on end) turns about the ship's length axis too: its `angle` swings it sideways and up, so its ring stands upright as well (the other way round).
+  const isUpright = i => kindOf(i) === 'wing' || (kindOf(i) === 'body' && !!(E.partOf(ship, i) && E.partOf(ship, i).vertical));
+  const wingTurn = ids => { const l = (ids || []).filter(i => kindOf(i) !== 'torus'); return l.length > 0 && l.every(isUpright); };
+  const turnFlip = ids => { const l = (ids || []).filter(i => kindOf(i) !== 'torus'); return l.length > 0 && l.every(i => kindOf(i) === 'body') ? -1 : 1; };
   const turnWing = () => wingTurn(op && op.ids && op.ids.length ? op.ids : sel);
   function ringPts(gz) {
     const sc = Math.max(gz.axes.x.len, gz.axes.y.len, gz.axes.z.len, 1e-6), R = GLEN / sc, pts = [], PA = AX.x, PB = turnWing() ? AX.z : AX.y;
@@ -1431,7 +1434,7 @@ const Workspace = (() => {
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) deg = parseFloat(op.num);
       else {
         const a0 = turnAngle(op.c, O, op.m0), a1 = turnAngle(op.c, O, m); let d = (a1 - a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180;
-        deg = d * (turnWing() ? 1 : ROT_SIGN()); if (snapNow()) deg = Math.round(deg / 5) * 5;
+        deg = d * (turnWing() ? turnFlip(op.ids && op.ids.length ? op.ids : sel) : ROT_SIGN()); if (snapNow()) deg = Math.round(deg / 5) * 5;
       }
       deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg);
       if ((op.ids.length > 1 && op.pivot !== 'individual') || op.pivot === 'origin') { const sc2 = 0.01 * (Number(ship.scale) || 1); E.rotateOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2 }, deg); }      // several parts (a group, a parent and its children) turn about their middle
