@@ -65,8 +65,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* --- the library: search in folders, rename, copy, move, drag, delete, save here --- */
   await w.bringToFront(); await w.click('#libBtn'); await w.waitForSelector('.lib.on .card');
-  await w.fill('.lib .tools input[type=search]', 'charl'); await w.waitForSelector('.lib .card:has-text("Charlie")');
-  assert.ok((await w.textContent('.lib .card:has-text("Charlie") .where')).includes('Clan'), 'search results should show the folder'); await w.fill('.lib .tools input[type=search]', ''); await w.waitForSelector('.lib .card:has-text("Bravo")');
+  await w.fill('.lib header input[type=search]', 'charl'); await w.waitForSelector('.lib .card:has-text("Charlie")');
+  assert.ok((await w.textContent('.lib .card:has-text("Charlie") .where')).includes('Clan'), 'search results should show the folder'); await w.fill('.lib header input[type=search]', ''); await w.waitForSelector('.lib .card:has-text("Bravo")');
   const menuOn = async name => { await w.click(`.lib .cardwrap:has(.card:has-text("${name}")) .edit`, { force: true }); };
   await menuOn('Bravo'); await w.click('.lib .menu button:has-text("Rename")'); await w.fill('.lib .dlg input[type=text]', 'Bravo2'); await w.click('.lib .dlg button:has-text("Rename")'); await w.waitForSelector('.lib .card:has-text("Bravo2")');
   assert.ok(fs.existsSync(path.join(lib, 'Bravo2.txt')) && !fs.existsSync(path.join(lib, 'Bravo.txt')), 'rename');
@@ -77,13 +77,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   assert.ok(fs.existsSync(path.join(lib, 'Clan', 'Bravo2.txt')), 'dragging a ship onto a folder should move it');
   await menuOn('Alpha'); await w.click('.lib .menu button:has-text("Delete")'); await w.click('.lib .dlg button:has-text("recycle bin")'); await w.waitForFunction(() => ![...document.querySelectorAll('.lib .card .nm')].some(x => x.textContent === 'Alpha'), null, { timeout: 5000 });
   assert.ok(!fs.existsSync(alpha), 'delete'); assert.ok(!(await w.$('.lib .menu')), 'the menu should be closed');
-  const before = fs.readdirSync(lib).length; await w.click('.lib .tools button:has-text("Save ship here")'); await w.waitForTimeout(2500);
+  const before = fs.readdirSync(lib).length; await w.click('.lib .acts button:has-text("Save ship here")'); await w.waitForTimeout(2500);
   assert.equal(fs.readdirSync(lib).length, before + 1, 'Save ship here should add a file to the folder'); console.log('ok: library changes');
 
   /* --- export a folder --- */
   const exp = path.join(out, 'Exported'); fs.mkdirSync(exp);
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, exp);
-  await w.click('.lib .tools button:has-text("Export")'); await w.click('.lib .dlg button:has-text("Choose the folder")');
+  await w.click('.lib .acts button:has-text("More")'); await w.click('.lib .menu button:has-text("Export")'); await w.click('.lib .dlg button:has-text("Choose the folder")');
   await w.check('.lib .dlg label:has-text("Modding code") input'); await w.click('.lib .dlg button:text-is("Export")');
   await w.waitForFunction(() => [...document.querySelectorAll('.lib .dlg .say')].some(x => /files? from \d+ of \d+/.test(x.textContent)), null, { timeout: 120000 });
   const files = (function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])); })(exp).map(f => path.relative(exp, f).split(path.sep).join('/'));
@@ -92,7 +92,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   console.log('ok: export a folder (' + files.length + ' files)');
 
   /* --- Find ship keeps a copy --- */
-  await w.keyboard.press('Escape'); await w.click('.lib .tools button:has-text("Close")').catch(() => {});
+  await w.keyboard.press('Escape'); await w.click('.lib .xbtn').catch(() => {});
   await w.click('#findShipBtn'); await w.waitForFunction(() => /ship/.test(document.getElementById('shipStatus').textContent) && document.querySelectorAll('#shipList li').length > 5, null, { timeout: 40000 }).catch(() => {});
   // pictures of the ships in Find ship (the Ship Index has a picture for many ships)
   await w.fill('#shipQ', 'Fly'); await w.waitForTimeout(1500);
