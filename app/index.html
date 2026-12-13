@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlhwm57"><script src="model.js?v=mxlhwm57"></script><script src="parse.js?v=mxlhwm57"></script><script src="textures.js?v=mxlhwm57"></script><script src="editor.js?v=mxlhwm57"></script><script src="ship-edit.js?v=mxlhwm57"></script><script src="workspace.js?v=mxlhwm57"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlhyqlu"><script src="model.js?v=mxlhyqlu"></script><script src="parse.js?v=mxlhyqlu"></script><script src="textures.js?v=mxlhyqlu"></script><script src="editor.js?v=mxlhyqlu"></script><script src="ship-edit.js?v=mxlhyqlu"></script><script src="workspace.js?v=mxlhyqlu"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -383,13 +383,14 @@ const viewer = (() => {
       `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
       uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
       float tileH(vec4 t, vec2 loc) { loc = clamp(loc, vec2(0.004, 0.008), vec2(0.996, 0.992)); vec3 c = texture2D(uTex, vec2(mod(t.x + t.w + loc.x, 8.0), t.y + loc.y) / 8.0).rgb; return t.z > 0.5 ? min(c.g, c.b) : dot(c, vec3(0.299, 0.587, 0.114)); }
+      float barH(float y) { return max(1.0 - smoothstep(0.008, 0.022, abs(y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(y - 0.62))); }
       vec3 ramp(float g) { g = clamp(g, 0.0, 1.0); return g < 0.25 ? mix(uM0, uM1, g * 4.0) : g < 0.5 ? mix(uM1, uM2, (g - 0.25) * 4.0) : g < 0.75 ? mix(uM2, uM3, (g - 0.5) * 4.0) : mix(uM3, uM4, (g - 0.75) * 4.0); }
       void main() {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
         local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
         float tn = step(2.0, vTile.z), fr = vTile.z - 4.0 * tn;                          // tint flag and the decimal part of the texture number (slides the window)
         vec3 col = texture2D(uTex, vec2(mod(vTile.x + fr + local.x, 8.0), vTile.y + local.y) / 8.0).rgb;
-        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0; vec3 shipC = mix(uShip, vec3(1.0), uShipMix);        // (a material can lighten the ship colour)
+        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0, isGlass = 0.0; vec3 shipC = mix(uShip, vec3(1.0), uShipMix);        // (a material can lighten the ship colour)
         if (tn > 0.5) {
           float base = min(col.g, col.b); glow = max(col.r - base, 0.0);
           col = (uMatOn > 0.5 ? ramp(base) : vec3(base)) + shipC * glow;                           // the grey follows the material, the ship colour stays
@@ -397,7 +398,7 @@ const viewer = (() => {
           col = ramp(clamp(lum * 1.15, 0.0, 1.0)) * mix(vec3(1.0), clamp(col / max(lum, 0.02), 0.4, 1.6), uHue);   // texture 6 is a plain hull plate: it follows the material but keeps part of its own colour
         } else if (col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
           col = uGlass * clamp(lum / 0.28, 0.55, 1.6);
-          float bars = max(1.0 - smoothstep(0.008, 0.022, abs(local.y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(local.y - 0.62)));   // the cockpit frame: two thin pale cross bars between the upright struts
+          isGlass = 1.0; float bars = barH(local.y);   // the cockpit frame: two thin pale cross bars between the upright struts
           vec3 barC = uMatOn > 0.5 ? ramp(0.74) : vec3(0.74, 0.74, 0.76);                       // the bars are the pale grey of the texture's own struts, so the material changes them too
           col = mix(col, barC, bars);
         } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
@@ -407,6 +408,7 @@ const viewer = (() => {
         if (uBump > 0.0) {                                                                      // depth: the light and dark lines of a panel become raised and sunken edges
           vec4 tt = vec4(vTile.x, vTile.y, tn, fr); vec2 e = vec2(0.006, 0.024);
           float hx = tileH(tt, local + vec2(e.x, 0.0)) - tileH(tt, local - vec2(e.x, 0.0)), hy = tileH(tt, local + vec2(0.0, e.y)) - tileH(tt, local - vec2(0.0, e.y));
+          hy += isGlass * (barH(local.y + e.y) - barH(local.y - e.y)) * 0.6;                       // the cross bars of the cockpit are raised too
           nn = normalize(nn + uBump * (vec3(hx, -hy, 0.0)));
         }
         float lit = abs(dot(nn, uLight));
