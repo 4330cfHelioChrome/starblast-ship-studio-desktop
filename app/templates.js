@@ -22,182 +22,85 @@
       rotation: [${rot}, ${rot + 20}]
       acceleration: [${acc}, ${acc + 20}]${extra || ''}
 `;
+  const arr = a => '[' + a.join(', ') + ']';
+  // one body: name, section_segments, offset [x, y, z], rings as [y, width, height] (and an optional sideways / up shift), textures, extra lines (laser, propeller ...)
+  const body = (name, seg, off, rings, tex, extra, shift) => {
+    const z = shift || rings.map(() => 0);
+    return `    ${name}:
+      section_segments: ${seg}
+      offset:
+        x: ${off[0]}
+        y: ${off[1]}
+        z: ${off[2]}
+      position:
+        x: ${arr(rings.map(() => 0))}
+        y: ${arr(rings.map(r => r[0]))}
+        z: ${arr(z)}
+      width: ${arr(rings.map(r => r[1]))}
+      height: ${arr(rings.map(r => r[2]))}
+      texture: ${arr(tex)}${extra ? '\n' + extra : ''}
+`;
+  };
+  const laser = (dmg, rate, speed, num, err) => `      laser:
+        damage: ${arr(dmg)}
+        rate: ${rate}
+        type: 1
+        speed: ${arr(speed)}
+        number: ${num || 1}
+        error: ${err || 0}`;
+  const wing = (name, len, wid, ang, pos, off, bump, tex) => `    ${name}:
+      length: ${arr(len)}
+      width: ${arr(wid)}
+      angle: ${arr(ang)}
+      position: ${arr(pos)}
+      doubleside: true
+      offset:
+        x: ${off[0]}
+        y: ${off[1]}
+        z: ${off[2]}
+      bump:
+        position: ${bump[0]}
+        size: ${bump[1]}
+      texture: ${arr(tex)}
+`;
+  // a glass cockpit that sits on top of the hull
+  const cockpit = (y, z, w, h, len) => body('cockpit', 10, [0, y, z],
+    [[-len, 0, 0], [-len * 0.6, w * 0.7, h * 0.7], [-len * 0.1, w, h], [len * 0.5, w * 0.8, h * 0.8], [len, w * 0.4, h * 0.4]].map(r => r.map(Math.round)), [9, 9, 9, 4]);
   const TEMPLATES = [
     { id: 'blank', name: 'Blank', desc: 'One body with a booster and one cannon: the smallest ship that works.',
       code: head('My Ship', 1.2, 125, 110, 100, 60) + `  bodies:
-    main:
-      section_segments: 8
-      offset:
-        x: 0
-        y: 0
-        z: 0
-      position:
-        x: [0, 0, 0, 0]
-        y: [-50, -30, 20, 40]
-        z: [0, 0, 0, 0]
-      width: [0, 12, 14, 8]
-      height: [0, 8, 10, 6]
-      texture: [4, 4, 1]
-      propeller: true
-      laser:
-        damage: [6, 8]
-        rate: 3
-        type: 1
-        speed: [140, 170]
-        number: 1
-        error: 0
-` },
-    { id: 'fighter', name: 'Fighter', desc: 'A body with swept wings, two side cannons and a booster.',
+` + body('main', 8, [0, 0, 0], [[-50, 0, 0], [-30, 12, 8], [20, 14, 10], [40, 8, 6]], [4, 4, 1], '      propeller: true\n' + laser([6, 8], 3, [140, 170], 1, 0)) },
+
+    { id: 'fighter', name: 'Fighter', desc: 'Swept wings, small front wings, a glass cockpit, two engines and two wing cannons.',
       code: head('My Fighter', 1.2, 125, 110, 100, 60) + `  bodies:
-    main:
-      section_segments: 10
-      offset:
-        x: 0
-        y: 0
-        z: 0
-      position:
-        x: [0, 0, 0, 0, 0]
-        y: [-60, -50, 0, 40, 50]
-        z: [0, 0, 0, 0, 0]
-      width: [0, 14, 20, 14, 10]
-      height: [0, 10, 14, 10, 8]
-      texture: [4, 4, 10, 1]
-      propeller: true
-    cannon:
-      section_segments: 6
-      offset:
-        x: 24
-        y: -20
-        z: 0
-      position:
-        x: [0, 0, 0]
-        y: [-30, -20, 10]
-        z: [0, 0, 0]
-      width: [0, 3, 4]
-      height: [0, 3, 4]
-      texture: [6]
-      laser:
-        damage: [6, 8]
-        rate: 3
-        type: 1
-        speed: [140, 170]
-        number: 1
-        error: 0
-  wings:
-    main:
-      length: [50, 20]
-      width: [60, 30, 20]
-      angle: [-10, 10]
-      position: [0, 20, 30]
-      doubleside: true
-      offset:
-        x: 10
-        y: 10
-        z: 0
-      bump:
-        position: 30
-        size: 10
-      texture: [11, 63]
-` },
-    { id: 'interceptor', name: 'Interceptor', desc: 'Slim and fast: a thin body, small wings, a rapid light cannon.',
+` + body('main', 12, [0, 0, 0], [[-70, 0, 0], [-62, 8, 6], [-40, 14, 10], [-5, 20, 14], [30, 22, 14], [52, 16, 11], [60, 12, 9]], [4, 4, 10, 10, 2, 4], '', null)
+ + cockpit(-22, 9, 9, 8, 20)
+ + body('engine', 10, [14, 40, -2], [[-14, 0, 0], [-10, 7, 7], [10, 8, 8], [18, 6, 6]], [4, 2, 17], '      propeller: true')
+ + body('cannon', 8, [34, -28, -2], [[-26, 0, 0], [-20, 3, 3], [14, 4, 4], [20, 3, 3]], [6, 4, 6], laser([6, 8], 3, [140, 170], 1, 0))
+ + `  wings:
+` + wing('main', [58, 22], [64, 34, 16], [-12, 8], [0, 18, 44], [10, 16, -2], [30, 12], [11, 63])
+ + wing('canard', [24], [26, 10], [4], [0, 12], [10, -38, 0], [30, 8], [11]) },
+
+    { id: 'interceptor', name: 'Interceptor', desc: 'Slim and fast: a thin hull, a long nose, swept-back wings with tip fins, a rapid light cannon.',
       code: head('My Interceptor', 1, 150, 130, 120, 40) + `  bodies:
-    main:
-      section_segments: 8
-      offset:
-        x: 0
-        y: 0
-        z: 0
-      position:
-        x: [0, 0, 0, 0, 0]
-        y: [-55, -45, -10, 30, 45]
-        z: [0, 0, 0, 0, 0]
-      width: [0, 8, 10, 8, 5]
-      height: [0, 6, 8, 6, 4]
-      texture: [4, 4, 10, 1]
-      propeller: true
-      laser:
-        damage: [3, 4]
-        rate: 6
-        type: 1
-        speed: [160, 190]
-        number: 1
-        error: 2
-  wings:
-    main:
-      length: [30, 10]
-      width: [40, 20, 10]
-      angle: [0, 15]
-      position: [0, 15, 25]
-      doubleside: true
-      offset:
-        x: 6
-        y: 10
-        z: 0
-      bump:
-        position: 30
-        size: 8
-      texture: [11, 63]
-` },
-    { id: 'gunship', name: 'Gunship', desc: 'A wide body with three cannons (one in the middle, two on the sides) and short wings.',
+` + body('main', 10, [0, 0, 0], [[-75, 0, 0], [-68, 5, 4], [-40, 9, 7], [0, 12, 9], [30, 11, 8], [48, 8, 7], [56, 5, 5]], [4, 4, 10, 10, 2, 4], laser([3, 4], 6, [160, 190], 1, 2) + '\n      propeller: true')
+ + cockpit(-30, 6, 6, 6, 16)
+ + body('pod', 8, [17, 36, 0], [[-16, 0, 0], [-10, 4, 4], [14, 5, 5], [20, 3, 3]], [4, 2, 17], '      propeller: true')
+ + `  wings:
+` + wing('main', [40, 14], [56, 28, 12], [-25, -8], [0, 22, 38], [8, 14, 0], [30, 8], [11, 63])
+ + wing('fin', [16], [22, 8], [70], [0, 12], [28, 26, 4], [30, 6], [63]) },
+
+    { id: 'gunship', name: 'Gunship', desc: 'A wide armoured hull with a nose cannon, two heavy side guns, big engines and short broad wings.',
       code: head('My Gunship', 1.6, 105, 90, 85, 110) + `  bodies:
-    main:
-      section_segments: 12
-      offset:
-        x: 0
-        y: 0
-        z: 0
-      position:
-        x: [0, 0, 0, 0, 0, 0]
-        y: [-60, -50, -20, 20, 50, 60]
-        z: [0, 0, 0, 0, 0, 0]
-      width: [0, 16, 26, 26, 18, 10]
-      height: [0, 10, 16, 16, 12, 8]
-      texture: [4, 10, 1, 1, 4]
-      propeller: true
-      laser:
-        damage: [10, 14]
-        rate: 2
-        type: 1
-        speed: [130, 150]
-        number: 1
-        error: 0
-    side:
-      section_segments: 6
-      offset:
-        x: 32
-        y: -10
-        z: 0
-      position:
-        x: [0, 0, 0]
-        y: [-30, -20, 20]
-        z: [0, 0, 0]
-      width: [0, 4, 5]
-      height: [0, 4, 5]
-      texture: [6]
-      laser:
-        damage: [5, 7]
-        rate: 4
-        type: 1
-        speed: [140, 170]
-        number: 1
-        error: 1
-  wings:
-    main:
-      length: [20, 10]
-      width: [50, 30, 20]
-      angle: [0, 0]
-      position: [0, 10, 20]
-      doubleside: true
-      offset:
-        x: 22
-        y: 15
-        z: 0
-      bump:
-        position: 30
-        size: 10
-      texture: [11, 63]
-` },
-    { id: 'ram', name: 'Ramming ship', desc: 'A tough body with big wings and a dash instead of cannons (set Attack to Ramming).',
+` + body('main', 12, [0, 0, 0], [[-72, 0, 0], [-64, 12, 8], [-42, 22, 14], [-10, 30, 18], [28, 30, 18], [50, 22, 14], [62, 14, 10]], [4, 10, 10, 1, 2, 4], laser([10, 14], 2, [130, 150], 1, 0))
+ + cockpit(-34, 13, 11, 9, 22)
+ + body('engine', 10, [22, 48, 0], [[-16, 0, 0], [-12, 8, 8], [14, 10, 10], [22, 7, 7]], [4, 2, 17], '      propeller: true')
+ + body('gun', 8, [40, -16, -4], [[-40, 0, 0], [-34, 4, 4], [10, 6, 6], [20, 5, 5]], [6, 4, 6], laser([6, 8], 4, [140, 170], 1, 1))
+ + `  wings:
+` + wing('main', [26, 14], [64, 40, 24], [0, 4], [0, 12, 28], [26, 14, -2], [30, 10], [11, 63])
+ + wing('plate', [14], [36, 24], [0], [0, 10], [16, -34, 0], [30, 6], [10]) },
+
+    { id: 'ram', name: 'Ramming ship', desc: 'A tough pointed hull with an armoured ram, big swept wings and strong engines (set Attack to Ramming).',
       code: head('My Rammer', 1.4, 120, 100, 90, 120, `
       dash:
         rate: 2
@@ -206,36 +109,13 @@
         acceleration: [70, 70]
         initial_energy: [50, 75]
         energy: [20, 30]`) + `  bodies:
-    main:
-      section_segments: 8
-      offset:
-        x: 0
-        y: 0
-        z: 0
-      position:
-        x: [0, 0, 0, 0, 0]
-        y: [-60, -50, 0, 40, 50]
-        z: [0, 0, 0, 0, 0]
-      width: [0, 18, 24, 16, 10]
-      height: [0, 12, 16, 12, 8]
-      texture: [4, 10, 1, 1]
-      propeller: true
-  wings:
-    main:
-      length: [45, 20]
-      width: [80, 40, 20]
-      angle: [-15, 10]
-      position: [0, 25, 40]
-      doubleside: true
-      offset:
-        x: 14
-        y: 5
-        z: 0
-      bump:
-        position: 30
-        size: 12
-      texture: [11, 63]
-` },
+` + body('main', 10, [0, 0, 0], [[-70, 0, 0], [-64, 8, 6], [-46, 22, 14], [-10, 30, 18], [30, 28, 17], [52, 20, 13], [60, 14, 10]], [10, 4, 10, 1, 2, 4], '      propeller: true')
+ + body('ram', 8, [0, -62, 0], [[-14, 0, 0], [-8, 6, 6], [4, 12, 10], [14, 12, 10]], [10, 4, 10])
+ + cockpit(-20, 12, 9, 8, 18)
+ + body('engine', 10, [16, 44, 0], [[-16, 0, 0], [-12, 8, 8], [12, 10, 10], [20, 7, 7]], [4, 2, 17], '      propeller: true')
+ + `  wings:
+` + wing('main', [50, 22], [84, 44, 20], [-18, 12], [0, 28, 48], [16, 4, 0], [30, 14], [11, 63])
+ + wing('fin', [16], [30, 12], [60], [0, 16], [22, 30, 6], [30, 8], [63]) },
   ];
   return { TEMPLATES };
 });
