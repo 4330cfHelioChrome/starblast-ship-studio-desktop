@@ -5,6 +5,8 @@ The [Starblast Ship Studio](https://github.com/4330cfHelioChrome/starblast-ship-
 It is the same Studio as on the website, in its own window, with a few things only a program can do:
 
 - **Real file dialogs**: Save and Export open a normal "Save as" window (and remember the folder). An export of several files (OBJ + MTL + PNG) asks once and puts all of them in the same folder.
+- **Easy opening of ships** (like a program's "Open"): **Open file** button and **File → Open file…** (`Ctrl+O`) with a real file window; **File → Open recent** (the last 10 files); **drag a ship file onto the window**; start the program with a file (`Open with ...` or `program ship.txt`). **File → Find ship…** (`Ctrl+K`) searches the ships of the game. The old paste box is still there as **Paste code**.
+- **A cleaner window**: no logo / title bar text and no links to the sister sites at the top, and only "Unofficial Starblast.io tool" at the bottom (this is done by `preload.js`; the website itself is not changed).
 - **Works offline**: all files are inside the program. Only *Find ship* needs the internet (it reads the Ship Index and the original mod sources live).
 - **Updates**: the installed program checks the GitHub releases of this project and offers new versions (Help → Check for updates).
 - It remembers the window size and position. The Guide opens in its own window (F1); links to other sites open in your browser.
@@ -23,7 +25,8 @@ Download from the **Releases** page:
 - [Electron](https://www.electronjs.org/): a Chromium window plus a small Node program (`main.js`). Electron is used because the Studio draws with WebGL, which then behaves exactly as in the browser on every computer.
 - `app/` is a copy of the built website (the website's `dist/`), shown through a private `studio://` address. The website stays the one source of truth: after changing it, run `npm run sync` here (it builds the website, copies it into `app/` and writes `app/WEB-VERSION.txt`), then commit `app/`.
 - `main.js`: window, menu, Save dialogs, updates, safety rules (the window can only show the Studio's own pages, other links go to the browser, no camera / location permission).
-- `lib.js`: small tested helpers (safe file paths, unique file names, window position).
+- `preload.js`: runs inside the page and adapts it to the program (see above): hides the logo / site links, adds *Open file*, handles drag and drop.
+- `lib.js`: small tested helpers (safe file paths, unique file names, window position, file named on the command line, recent list).
 
 ## Develop
 
@@ -32,7 +35,7 @@ npm install
 npm run sync            # copy the website here (expects ../starblast-ship-studio, or: node scripts/sync.js <folder>)
 npm start               # run it
 npm test                # unit tests
-xvfb-run -a node scripts/e2e.js   # starts the real program: Save, multi-file export, Guide (needs a screen; xvfb on a server)
+xvfb-run -a node scripts/e2e.js   # starts the real program: window layout, Open file, drag and drop, Save, multi-file export, Guide (needs a screen; xvfb on a server)
 npm run dist:linux      # AppImage into dist/ (Windows installers are built by the release workflow)
 ```
 
