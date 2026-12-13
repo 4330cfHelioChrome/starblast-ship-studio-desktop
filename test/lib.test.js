@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { resolveAppPath, resolveInside, safeFolderName, sortEntries, uniquePath, usableBounds, fileFromArgv, pushRecent } = require('../lib.js');
+const { resolveAppPath, resolveInside, safeFolderName, sortEntries, cleanStyle, FOLDER_ICONS, uniquePath, usableBounds, fileFromArgv, pushRecent } = require('../lib.js');
 
 const root = path.resolve('/srv/app');
 test('resolveAppPath serves files inside the app folder only', () => {
@@ -54,4 +54,10 @@ test('sortEntries puts folders first, then ships newest first (or by name)', () 
   const l = [{ type: 'file', name: 'b.txt', mtime: 5 }, { type: 'dir', name: 'Zed' }, { type: 'file', name: 'a10.txt', mtime: 9 }, { type: 'dir', name: 'alpha' }, { type: 'file', name: 'a2.txt', mtime: 1 }];
   assert.deepEqual(sortEntries(l, 'date').map(e => e.name), ['alpha', 'Zed', 'a10.txt', 'b.txt', 'a2.txt']);
   assert.deepEqual(sortEntries(l, 'name').map(e => e.name), ['alpha', 'Zed', 'a2.txt', 'a10.txt', 'b.txt']);
+});
+test('cleanStyle keeps only a #rrggbb colour, a known icon and the picture flag', () => {
+  assert.deepEqual(cleanStyle({ color: '#E5534B', icon: 'rocket', image: true, evil: 1 }), { color: '#e5534b', icon: 'rocket', image: true });
+  assert.deepEqual(cleanStyle({ color: 'red', icon: '../../x', image: 'yes' }), {});
+  assert.deepEqual(cleanStyle(null), {}); assert.deepEqual(cleanStyle('x'), {});
+  assert.ok(FOLDER_ICONS.includes('folder') && FOLDER_ICONS.length === 12);
 });
