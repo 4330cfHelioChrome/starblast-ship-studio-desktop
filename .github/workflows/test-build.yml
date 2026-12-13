@@ -1,0 +1,31 @@
+# A test build of the program, made on every push to the dev branch (or by hand): the installers are kept as downloads of the run (Actions → the run → Artifacts),
+# nothing is published, no release is made. Use it to try a change in the real program before it is released.
+name: Test build
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starblast-ship-studio-test-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+          retention-days: 14
+          if-no-files-found: error
