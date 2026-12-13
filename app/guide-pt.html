@@ -92,6 +92,7 @@
 <tr><td>Clique</td><td>Seleciona a peça sob o mouse (uma peça agrupada traz o grupo inteiro). Clicar no vazio não seleciona nada.</td></tr>
 <tr><td><kbd>Shift</kbd>+clique</td><td>Adiciona à seleção. A última escolhida é a peça <i>ativa</i> (mostrada em Properties, usada por Align e Parent).</td></tr>
 <tr><td><kbd>Ctrl</kbd>+clique</td><td>Inclui ou retira uma peça da seleção.</td></tr>
+<tr><td>Arrastar com o esquerdo</td><td>Desenhe uma caixa na vista 3D: toda peça dentro dela é selecionada (com <kbd>Shift</kbd> é somada à seleção).</td></tr>
 <tr><td><kbd>A</kbd> ou <kbd>Ctrl+A</kbd></td><td>Selecionar tudo. <kbd>Alt+A</kbd> não seleciona nada, <kbd>Ctrl+I</kbd> inverte. <kbd>Esc</kbd> também limpa.</td></tr>
 <tr><td>Arrastar com o botão esquerdo</td><td>Seleção por caixa: arraste um retângulo no vazio ou sobre peças (<kbd>Shift</kbd> adiciona, <kbd>Esc</kbd> cancela). <kbd>B</kbd> faz o mesmo.</td></tr>
 <tr><td><kbd>Shift+G</kbd></td><td>Seleciona todas as peças do mesmo tipo da ativa.</td></tr>
@@ -247,6 +248,7 @@
 <p><b>Texture map (PNG)</b> salva a folha 8 × 8 das texturas do jogo como uma única imagem (o bloco <i>n</i> está na coluna <i>n</i> mod 8, linha <i>n</i> div 8). <b>3D model with textures</b> salva três arquivos que andam juntos: o <code>.obj</code>, um <code>.mtl</code> que aponta para o PNG, e o PNG. Mantenha-os em uma pasta e importe o OBJ (Blender: File → Import → Wavefront). As coordenadas UV já apontam para dentro da folha, então o modelo entra com textura. O FBX tem as mesmas UV; carregue o PNG como textura dele manualmente. Os blocos que o jogo tinge com a cor da nave são salvos na cor que a nave tem quando você exporta (mude antes o Ship color se quiser outra). Um limite: uma textura que se repete ao longo de um body comprido é mapeada uma vez por face, então defina a extensão da imagem como <i>Repeat</i> se ela parecer cortada.</p>
 <p>Seu trabalho também é salvo automaticamente neste navegador e restaurado na próxima visita. Recarregar ou fechar a página com alterações que não foram salvas, copiadas ou exportadas pergunta antes.</p>
 
+<h3>Programa para computador</h3><p>Para Windows e Linux há também um programa com o mesmo Studio. Além disso, ele guarda uma <b>biblioteca de naves</b> (uma pasta com suas naves, com nome, data e imagem, e pastas dentro dela que funcionam como projetos), abre arquivos de nave com duplo clique, salva no mesmo arquivo, funciona sem internet e deixa trocar as teclas. Baixe na <a href="download.html">página de download</a>.</p>
 <h2 id="keys">Todos os atalhos</h2>
 <h3>Arquivo e geral</h3>
 <table class="keys">
