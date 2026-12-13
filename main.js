@@ -5,9 +5,11 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { ipcMain } = require('electron');
-const { resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE } = require('./lib.js');
+const crypto = require('crypto');
+const { resolveAppPath, resolveInside, safeFolderName, sortEntries, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE } = require('./lib.js');
 
 const APP_DIR = path.join(__dirname, 'app');
+const THUMB_DIR = path.join(__dirname, 'thumb');
 const SCHEME = 'studio';
 const HOME = `${SCHEME}://app/index.html`;
 
@@ -48,7 +50,7 @@ function createWindow() {
   if (settings.maximized) main.maximize();
   main.once('ready-to-show', () => main.show());
   main.on('close', () => { settings.maximized = main.isMaximized(); if (!main.isMaximized() && !main.isMinimized()) settings.bounds = main.getBounds(); saveSettings(); });
-  main.on('closed', () => { main = null; });
+  main.on('closed', () => { main = null; if (thumbWin) thumbWin.destroy(); });
   guard(main);
   main.webContents.on('page-title-updated', e => e.preventDefault());       // keep one fixed title
   main.loadURL(HOME);
@@ -73,7 +75,7 @@ function hookDownloads(ses) {
           const dir = await batch.dir; if (!dir) return;                    // the first file was cancelled: so are the rest
           target = uniquePath(dir, name);
         } else {
-          const first = dialog.showSaveDialog(win, { title: 'Save', defaultPath: path.join(settings.saveDir || app.getPath('documents'), name) });
+          const first = dialog.showSaveDialog(win, { title: 'Save', defaultPath: path.join(libraryCwdOrNull() || settings.saveDir || app.getPath('documents'), name) });
           batch = { at: started, dir: first.then(r => (r.canceled || !r.filePath ? null : path.dirname(r.filePath))) };
           const r = await first; if (r.canceled || !r.filePath) return;
           target = r.filePath; settings.saveDir = path.dirname(target); saveSettings();
@@ -100,6 +102,8 @@ function buildMenu() {
         ...recent.map(f => ({ label: path.basename(f), sublabel: path.dirname(f), click: () => openPath(f) })),
         { type: 'separator' }, { label: 'Clear the list', click: () => { settings.recent = []; saveSettings(); buildMenu(); } },
       ] },
+      { label: 'Ship library…', accelerator: 'CommandOrControl+L', click: () => run("document.getElementById('libBtn').click()") },
+      { label: 'Choose ship folder…', click: () => chooseLibrary() },
       { label: 'Find ship…', accelerator: 'CommandOrControl+K', click: () => run("document.getElementById('findShipBtn').click()") },
       { type: 'separator' },
       { role: 'quit', label: 'Exit' },
@@ -141,6 +145,68 @@ async function openDialog() {
   if (r.canceled || !r.filePaths[0]) return;
   settings.openDir = path.dirname(r.filePaths[0]); openPath(r.filePaths[0]);
 }
+
+/* ---------- the ship library: a folder of ship files; the folders inside it work like projects ---------- */
+const libRoot = () => { const d = settings.libraryDir; try { return d && fs.statSync(d).isDirectory() ? d : null; } catch (e) { return null; } };
+const libraryCwdOrNull = () => { const r = libRoot(); if (!r) return null; const d = resolveInside(r, settings.libraryRel || ''); try { return d && fs.statSync(d).isDirectory() ? d : r; } catch (e) { return r; } };
+async function chooseLibrary() {
+  const r = await dialog.showOpenDialog(main, { title: 'Choose the folder where you keep your ships', defaultPath: settings.libraryDir || app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return false;
+  settings.libraryDir = r.filePaths[0]; settings.libraryRel = ''; saveSettings(); run('window.dispatchEvent(new Event("library-changed"))'); return true;
+}
+function listLibrary(rel) {
+  const root = libRoot(); if (!root) return { root: null };
+  const dir = resolveInside(root, rel || ''); if (!dir) return { root, error: 'That folder is outside the library.' };
+  let names; try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { root, rel: rel || '', error: 'Could not read the folder: ' + e.message }; }
+  const entries = [];
+  for (const d of names) {
+    if (d.name.startsWith('.')) continue;
+    const full = path.join(dir, d.name);
+    try {
+      if (d.isDirectory()) {
+        let ships = 0, folders = 0; try { for (const x of fs.readdirSync(full, { withFileTypes: true })) { if (x.name.startsWith('.')) continue; if (x.isDirectory()) folders++; else if (OPENABLE.test(x.name)) ships++; } } catch (e) {}
+        entries.push({ type: 'dir', name: d.name, mtime: fs.statSync(full).mtimeMs, ships, folders });
+      } else if (OPENABLE.test(d.name)) { const st = fs.statSync(full); if (st.isFile()) entries.push({ type: 'file', name: d.name, mtime: st.mtimeMs, size: st.size }); }
+    } catch (e) {}
+  }
+  settings.libraryRel = rel || ''; saveSettings();
+  return { root, rel: rel || '', name: path.basename(root), entries: sortEntries(entries, 'date') };
+}
+// pictures: one hidden window draws them; the results are kept on disk until the file changes
+let thumbWin = null, thumbReady = null, thumbQueue = Promise.resolve();
+const THUMB_VERSION = 1;
+function thumbWindow() {
+  if (thumbReady) return thumbReady;
+  thumbWin = new BrowserWindow({ show: false, width: 300, height: 200, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+  thumbWin.on('closed', () => { thumbWin = null; thumbReady = null; });
+  thumbReady = thumbWin.loadURL(`${SCHEME}://thumb/thumb.html`).then(() => thumbWin);
+  return thumbReady;
+}
+function thumbFor(file, st) {
+  const dir = path.join(app.getPath('userData'), 'thumbs'), key = crypto.createHash('sha1').update(`${THUMB_VERSION}|${file}|${st.mtimeMs}|${st.size}`).digest('hex'), cache = path.join(dir, key + '.png');
+  try { return Promise.resolve('data:image/png;base64,' + fs.readFileSync(cache).toString('base64')); } catch (e) {}
+  const job = thumbQueue.then(async () => {
+    const text = fs.readFileSync(file, 'utf8'), win = await thumbWindow();
+    const url = await Promise.race([win.webContents.executeJavaScript(`window.renderThumb(${JSON.stringify(text)})`), new Promise(r => setTimeout(() => r(null), 8000))]);
+    if (url) { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(cache, Buffer.from(url.split(',')[1], 'base64')); } catch (e) {} }
+    return url;
+  }).catch(() => null);
+  thumbQueue = job.then(() => {}, () => {});
+  return job;
+}
+ipcMain.handle('lib:list', (e, rel) => listLibrary(typeof rel === 'string' ? rel : ''));
+ipcMain.handle('lib:choose', () => chooseLibrary());
+ipcMain.handle('lib:thumb', async (e, rel) => {
+  const root = libRoot(), file = root && resolveInside(root, rel); if (!file || !OPENABLE.test(file)) return null;
+  try { const st = fs.statSync(file); if (!st.isFile() || st.size > MAX_FILE) return null; return await thumbFor(file, st); } catch (err) { return null; }
+});
+ipcMain.handle('lib:open', (e, rel) => { const root = libRoot(), file = root && resolveInside(root, rel); if (file && OPENABLE.test(file)) { openPath(file); return true; } return false; });
+ipcMain.handle('lib:mkdir', (e, rel, name) => {
+  const root = libRoot(), base = root && resolveInside(root, rel), n = safeFolderName(name); if (!base) return { error: 'No library folder.' };
+  if (!n) return { error: 'Use a plain name (no / \\ : * ? " < > |).' };
+  const dir = path.join(base, n); try { if (fs.existsSync(dir)) return { error: 'That folder exists already.' }; fs.mkdirSync(dir); return { ok: true }; } catch (err) { return { error: err.message }; }
+});
+ipcMain.on('lib:reveal', (e, rel) => { const root = libRoot(), dir = root && resolveInside(root, rel || ''); if (dir) shell.openPath(dir); });
 ipcMain.on('open-dialog', () => openDialog());
 ipcMain.on('recent-add', (e, file) => { if (typeof file === 'string' && OPENABLE.test(file) && fs.existsSync(file)) addRecent(file); });
 const zoom = d => { if (main) main.webContents.setZoomLevel(Math.max(-3, Math.min(5, main.webContents.getZoomLevel() + d))); };
@@ -166,8 +232,9 @@ function checkUpdates(manual) {
 app.on('second-instance', (e, argv) => { const f = fileFromArgv(argv); if (f) openPath(f); else if (main) { if (main.isMinimized()) main.restore(); main.focus(); } });
 app.whenReady().then(() => {
   loadSettings();
-  protocol.handle(SCHEME, req => {
-    const file = resolveAppPath(APP_DIR, new URL(req.url).pathname);
+  protocol.handle(SCHEME, req => {                                           // studio://app/... is the Studio; studio://thumb/... is the hidden page that draws ship pictures
+    const u = new URL(req.url), root = u.hostname === 'thumb' ? THUMB_DIR : u.hostname === 'app' ? APP_DIR : null;
+    const file = root && resolveAppPath(root, u.pathname);
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response('Not found', { status: 404 });
     return net.fetch(pathToFileURL(file).toString());
   });
