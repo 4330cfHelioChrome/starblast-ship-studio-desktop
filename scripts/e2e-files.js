@@ -94,6 +94,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   /* --- Find ship keeps a copy --- */
   await w.keyboard.press('Escape'); await w.click('.lib .tools button:has-text("Close")').catch(() => {});
   await w.click('#findShipBtn'); await w.waitForFunction(() => /ship/.test(document.getElementById('shipStatus').textContent) && document.querySelectorAll('#shipList li').length > 5, null, { timeout: 40000 }).catch(() => {});
+  // pictures of the ships in Find ship (the Ship Index has a picture for many ships)
+  await w.fill('#shipQ', 'Fly'); await w.waitForTimeout(1500);
+  const pics = await w.$$eval('#shipList li[data-i]', es => es.map(e => ({ name: e.querySelector('.sn').textContent, url: (e.querySelector('.shipthumb') || {}).dataset ? e.querySelector('.shipthumb').dataset.url || '' : null })));
+  assert.ok(pics.length > 0 && pics.every(p => p.url !== null), 'every ship of the list should have a picture slot: ' + JSON.stringify(pics.slice(0, 3)));
+  assert.ok(pics.some(p => /^https:\/\/static\.wikia\.nocookie\.net\/.+Fly/i.test(p.url)), 'Fly should have its picture address: ' + JSON.stringify(pics.slice(0, 3)));
+  assert.ok((await w.textContent('#shipPreview .nm')).length > 0, 'the preview should show the highlighted ship');
+  await w.screenshot({ path: path.join(out, 'find-pictures.png') }); console.log('ok: ship pictures in Find ship; screenshot', path.join(out, 'find-pictures.png'));
   const copies = fs.existsSync(path.join(out, 'offline')) ? fs.readdirSync(path.join(out, 'offline')).filter(f => f.endsWith('.bin')).length : 0;
   console.log(copies ? 'ok: ' + copies + ' offline copies kept' : 'note: no offline copy (no network here?)');
   if (copies) {                                                                   // no internet: the copy answers
