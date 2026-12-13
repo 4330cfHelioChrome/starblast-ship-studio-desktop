@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { resolveAppPath, resolveInside, safeFolderName, sortEntries, cleanStyle, FOLDER_ICONS, uniquePath, usableBounds, fileFromArgv, pushRecent } = require('../lib.js');
+const { resolveAppPath, resolveInside, safeFolderName, sortEntries, cleanStyle, ACTIONS, accelFromEvent, normalizeAccel, resolveShortcuts, safeFileName, copyName, stemOf, FOLDER_ICONS, uniquePath, usableBounds, fileFromArgv, pushRecent } = require('../lib.js');
 
 const root = path.resolve('/srv/app');
 test('resolveAppPath serves files inside the app folder only', () => {
@@ -60,4 +60,26 @@ test('cleanStyle keeps only a #rrggbb colour, a known icon and the picture flag'
   assert.deepEqual(cleanStyle({ color: 'red', icon: '../../x', image: 'yes' }), {});
   assert.deepEqual(cleanStyle(null), {}); assert.deepEqual(cleanStyle('x'), {});
   assert.ok(FOLDER_ICONS.includes('folder') && FOLDER_ICONS.length === 12);
+});
+test('accelFromEvent writes a key press as Ctrl+Shift+S', () => {
+  assert.equal(accelFromEvent({ code: 'KeyS', ctrlKey: true, shiftKey: true }), 'Ctrl+Shift+S');
+  assert.equal(accelFromEvent({ code: 'F5' }), 'F5'); assert.equal(accelFromEvent({ code: 'Comma', control: true }), 'Ctrl+,');
+  assert.equal(accelFromEvent({ code: 'Digit1', altKey: true, ctrlKey: true }), 'Ctrl+Alt+1'); assert.equal(accelFromEvent({ code: 'ArrowUp', shiftKey: true }), 'Shift+Up');
+  assert.equal(accelFromEvent({ code: 'ControlLeft', ctrlKey: true }), null, 'a modifier alone is no key');
+});
+test('normalizeAccel accepts written keys and refuses the rest', () => {
+  assert.equal(normalizeAccel('ctrl + shift + s'), 'Ctrl+Shift+S'); assert.equal(normalizeAccel('CommandOrControl+Plus'), 'Ctrl+='); assert.equal(normalizeAccel('Alt+Ctrl+F12'), 'Ctrl+Alt+F12');
+  for (const bad of ['', 'Ctrl+', 'Ctrl+Shift', 'Ctrl+A+B', 'Ctrl+Ü', 'banana', 5, null]) assert.equal(normalizeAccel(bad), null, String(bad));
+});
+test('resolveShortcuts: standard keys, changes, switching off, clashes', () => {
+  const std = resolveShortcuts({});
+  assert.equal(std.keys.save, 'Ctrl+S'); assert.equal(std.clashes.length, 0); assert.equal(new Set(ACTIONS.map(a => a.def).filter(Boolean)).size, ACTIONS.filter(a => a.def).length, 'standard keys are all different');
+  const r = resolveShortcuts({ save: 'Ctrl+Alt+W', open: '', zoomIn: 'nonsense', library: 'Ctrl+N' });
+  assert.equal(r.keys.save, 'Ctrl+Alt+W'); assert.equal(r.keys.open, ''); assert.equal(r.keys.zoomIn, 'Ctrl+=', 'an unusable key falls back to the standard one');
+  assert.equal(r.byKey.get('Ctrl+Alt+W'), 'save'); assert.ok(!r.byKey.has('Ctrl+O'));
+  assert.deepEqual(r.clashes[0].slice(0, 1), ['Ctrl+N'], 'two actions on one key are reported');
+});
+test('safeFileName and copyName', () => {
+  assert.equal(safeFileName('New name', 'a.txt'), 'New name.txt'); assert.equal(safeFileName('x.js', 'a.txt'), 'x.js'); assert.equal(safeFileName('', 'a.txt'), null); assert.equal(safeFileName('a/b', 'a.txt'), null); assert.equal(safeFileName('con', 'a.txt'), null);
+  assert.equal(copyName('/d', 'ship.txt', () => false), 'ship copy.txt'); assert.equal(copyName('/d', 'ship.txt', p => /ship copy( 2)?\.txt$/.test(p)), 'ship copy 3.txt'); assert.equal(stemOf('a.b.txt'), 'a.b');
 });
