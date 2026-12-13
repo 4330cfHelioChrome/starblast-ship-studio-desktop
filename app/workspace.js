@@ -236,6 +236,8 @@ const Workspace = (() => {
   let pivot = 'median', snapMode = 'grid', propOn = false, propR = 2, mirOn = false, wrapOn = false;
   const OPTKEY = 'ship-studio:opts';
   let qualNow = 'fast';
+  const PIVOTS = [['median', 'Middle of the selection'], ['individual', 'Each part by itself'], ['origin', 'Ship origin']];
+  function cyclePivot() { const i = PIVOTS.findIndex(p => p[0] === pivot), n = PIVOTS[(i + 1) % PIVOTS.length]; pivot = n[0]; $('pivotSel').value = pivot; saveOpts(); viewer.toast('Pivot: ' + n[1]); viewer.redraw(); }
   function saveOpts(q) { if (q) qualNow = q; try { localStorage.setItem(OPTKEY, JSON.stringify({ pivot, snapMode, propR, mirOn, wrapOn, qual: qualNow })); } catch (e) {} }
   function initOpts() {
     let qual = 'fast';
@@ -1538,6 +1540,7 @@ const Workspace = (() => {
     if (low === 'z' && !e.shiftKey) { e.preventDefault(); setXray(!xrayOn); return; }
     if (k === 'Tab' && !e.shiftKey) { e.preventDefault(); edit ? editOff() : editOn(); return; }
     if (k === 'Tab' && e.shiftKey) { e.preventDefault(); toggleSnap(); return; }
+    if (k === ',' && !mod && !e.altKey) { e.preventDefault(); cyclePivot(); return; }                    // , : the pivot goes to the next one (middle, each part, ship origin)
     if (low === 'p' && !e.shiftKey) { if (sel.length) { e.preventDefault(); separateSel(); } return; }
     if (e.shiftKey && low === 'h') { e.preventDefault(); isolate(); return; }
     if (e.shiftKey && low === 'd') { e.preventDefault(); duplicate(); return; }
