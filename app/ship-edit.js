@@ -384,7 +384,7 @@ function bodyToWing(ship, id) {
   return { id: 'wings.' + wk, removed: [...gone], turned };
 }
 // mirror on / off for a part (off: a single free part)
-const MIRROR_STEP = 10;                                                                        // data units a body on the middle line moves sideways when Mirror is switched on
+const MIRROR_STEP = 0.01;                                                                      // the game only mirrors a body whose offset.x is not 0: a body on the middle line gets this tiny offset, so both halves lie on top of each other
 function setMirror(ship, id, on) {
   const p = partOf(ship, id); if (!p) return false; const [g] = split(id); if (!canMirror(g, p)) return false;
   if (g === 'wings') { if (on) { delete p.mirror; delete p.flip; } else p.mirror = false; return true; }
@@ -392,7 +392,7 @@ function setMirror(ship, id, on) {
   if (!on) { if (!isMirrored(g, p)) return false; bakeBody(p); return true; }                // off: only the right half stays, as a single body
   if (isMirrored(g, p)) return false;
   const xs = listOf(p.position && p.position.x).map(Number).filter(Number.isFinite), X = xs.length ? r2(xs.reduce((a, b) => a + b, 0) / xs.length) : 0;
-  if (!X) { p.offset.x = MIRROR_STEP; return 'moved'; }                                      // on the middle line there is nothing to mirror: it steps a little to the side first, so the two halves can be told apart
+  if (!X) { p.offset.x = MIRROR_STEP; return 'moved'; }                                      // on the middle line: a tiny offset.x (the game's condition for mirroring) keeps both halves where the body is, on top of each other
   shiftBodyX(p, -X); p.offset.x = X; return true;
 }
 // Array: `count` copies in all (the original included), each one moved by `off` (data units) from the one before. Returns the ids of the new parts.
