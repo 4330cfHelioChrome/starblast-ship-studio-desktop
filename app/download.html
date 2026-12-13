@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download · Starblast Ship Studio</title>
+<meta name="description" content="Starblast Ship Studio as a program for Windows and Linux: files you open and save, a ship library with pictures, several windows, offline use.">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { overflow: auto; height: auto; }
+  .dwrap { max-width: 860px; margin: 0 auto; padding: 28px 24px 80px; }
+  .dwrap h1 { font-size: 22px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 6px; }
+  .dwrap h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin: 38px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
+  .dwrap p, .dwrap li { font-size: 14px; line-height: 1.65; color: #cfd3da; }
+  .dwrap p.lead { color: var(--dim); }
+  .dwrap a { color: var(--text); }
+  .dwrap ul { padding-left: 22px; }
+  .back { display: inline-block; margin-bottom: 16px; font-size: 13px; }
+  .ver { font-size: 13px; color: var(--dim); margin: 0 0 14px; min-height: 20px; }
+  .dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 6px 0 0; }
+  .card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line2); }
+  .card.rec { border-color: #e8eaee; }
+  .card h3 { margin: 0; font-size: 15px; }
+  .card .os { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .card .tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #0e1014; background: #e8eaee; padding: 1px 6px; align-self: flex-start; }
+  .card p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.55; }
+  .card a.dbtn { margin-top: auto; text-align: center; text-decoration: none; display: block; color: var(--bg); }
+  .card .dbtn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  .card .meta { font-size: 12px; color: var(--dim); }
+  .note { background: var(--panel); border-left: 3px solid var(--dim); padding: 8px 12px; margin: 12px 0; font-size: 13px; color: #cfd3da; }
+  .note.warn { border-left-color: #e3c34a; }
+  code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12.5px; background: var(--panel); padding: 1px 5px; border: 1px solid var(--line); }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 34px; margin: 8px 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; text-align: center; line-height: 22px; border: 1px solid var(--line2); font-size: 12px; color: var(--dim); }
+</style></head>
+<body><div class="dwrap">
+<a class="back" href="index.html">← Back to the Studio</a>
+<h1>Starblast Ship Studio · Program</h1>
+<p class="lead">The same Studio as on the website, as a program for Windows and Linux. It opens and saves real files, keeps a library of your ships with pictures, can have several windows open, and works without the internet.</p>
+
+<h2 id="get">Download</h2>
+<p class="ver" id="ver" aria-live="polite">Looking for the newest version…</p>
+<div class="dl" id="dl">
+  <div class="card" id="c-win"><span class="os">Windows 10 or newer</span><h3>Installer</h3><p>Installs the program, adds a start-menu entry and keeps itself up to date.</p><span class="meta" id="m-win"></span><a class="dbtn" id="b-win" href="#" aria-disabled="true">Download for Windows</a></div>
+  <div class="card" id="c-portable"><span class="os">Windows 10 or newer</span><h3>Portable</h3><p>One file, no installation (for a USB stick or a computer you may not install on). It does not update itself.</p><span class="meta" id="m-portable"></span><a class="dbtn" id="b-portable" href="#" aria-disabled="true">Download portable</a></div>
+  <div class="card" id="c-linux"><span class="os">Linux, 64 bit</span><h3>AppImage</h3><p>One file that runs on most Linux systems. Make it executable, then start it.</p><span class="meta" id="m-linux"></span><a class="dbtn" id="b-linux" href="#" aria-disabled="true">Download for Linux</a></div>
+</div>
+<p class="note" id="other" hidden></p>
+<noscript><p class="note">Without JavaScript this page cannot find the newest version. Open the <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop/releases/latest">releases page</a> and pick the file for your system.</p></noscript>
+
+<h2 id="install">How to install</h2>
+<p><b>Windows</b></p>
+<ol class="steps">
+  <li>Download the installer and open it.</li>
+  <li>The program is not code-signed yet, so Windows SmartScreen may show “Windows protected your PC”. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+  <li>Pick a folder if you want another one, and finish. Start it from the start menu.</li>
+</ol>
+<p><b>Linux</b></p>
+<ol class="steps">
+  <li>Download the AppImage.</li>
+  <li>Make it executable: <code>chmod +x Starblast-Ship-Studio-*.AppImage</code> (or right-click, Properties, allow running as a program).</li>
+  <li>Start it with a double click, or <code>./Starblast-Ship-Studio-*.AppImage</code>. If it does not start, install FUSE 2 (<code>libfuse2</code>) or run it with <code>--appimage-extract-and-run</code>.</li>
+</ol>
+<p class="note warn">Both files come from the GitHub releases of this project. Only download from this page or from the releases page. macOS has no program yet: use the <a href="index.html">website</a>, which works in every browser.</p>
+
+<h2 id="more">What the program adds</h2>
+<ul>
+  <li><b>Real files</b>: Open file, Save to the same file, Save as, recent files, drag a ship file onto the window.</li>
+  <li><b>Ship library</b>: choose the folder where you keep your ships and see them with a picture, name and date. Folders work like projects, with their own colour and icon. Rename, copy, move, delete, search, export a whole folder.</li>
+  <li><b>Several windows</b> (<kbd>Ctrl+N</kbd>), copy and paste of ship code, keys you can change in Settings.</li>
+  <li><b>Offline</b>: everything is inside the program. Find ship keeps a copy of what it read and uses it when there is no internet.</li>
+  <li><b>Graphics card</b>: the 3D view is drawn by the graphics card, and on laptops with two graphics chips the program asks for the stronger one.</li>
+  <li><b>Updates</b>: the installed program offers new versions by itself.</li>
+</ul>
+<p>The ships you make are the same in the program and on the website: both read and write ship editor code. Your work in the program is saved separately from the website's autosave, so use Save to keep a file.</p>
+
+<h2 id="src">Other</h2>
+<p>All versions are on the <a id="allv" href="https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop/releases" target="_blank" rel="noopener">releases page</a>. Unofficial Starblast.io tool.</p>
+<a class="back" href="index.html" style="margin-top:28px">← Back to the Studio</a>
+</div>
+<script>
+(function () {
+  const REPO = '4330cfHelioChrome/starblast-ship-studio-desktop', API = 'https://api.github.com/repos/' + REPO + '/releases/latest', RELEASES = 'https://github.com/' + REPO + '/releases';
+  const $ = id => document.getElementById(id);
+  // only files of this project's releases are linked
+  const okUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === 'github.com' && x.pathname.startsWith('/' + REPO + '/releases/download/'); } catch (e) { return false; } };
+  const kindOf = n => (/\.AppImage$/i.test(n) ? 'linux' : /portable.*\.exe$/i.test(n) ? 'portable' : /\.exe$/i.test(n) && !/\.blockmap$/i.test(n) ? 'win' : null);
+  const mb = b => (b / 1048576).toFixed(0) + ' MB';
+  const ua = (navigator.userAgentData && navigator.userAgentData.platform || '') + ' ' + navigator.userAgent;
+  const mine = /Android|iPhone|iPad|iPod/i.test(ua) ? 'mobile' : /Windows|Win32|Win64/i.test(ua) ? 'win' : /Mac/i.test(ua) ? 'mac' : /Linux|X11|CrOS/i.test(ua) ? 'linux' : '';
+  function setNote(t) { const o = $('other'); o.hidden = !t; o.textContent = t || ''; }
+  if (mine === 'mac') setNote('There is no program for macOS yet. The website works in every browser: use it from the link at the top.');
+  else if (mine === 'mobile') setNote('The program is for computers (Windows and Linux). On a phone or tablet, use the website.');
+  const mark = k => { const c = $('c-' + k); if (!c || c.classList.contains('rec')) return; c.classList.add('rec'); const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'For your computer'; c.insertBefore(t, c.firstChild); };
+  fetch(API, { headers: { Accept: 'application/vnd.github+json' } }).then(r => { if (r.status === 404) return { none: true }; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(rel => {
+    if (rel.none || !rel.assets) { $('ver').textContent = 'The first version is not published yet. Please come back soon.'; return; }
+    const date = rel.published_at ? new Date(rel.published_at).toISOString().slice(0, 10) : '';
+    $('ver').textContent = 'Newest version: ' + String(rel.tag_name || '').replace(/^v/, '') + (date ? ' (' + date + ')' : '');
+    let any = false;
+    for (const a of rel.assets) {
+      const k = kindOf(a.name || ''); if (!k || !okUrl(a.browser_download_url)) continue;
+      const b = $('b-' + k); if (b.getAttribute('aria-disabled') !== 'true') continue;
+      b.href = a.browser_download_url; b.removeAttribute('aria-disabled'); b.setAttribute('download', ''); $('m-' + k).textContent = a.name + ' · ' + mb(a.size || 0); any = true;
+    }
+    if (!any) $('ver').textContent += '. The files for this version are not ready yet: see the releases page.';
+    if (mine === 'win') mark('win'); else if (mine === 'linux') mark('linux');
+  }).catch(() => { $('ver').innerHTML = 'The newest version could not be looked up. Open the <a href="' + RELEASES + '/latest" target="_blank" rel="noopener">releases page</a> and pick the file for your system.'; });
+})();
+</script>
+</body></html>
