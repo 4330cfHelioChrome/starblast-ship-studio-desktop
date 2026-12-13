@@ -1,7 +1,7 @@
 // Draws a small picture of a ship from its file text. It runs in a hidden window (no Node, no access to files): a ship file is code, and the
 // code runs in a Worker here, as it does in the Studio itself, and is stopped after 3 seconds.
 (function () {
-  const W = 240, H = 150;
+  const W0 = 240, H0 = 150;
 
   function runEditorCode(js) {
     return new Promise((resolve, reject) => {
@@ -27,7 +27,7 @@
   }
 
   // flat shaded faces, from above and a little to the side (the nose of the ship points to the upper right)
-  function draw(m) {
+  function draw(m, W, H) {
     const yaw = -0.62, pitch = 0.95, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const rot = v => { const x = v[1], y = v[0], z = v[2];                                  // model [L, F, A] -> x sideways, y along, z up
       const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
@@ -57,11 +57,40 @@
     return cv.toDataURL('image/png');
   }
 
+  const b64 = data => {                                                                       // text or bytes -> base64
+    const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data; let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const toEditorCode = ship => {                                                              // a ship object as ship editor code (as the Studio's Open code does)
+    const o = { ...ship }; const vl = ShipParse.viewLasers(ship); delete o.typespec; if (vl) o.lasers = vl;
+    return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(o)).code);
+  };
+  // the files of one ship in the formats asked for: [{ suffix, b64 }]
+  window.exportShip = async function (text, formats, stem) {
+    try {
+      const d = ShipParse.detectCode(text), ship = await shipOf(text); if (!ship) return { error: 'not a ship' };
+      const files = [], add = (suffix, data) => files.push({ suffix, b64: b64(data) });
+      for (const f of formats) {
+        if (f === 'mod') add('_mod.js', ShipEdit.modCode(ship));
+        else if (f === 'code') add('.txt', d.kind === 'editor' ? text : toEditorCode(ship));
+        else if (f === 'obj') {
+          const m = ShipModel.build(ship);
+          add('.obj', ShipEdit.toOBJ(m, ship, { tile: ShipTextures.tile, mtl: stem + '.mtl' }));
+          add('.mtl', '# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 0.8 0.85 0.9\nd 1\n');
+        }
+        else if (f === 'fbx') add('.fbx', ShipEdit.toFBX(ShipModel.build(ship), ship, { tile: ShipTextures.tile }));
+        else if (f === 'png') { const url = draw(ShipModel.build(ship), 960, 600); add('.png', Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0))); }
+      }
+      return { files };
+    } catch (e) { return { error: String(e && e.message || e) }; }
+  };
+
   window.renderThumb = async function (text) {
     try {
       const ship = await shipOf(text); if (!ship) return null;
       const m = ShipModel.build(ship); if (!m.faces.length) return null;
-      return draw(m);
+      return draw(m, W0, H0);
     } catch (e) { return null; }
   };
 })();
