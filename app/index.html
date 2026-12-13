@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlh5iuq"><script src="model.js?v=mxlh5iuq"></script><script src="parse.js?v=mxlh5iuq"></script><script src="textures.js?v=mxlh5iuq"></script><script src="editor.js?v=mxlh5iuq"></script><script src="ship-edit.js?v=mxlh5iuq"></script><script src="workspace.js?v=mxlh5iuq"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlha11p"><script src="model.js?v=mxlha11p"></script><script src="parse.js?v=mxlha11p"></script><script src="textures.js?v=mxlha11p"></script><script src="editor.js?v=mxlha11p"></script><script src="ship-edit.js?v=mxlha11p"></script><script src="workspace.js?v=mxlha11p"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -248,14 +248,15 @@ const viewer = (() => {
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
   let shown = false, reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, axisView = null, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
-  // Ship materials of the Elite Commander Pass (preview only: the ship's code does not hold one). The grey of the hull (also the grey inside the textures that follow
-  // the ship colour) follows a ramp of five colours (for grey 0, .25, .5, .75, 1); the ship colour itself and the coloured textures keep their look. Zinc is the standard look. These are approximations made from pictures of the game.
+  // Ship materials of the Elite Commander Pass (preview only: the ship's code does not hold one). Each has a ramp of five colours for the grey of the hull (for grey
+  // 0, .25, .5, .75, 1; also the grey inside the textures that follow the ship colour), a shine (strength, sharpness, colour: it lights every surface, the ship colour too) and
+  // the colour of the cockpit glass. The ship colour itself and the coloured textures keep their look. Zinc is the standard: matte, with a light steel-blue cockpit. Zinc is the standard look. These are approximations made from pictures of the game.
   const MATERIALS = {
-    zinc: null,
-    alloy: { spec: .22, ramp: [[.07, .07, .08], [.2, .21, .23], [.45, .48, .52], [.78, .81, .86], [1, 1, 1]] },
-    carbon: { spec: .1, ramp: [[.03, .03, .035], [.07, .07, .08], [.13, .13, .14], [.21, .21, .22], [.3, .3, .32]] },
-    titanium: { spec: .16, ramp: [[.04, .04, .045], [.13, .13, .14], [.28, .28, .3], [.58, .58, .6], [.92, .92, .94]] },
-    gold: { spec: .3, ramp: [[.17, .12, .06], [.3, .22, .1], [.55, .36, .14], [.74, .47, .17], [1, .84, .27]] },
+    zinc: { ramp: null, spec: .06, shine: 10, specCol: [1, 1, 1], glass: [.36, .45, .57] },                                         // matte, a light steel-blue cockpit
+    alloy: { ramp: [[.07, .07, .08], [.2, .21, .23], [.45, .48, .52], [.78, .81, .86], [1, 1, 1]], spec: .24, shine: 10, specCol: [.95, .97, 1], glass: [.17, .21, .27] },
+    carbon: { ramp: [[.03, .03, .035], [.07, .07, .08], [.13, .13, .14], [.21, .21, .22], [.3, .3, .32]], spec: .38, shine: 42, specCol: [.92, .94, 1], glass: [.13, .14, .16] },   // a tight clear-coat shine
+    titanium: { ramp: [[.04, .04, .045], [.13, .13, .14], [.28, .28, .3], [.58, .58, .6], [.92, .92, .94]], spec: .3, shine: 22, specCol: [.96, .96, .98], glass: [.15, .17, .21] },
+    gold: { ramp: [[.17, .12, .06], [.3, .22, .1], [.55, .36, .14], [.74, .47, .17], [1, .84, .27]], spec: .55, shine: 13, specCol: [1, .78, .22], glass: [.11, .1, .08] },     // a strong golden shine: red parts turn orange and yellow where it hits
   };
   let material = 'zinc';
   let hue = 190;                                           // the "ship color": what the color-based textures follow
@@ -377,19 +378,26 @@ const viewer = (() => {
       void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
-      uniform float uMatOn, uSpec; uniform vec3 uM0, uM1, uM2, uM3, uM4;                                 // a ship material: the grey parts of the hull follow a colour ramp (dark to light)
+      uniform float uMatOn, uSpec, uShine; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
       vec3 ramp(float g) { g = clamp(g, 0.0, 1.0); return g < 0.25 ? mix(uM0, uM1, g * 4.0) : g < 0.5 ? mix(uM1, uM2, (g - 0.25) * 4.0) : g < 0.75 ? mix(uM2, uM3, (g - 0.5) * 4.0) : mix(uM3, uM4, (g - 0.75) * 4.0); }
       void main() {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
         local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
         float tn = step(2.0, vTile.z), fr = vTile.z - 4.0 * tn;                          // tint flag and the decimal part of the texture number (slides the window)
         vec3 col = texture2D(uTex, vec2(mod(vTile.x + fr + local.x, 8.0), vTile.y + local.y) / 8.0).rgb;
-        float metal = 0.0;
-        if (tn > 0.5) { float base = min(col.g, col.b); if (uMatOn > 0.5) { col = ramp(base) + uShip * max(col.r - base, 0.0); metal = 1.0; } else col = vec3(base) + uShip * max(col.r - base, 0.0); }    // the grey of a ship-colour texture follows the material, the ship colour stays
-        else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) { col = ramp(dot(col, vec3(0.299, 0.587, 0.114))); metal = 1.0; }
+        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0;
+        if (tn > 0.5) {
+          float base = min(col.g, col.b); glow = max(col.r - base, 0.0);
+          col = (uMatOn > 0.5 ? ramp(base) : vec3(base)) + uShip * glow;                           // the grey follows the material, the ship colour stays
+        } else if (col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
+          col = uGlass * clamp(lum / 0.28, 0.55, 1.6);                                          // cockpit glass: its colour is part of the material
+        } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
+          col = ramp(lum);
+        }
         vec3 nn = normalize(vNor); float lit = abs(dot(nn, uLight));
-        float sp = pow(abs(dot(nn, normalize(uLight + vec3(0.0, 0.0, 1.0)))), 28.0) * uSpec * metal;      // a soft shine on metal
-        gl_FragColor = vec4(col * (0.35 + 0.65 * lit) + vec3(1.0, 0.95, 0.82) * sp, uAlpha); }`);
+        float sp = pow(abs(dot(nn, normalize(uLight + vec3(0.0, 0.0, 1.0)))), uShine) * uSpec;              // the shine of the material (on every surface, the ship colour too)
+        vec3 c = col * (0.35 + 0.65 * lit) + uSpecCol * sp + uShip * glow * 0.5 * (1.0 - lit);             // lit dashes glow also on the shaded side
+        gl_FragColor = vec4(c, uAlpha); }`);
     fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
       void main() { vec3 p = uRot * aPos; vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
@@ -518,8 +526,10 @@ const viewer = (() => {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(loc(prog, 'uTex'), 0);
     const ship = hsv(hue / 360, .7, 1).map(x => x / 255);
     gl.uniform3f(loc(prog, 'uShip'), ship[0], ship[1], ship[2]);
-    { const M = MATERIALS[material]; gl.uniform1f(loc(prog, 'uMatOn'), M ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), M ? M.spec : 0);
-      for (let i = 0; i < 5; i++) { const c = M ? M.ramp[i] : [0, 0, 0]; gl.uniform3f(loc(prog, 'uM' + i), c[0], c[1], c[2]); } }
+    { const M = MATERIALS[material], P = M || MATERIALS.zinc;
+      gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine);
+      gl.uniform3f(loc(prog, 'uSpecCol'), P.specCol[0], P.specCol[1], P.specCol[2]); gl.uniform3f(loc(prog, 'uGlass'), P.glass[0], P.glass[1], P.glass[2]);
+      for (let i = 0; i < 5; i++) { const c = P.ramp ? P.ramp[i] : [0, 0, 0]; gl.uniform3f(loc(prog, 'uM' + i), c[0], c[1], c[2]); } }
     for (const [name, b, n] of [['aPos', buf.pos, 3], ['aNor', buf.nor, 3], ['aUv', buf.uv, 2], ['aTile', buf.tile, 3]]) {
       const loc = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
     }
