@@ -642,7 +642,9 @@ const Workspace = (() => {
     mutate(s => { for (const id of sel) { const r = E.separate(s, id); if (r) { n++; made.push(...r); } } if (!n) { api.status(sel.some(i => E.split(i)[0] === 'wings') ? 'A wing cannot be separated: the game builds every wing on both sides. For a one-sided shape use a body.' : 'Nothing to separate: the selected parts are not mirrored.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
   }
   function wingToBodySel() {                                                                      // wings become bodies (a body can be one-sided, a wing cannot)
-    const made = []; mutate(s => { for (const id of sel) if (E.split(id)[0] === 'wings') { const r = E.wingToBody(s, id); if (r) made.push(...r); } if (!made.length) { api.status('Select a wing first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+    const made = []; let why = '';
+    mutate(s => { for (const id of sel) if (E.split(id)[0] === 'wings') { const b = E.bodyBlock(s, id); if (b) { why = b; continue; } const r = E.wingToBody(s, id); if (r) made.push(...r); } if (!made.length) { api.status(why || 'Select a wing first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+    if (!made.length && why) { alert(why); return; }
     if (made.length) viewer.toast(`${made.length} wing${made.length > 1 ? 's' : ''} turned into bodies (a right and a left one, _L)`);
   }
   function bodyToWingSel() {                                                                      // bodies that lie sideways become wings (the game then mirrors them)
@@ -736,7 +738,7 @@ const Workspace = (() => {
   function renderProps() {
     const box = $('props'); if (!box || !ship) return;
     if (refSel) { refProps(box); if (refSel) return; }
-    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '') + '|' + (kind === 'body' ? (E.wingBlock(ship, id) ? 'nw' : 'w') : '') + '|' + (edit && edit.id === id ? facesOf().join(',') : '');
+    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + !!(id && E.partOf(ship, id).vertical) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '') + '|' + (kind === 'body' ? (E.wingBlock(ship, id) ? 'nw' : 'w') : kind === 'wing' ? (E.bodyBlock(ship, id) ? 'nb' : 'b') : '') + '|' + (edit && edit.id === id ? facesOf().join(',') : '');
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
       if (subSel) box.querySelectorAll('input[data-sk]').forEach(i => { if (i !== document.activeElement) i.value = E.fmtField('num', E.getAt(src, i.dataset.sk, subSel.sec)); });
@@ -761,7 +763,7 @@ const Workspace = (() => {
         if (kind === 'ship' || kind === 'torus') continue;
         const mir = E.isMirrored(E.split(id)[0], src), off = kind === 'wing' ? false : !mir, body = kind === 'body';
         html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'} ${kind === 'wing' ? 'disabled' : ''}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(the game copies a body that sits off center)'}</span></label>
-          <button type="button" id="sepBtn" ${mir && kind !== 'wing' ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button>${kind === 'wing' ? '<button type="button" id="w2bBtn" title="Turn the wing into a body, which can be one-sided">Wing to body</button>' : kind === 'body' ? `<button type="button" id="b2wBtn" title="Turn this body into a wing: the game builds a wing on both sides" ${E.wingBlock(ship, id) ? 'disabled' : ''}>Body to wing</button>` : ''}</div>${kind === 'body' && E.wingBlock(ship, id) ? `<p class="note warn">${esc(E.wingBlock(ship, id))}</p>` : ''}
+          <button type="button" id="sepBtn" ${mir && kind !== 'wing' ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button>${kind === 'wing' ? `<button type="button" id="w2bBtn" title="Turn the wing into a body, which can be one-sided" ${E.bodyBlock(ship, id) ? 'disabled' : ''}>Wing to body</button>` : kind === 'body' ? `<button type="button" id="b2wBtn" title="Turn this body into a wing: the game builds a wing on both sides" ${E.wingBlock(ship, id) ? 'disabled' : ''}>Body to wing</button>` : ''}</div>${kind === 'body' && E.wingBlock(ship, id) ? `<p class="note warn">${esc(E.wingBlock(ship, id))}</p>` : ''}${kind === 'wing' && E.bodyBlock(ship, id) ? `<p class="note warn">${esc(E.bodyBlock(ship, id))}</p>` : ''}
           <p class="note dim">${body ? (off ? 'A single body: the game shows it as it is, on one side or in the middle. Move it sideways with G or the handles (its sections shift); Mirror on copies it to the other side.' : 'The game copies it to the other side. Turn Mirror off or Separate it to get single bodies you can place freely (the game shows them as they are).') : ('Starblast builds every wing on both sides and cannot make a single one, so a wing always shows on both sides here too. For a one-sided shape use a body.')}</p>`;
         continue;
       }
@@ -773,7 +775,7 @@ const Workspace = (() => {
         if (f.t === 'pair') return pairRow(f.l, f.k, v);
         if (f.t === 'bool') return `<label class="fld chk wide"><input type="checkbox" data-k="${f.k}" data-t="bool" ${v ? 'checked' : ''}><span>${f.l}</span></label>`;
         return `<div class="fld ${f.wide ? 'wide' : ''}"><label class="lbl"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>${f.k === 'texture' ? '<div class="texrow" data-tex="texture"></div>' : ''}</div>`;
-      }).join('') + '</div>';
+      }).join('') + '</div>' + (sec.h === 'Location' && kind === 'body' && src.vertical ? '<p class="note dim">Vertical body: these boxes follow the 3D view (X sideways, Y along the ship, Z up). The code keeps the game\'s numbers: its offset y runs up and its z runs backwards.</p>' : '');
     }
     if (id && !secOn) html += `<h3>Scale</h3><div class="row scalerow"><label>All<input type="text" id="scaleIn" value="1" autocomplete="off"></label><label>X<input type="text" id="scX" value="1" autocomplete="off"></label><label>Y<input type="text" id="scY" value="1" autocomplete="off"></label><label>Z<input type="text" id="scZ" value="1" autocomplete="off"></label><button type="button" id="scaleGo" title="Multiply the size of the selected parts (S)">Apply ×</button></div>
       <p class="note dim">X is across (width), Y along the ship (length), Z up (height). The factors multiply: All × the axis. On the 3D view, press S then X / Y / Z, or drag a handle, to scale one axis only.</p>`;
@@ -898,7 +900,7 @@ const Workspace = (() => {
       const k = t.dataset.k; if (!k) return;
       let v; try { v = t.type === 'checkbox' ? t.checked : E.parseField(t.dataset.t, t.value); t.classList.remove('bad'); } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
       const id = active(), kind = id ? kindOf(id) : 'ship', targets = id ? sel.filter(i => kindOf(i) === kind) : [null];
-      mutate(s => { for (const i of targets) { const o = i ? E.partOf(s, i) : s; if (k === 'offset.x' && i) E.setField(o, kindOf(i), k, v); else if (v === undefined || (t.dataset.t === 'bool' && !v && k !== 'doubleside' && k !== 'vertical' && k !== 'propeller')) E.delIn(o, k); else E.setIn(o, k, v); } });
+      mutate(s => { for (const i of targets) { const o = i ? E.partOf(s, i) : s; if (/^offset\.[xyz]$/.test(k) && i) E.setField(o, kindOf(i), k, v); else if (v === undefined || (t.dataset.t === 'bool' && !v && k !== 'doubleside' && k !== 'vertical' && k !== 'propeller')) E.delIn(o, k); else E.setIn(o, k, v); } });
     });
     const faceAct = e => {
       const c = e.target.closest('[data-face]'); if (!c || !edit) return false;
@@ -1717,6 +1719,38 @@ const Workspace = (() => {
     }
     cv.toBlob(b => (b ? done(b) : api.status('The texture sheet could not be saved.')), 'image/png');
   }
+  // the turning picture or video of the ship: it turns once, a frame (GIF) or a moment (WebM) at every step; the 3D view must be a WebGL one
+  let turning = false;
+  async function turningExport(kind, s) {
+    if (turning) { api.status('A turning picture is being made already.'); return; }
+    if (!viewer.webgl) { api.status('The turning picture needs WebGL.'); return; }
+    turning = true;
+    try {
+      if (kind === 'gif') {
+        const frames = [], N = 48, W = 360;
+        api.status('Making the turning picture… 0%');
+        const made = await viewer.turntable(N, W, async (c, i, n) => { frames.push(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.slice()); if (i % 4 === 0) { api.status(`Making the turning picture… ${Math.round(100 * (i + 1) / n)}%`); await new Promise(r => setTimeout(r, 0)); } });
+        if (!made) { api.status('The turning picture needs WebGL.'); return; }
+        const H = Math.round(W * viewer.canvas.height / viewer.canvas.width);
+        api.status('Making the turning picture… writing the file');
+        await new Promise(r => setTimeout(r, 0));
+        const bytes = GifWriter.encode(frames, W, H, 5);
+        save(new Blob([bytes], { type: 'image/gif' }), E.fileName(s, '_turn.gif')); api.status('Turning picture saved (GIF).');
+      } else {
+        if (!window.MediaRecorder || !viewer.canvas.captureStream) { api.status('This browser cannot make a video of the 3D view. Use the GIF.'); return; }
+        const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+        if (!type) { api.status('This browser cannot make a WebM video. Use the GIF.'); return; }
+        const N = 90, W = 480, out = document.createElement('canvas'), g = out.getContext('2d'), stream = out.captureStream(30), rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 2500000 }), chunks = [];
+        rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        const done = new Promise(r => { rec.onstop = r; });
+        let started = false; api.status('Making the turning video… 0%');
+        await viewer.turntable(N, W, async (c, i, n) => { if (!started) { out.width = c.width; out.height = c.height; rec.start(); started = true; } g.drawImage(c, 0, 0); stream.getVideoTracks()[0].requestFrame && stream.getVideoTracks()[0].requestFrame(); await new Promise(r => setTimeout(r, 34)); if (i % 6 === 0) api.status(`Making the turning video… ${Math.round(100 * (i + 1) / n)}%`); });
+        rec.stop(); await done;
+        save(new Blob(chunks, { type: 'video/webm' }), E.fileName(s, '_turn.webm')); api.status('Turning video saved (WebM).');
+      }
+    } catch (err) { api.status('The turning ' + (kind === 'gif' ? 'picture' : 'video') + ' could not be made: ' + err.message); }
+    finally { turning = false; }
+  }
   function bindExport() {
     const btn = $('exportBtn'), menu = $('exportMenu');
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
@@ -1729,6 +1763,7 @@ const Workspace = (() => {
       switch (b.dataset.export) {
         case 'mod': save(E.modCode(s), E.fileName(s, '_mod.js'), 'text/javascript'); api.markSaved(); break;
         case 'png': case 'pngt': viewer.snapshot(b.dataset.export === 'pngt', blob => { if (blob) save(blob, E.fileName(s, '.png')); else api.status('The picture needs WebGL.'); }); break;
+        case 'gif': case 'webm': turningExport(b.dataset.export, s); break;
         case 'obj': save(E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), E.fileName(s, '.obj'), 'text/plain'); break;
         case 'fbx': save(E.toFBX(ShipModel.build(s), s, { tile: ShipTextures.tile }), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
         case 'texmap': texMap(blob => save(blob, E.fileName(s, '_texture.png'))); break;
