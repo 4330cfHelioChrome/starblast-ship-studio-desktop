@@ -32,6 +32,13 @@
     const W = TW, H = TH;
     const fill = (c, x = 0, y = 0, w = W, h = H) => { g.fillStyle = c; g.fillRect(x * W, y * H, w * W, h * H); };
     const dashes = (c, rows, xs, y0, y1, w) => { g.fillStyle = c; for (let r = 0; r < rows; r++) for (const x of xs) g.fillRect(x * W, (y0 + (y1 - y0) * r / Math.max(1, rows - 1)) * H, w * W, Math.max(1, H * 0.035)); };
+    // a lit dash as the game draws it: a dark rim round a pale pink core that is brightest in the middle and fades towards its ends (the red part follows the ship colour)
+    const glow = (x, y, w, h, pale) => {
+      const X = x * W, Y = y * H, WW = w * W, HH = Math.max(2, h * H);
+      g.fillStyle = rgb(70, 26, 26); g.fillRect(X, Y - HH * .18, WW, HH * 1.36);
+      const gr = g.createLinearGradient(X, 0, X + WW, 0); gr.addColorStop(0, 'rgb(110,40,40)'); gr.addColorStop(.18, 'rgb(240,120,118)'); gr.addColorStop(.5, pale ? 'rgb(255,215,210)' : 'rgb(255,160,152)'); gr.addColorStop(.82, 'rgb(240,120,118)'); gr.addColorStop(1, 'rgb(110,40,40)');
+      g.fillStyle = gr; g.fillRect(X, Y, WW, HH);
+    };
     if (n >= 0 && n <= 5) return fill(rgb(GREY[n], GREY[n], GREY[n]));
     switch (n) {
       case 6: return fill(rgb(200, 173, 132));
@@ -71,17 +78,21 @@
         g.fillStyle = gr; g.fillRect(0, 0, W, H); return; }
       case 62: return fill(rgb(168, 32, 32));
       case 63: return fill(rgb(220, 40, 40));
-      case 10: {                                           // gray with two dark panels of red light lines
+      case 10: {                                           // gray with two black panels of glowing red light lines
         fill(rgb(158, 158, 162));
-        for (const x0 of [.1, .685]) { fill(rgb(34, 30, 30), x0, .06, .2, .78); dashes(rgb(235, 60, 60), 8, [x0 + .015, x0 + .105], .1, .8, .08); }
-        fill(rgb(120, 120, 124), 0, .9, 1, .1); return;
+        for (const x0 of [.1, .685]) { fill(rgb(18, 14, 14), x0, .06, .22, .8); for (const dx of [.02, .115]) for (let r = 0; r < 9; r++) glow(x0 + dx, .1 + r * .082, .085, .05); }
+        fill(rgb(120, 120, 124), 0, .93, 1, .07); return;
       }
-      case 11: case 18: {                                  // framed inset with lit dashes above and below
+      case 11: case 18: {                                  // gray with three glowing dashes on top and bottom and a framed inset between them
         const dark = n === 18;
-        fill(rgb(150, 150, 154));
-        fill(rgb(168, 168, 172), 0, 0, 1, .2); for (const x of [.04, .45, .86]) fill(rgb(240, 90, 90), x, .1, .1, .06);
-        fill(rgb(dark ? 52 : 70, dark ? 52 : 70, dark ? 54 : 74), .05, .28, .9, .5); fill(rgb(dark ? 36 : 158, dark ? 36 : 158, dark ? 38 : 162), .1, .32, .8, .42);
-        fill(rgb(168, 168, 172), 0, .86, 1, .14); for (const x of [.14, .62]) fill(rgb(240, 90, 90), x, .9, .16, .05);
+        fill(rgb(160, 160, 164));
+        fill(rgb(44, 44, 46), 0, .02, 1, .05); fill(rgb(dark ? 150 : 214, dark ? 150 : 214, dark ? 154 : 218), 0, .12, 1, .03);
+        for (const [x0, x1] of [[0, .19], [.4, .6], [.81, 1]]) glow(x0, .07, x1 - x0, .1, dark);
+        fill(rgb(48, 48, 50), 0, .3, 1, .03); fill(rgb(48, 48, 50), 0, .69, 1, .03);
+        fill(rgb(dark ? 44 : 164, dark ? 44 : 164, dark ? 46 : 168), .12, .33, .76, .36);
+        fill(rgb(44, 44, 46), .065, .3, .055, .42); fill(rgb(44, 44, 46), .88, .3, .055, .42);
+        fill(rgb(54, 54, 56), 0, .76, 1, .03);
+        for (const [x0, x1] of [[0, .19], [.4, .6], [.81, 1]]) glow(x0, .83, x1 - x0, .09, dark);
         return;
       }
       case 16: {                                           // dark rows with gray bars and scattered red dashes
