@@ -814,3 +814,8 @@ select option { background: #12151a; color: var(--text); }
 .facebox { margin: 6px 0 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .facebox h3 { margin: 0 0 4px; }
 .facerow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+
+/* the link to the program download: the one coloured thing in the top bar, so it is seen */
+.installbtn { display: inline-flex; align-items: center; gap: 7px; background: var(--ok); color: var(--bg); border: 1px solid var(--ok); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; padding: 6px 14px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.installbtn:hover, .installbtn:focus-visible { background: transparent; color: var(--ok); outline: none; }
+@media (max-width: 760px) { .installbtn span { display: none; } .installbtn { padding: 6px 9px; } }
