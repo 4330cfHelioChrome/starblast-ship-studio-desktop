@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlhujxo"><script src="model.js?v=mxlhujxo"></script><script src="parse.js?v=mxlhujxo"></script><script src="textures.js?v=mxlhujxo"></script><script src="editor.js?v=mxlhujxo"></script><script src="ship-edit.js?v=mxlhujxo"></script><script src="workspace.js?v=mxlhujxo"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlhwm57"><script src="model.js?v=mxlhwm57"></script><script src="parse.js?v=mxlhwm57"></script><script src="textures.js?v=mxlhwm57"></script><script src="editor.js?v=mxlhwm57"></script><script src="ship-edit.js?v=mxlhwm57"></script><script src="workspace.js?v=mxlhwm57"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -257,7 +257,7 @@ const viewer = (() => {
   const MATERIALS = {
     zinc: { ramp: null, spec: .04, shine: 8, specCol: [1, 1, 1], glass: [.17, .23, .3] },                                         // matte, a light steel-blue cockpit
     alloy: { ramp: [[.07, .07, .08], [.2, .21, .23], [.45, .48, .52], [.78, .81, .86], [1, 1, 1]], spec: .85, shine: 14, bump: 1.6, specCol: [.96, .98, 1], glass: [.17, .21, .27] },
-    carbon: { ramp: [[.012, .012, .015], [.03, .03, .035], [.055, .055, .06], [.09, .09, .1], [.14, .14, .15]], spec: .05, shine: 12, bump: 1.8, specCol: [.92, .94, 1], glass: [.13, .14, .16], lighten: .36 },
+    carbon: { ramp: [[.012, .012, .015], [.03, .03, .035], [.055, .055, .06], [.09, .09, .1], [.14, .14, .15]], spec: .05, shine: 12, bump: 1.8, hue: 0, specCol: [.92, .94, 1], glass: [.13, .14, .16], lighten: .36 },
     titanium: { ramp: [[.04, .04, .045], [.12, .12, .13], [.25, .25, .27], [.5, .5, .52], [.8, .8, .82]], spec: 1.3, shine: 60, bump: 1.4, specCol: [.98, .98, 1], glass: [.15, .17, .21], lighten: .1 },
     gold: { ramp: [[.15, .1, .05], [.26, .18, .08], [.44, .29, .11], [.62, .4, .14], [.9, .72, .22]], spec: 1.25, shine: 16, bump: 1.5, specCol: [1, .82, .24], glass: [.11, .1, .08] },
   };
@@ -381,7 +381,7 @@ const viewer = (() => {
       void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
-      uniform float uMatOn, uSpec, uShine, uShipMix, uBump; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
+      uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
       float tileH(vec4 t, vec2 loc) { loc = clamp(loc, vec2(0.004, 0.008), vec2(0.996, 0.992)); vec3 c = texture2D(uTex, vec2(mod(t.x + t.w + loc.x, 8.0), t.y + loc.y) / 8.0).rgb; return t.z > 0.5 ? min(c.g, c.b) : dot(c, vec3(0.299, 0.587, 0.114)); }
       vec3 ramp(float g) { g = clamp(g, 0.0, 1.0); return g < 0.25 ? mix(uM0, uM1, g * 4.0) : g < 0.5 ? mix(uM1, uM2, (g - 0.25) * 4.0) : g < 0.75 ? mix(uM2, uM3, (g - 0.5) * 4.0) : mix(uM3, uM4, (g - 0.75) * 4.0); }
       void main() {
@@ -394,11 +394,12 @@ const viewer = (() => {
           float base = min(col.g, col.b); glow = max(col.r - base, 0.0);
           col = (uMatOn > 0.5 ? ramp(base) : vec3(base)) + shipC * glow;                           // the grey follows the material, the ship colour stays
         } else if (uMatOn > 0.5 && vTile.y < 0.5 && floor(mod(vTile.x + fr + local.x, 8.0)) == 6.0) {
-          col = ramp(clamp(lum * 1.15, 0.0, 1.0)) * mix(vec3(1.0), clamp(col / max(lum, 0.02), 0.4, 1.6), 0.85);   // texture 6 is a plain hull plate: it follows the material but keeps part of its own colour
+          col = ramp(clamp(lum * 1.15, 0.0, 1.0)) * mix(vec3(1.0), clamp(col / max(lum, 0.02), 0.4, 1.6), uHue);   // texture 6 is a plain hull plate: it follows the material but keeps part of its own colour
         } else if (col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
           col = uGlass * clamp(lum / 0.28, 0.55, 1.6);
           float bars = max(1.0 - smoothstep(0.008, 0.022, abs(local.y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(local.y - 0.62)));   // the cockpit frame: two thin pale cross bars between the upright struts
-          col = mix(col, vec3(0.72, 0.75, 0.8), bars * 0.85);
+          vec3 barC = uMatOn > 0.5 ? ramp(0.74) : vec3(0.74, 0.74, 0.76);                       // the bars are the pale grey of the texture's own struts, so the material changes them too
+          col = mix(col, barC, bars);
         } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
           col = ramp(lum);
         }
@@ -541,7 +542,7 @@ const viewer = (() => {
     const ship = hsv(hue / 360, .7, 1).map(x => x / 255);
     gl.uniform3f(loc(prog, 'uShip'), ship[0], ship[1], ship[2]);
     { const M = MATERIALS[material], P = M || MATERIALS.zinc;
-      gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine); gl.uniform1f(loc(prog, 'uShipMix'), P.lighten || 0); gl.uniform1f(loc(prog, 'uBump'), M && M.ramp ? (P.bump || 0) : 0);
+      gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine); gl.uniform1f(loc(prog, 'uShipMix'), P.lighten || 0); gl.uniform1f(loc(prog, 'uHue'), P.hue === undefined ? .85 : P.hue); gl.uniform1f(loc(prog, 'uBump'), M && M.ramp ? (P.bump || 0) : 0);
       gl.uniform3f(loc(prog, 'uSpecCol'), P.specCol[0], P.specCol[1], P.specCol[2]); gl.uniform3f(loc(prog, 'uGlass'), P.glass[0], P.glass[1], P.glass[2]);
       for (let i = 0; i < 5; i++) { const c = P.ramp ? P.ramp[i] : [0, 0, 0]; gl.uniform3f(loc(prog, 'uM' + i), c[0], c[1], c[2]); } }
     for (const [name, b, n] of [['aPos', buf.pos, 3], ['aNor', buf.nor, 3], ['aUv', buf.uv, 2], ['aTile', buf.tile, 3]]) {
