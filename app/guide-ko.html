@@ -184,7 +184,7 @@
 <h2 id="mirror">Mirror</h2>
 <p>게임은 중심에서 벗어난(offset X가 0이 아닌) body를 왼쪽과 오른쪽 반쪽으로 두 번 만들고, 모든 wing을 양쪽에 만든다. Properties의 <b>Mirror</b>가 이를 보여주고 바꾸게 해준다:</p>
 <ul>
-<li><b>Mirror off</b>(body): 오른쪽 반쪽만 body 하나로 남는다. 게임이 보여줄 수 있는 그대로이므로 게임에서도 같게 동작한다.</li>
+<li><b>Mirror off</b>(body): 오른쪽 반쪽만 body 하나로 남는다. 게임이 보여줄 수 있는 그대로이므로 게임에서도 같게 동작한다. 이 단일 body는 좌우 offset이 없다. Properties의 <b>Location X</b>는 section들의 가운데(<b>Pos X</b>)를 보여주며, 옮기거나 값을 입력하면 section들이 함께 이동한다.</li>
 <li><b>Separate</b>(<kbd>P</kbd>, More ▾ → Separate mirror): 부품과 그 거울상이 <code>name</code>과 <code>name_L</code>이라는 두 개의 일반 body가 되어 하나씩 편집할 수 있다.</li>
 <li>거울 부품을 옆으로 옮기면 먼저 분리되어 두 반쪽이 함께 이동한다(<kbd>Ctrl+A</kbd>, <kbd>Ctrl+D</kbd>, 그다음 <kbd>G</kbd>와 <kbd>X</kbd>로 함선 전체 복사본을 옆으로 옮긴다).</li>
 <li>wing은 게임에서 항상 거울로 만들어진다. wing의 Mirror를 끄는 것은 Studio 미리보기에서만 통하고, 게임은 여전히 양쪽을 그린다. 한쪽만 있는 wing 모양은 body로 만든다.</li>
