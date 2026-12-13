@@ -13,7 +13,17 @@ const S = () => ctx.settings;
 
 const root = () => { const d = S().libraryDir; try { return d && fs.statSync(d).isDirectory() ? d : null; } catch (e) { return null; } };
 // the library folder the user is looking at (new ships are saved there), or null when there is no library
-function cwd() { const r = root(); if (!r) return null; const d = resolveInside(r, S().libraryRel || ''); try { return d && fs.statSync(d).isDirectory() ? d : r; } catch (e) { return r; } }
+// First start: nobody has chosen a ship folder yet, so one is made: "Starblast Ship Studio" in the Documents folder. It is only made while no folder is set (a chosen folder that is
+// missing, for example a drive that is not plugged in, is never replaced). Saving a ship, opening the library or making a folder all start from it.
+function ensureRoot() {
+  const r = root(); if (r || S().libraryDir) return r;
+  let dir = path.join(app.getPath('documents'), 'Starblast Ship Studio');
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { dir = path.join(app.getPath('home'), 'Starblast Ship Studio'); try { fs.mkdirSync(dir, { recursive: true }); } catch (e2) { return null; } }
+  S().libraryDir = dir; S().libraryRel = ''; ctx.saveSettings();
+  for (const w of ctx.wins) ctx.run(w, 'window.dispatchEvent(new Event("library-changed"))');
+  return dir;
+}
+function cwd() { const r = ensureRoot(); if (!r) return null; const d = resolveInside(r, S().libraryRel || ''); try { return d && fs.statSync(d).isDirectory() ? d : r; } catch (e) { return r; } }
 async function choose(win) {
   const r = await dialog.showOpenDialog(win || undefined, { title: 'Choose the folder where you keep your ships', defaultPath: S().libraryDir || app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return false;
@@ -110,7 +120,7 @@ function moveEntry(from, toDir) {                                               
 }
 const IMAGE_OK = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
 function init() {
-  ipcMain.handle('lib:list', (e, rel) => list(typeof rel === 'string' ? rel : ''));
+  ipcMain.handle('lib:list', (e, rel) => { ensureRoot(); return list(typeof rel === 'string' ? rel : ''); });
   ipcMain.handle('lib:search', (e, rel, q) => search(typeof rel === 'string' ? rel : '', q));
   ipcMain.handle('lib:choose', e => choose(ctx.winOf(e.sender)));
   ipcMain.handle('lib:thumb', async (e, rel) => {
@@ -119,7 +129,7 @@ function init() {
   });
   ipcMain.handle('lib:open', (e, rel) => { const r = root(), file = r && resolveInside(r, rel); if (file && OPENABLE.test(file)) { ctx.openFile(file, ctx.winOf(e.sender)); return true; } return false; });
   ipcMain.handle('lib:mkdir', (e, rel, name) => {
-    const r = root(), base = r && resolveInside(r, rel), n = safeFolderName(name); if (!base) return { error: 'No library folder.' };
+    const r = ensureRoot(), base = r && resolveInside(r, rel), n = safeFolderName(name); if (!base) return { error: 'No library folder.' };
     if (!n) return { error: 'Use a plain name (no / \\ : * ? " < > |).' };
     const dir = path.join(base, n); try { if (fs.existsSync(dir)) return { error: 'That folder exists already.' }; fs.mkdirSync(dir); return { ok: true }; } catch (err) { return { error: err.message }; }
   });
@@ -190,7 +200,7 @@ function init() {
 }
 
 async function saveHere(win, rel) {
-  const r = root(); if (!win || !r) { if (win) ctx.toast(win, 'Choose the ship folder first (File → Choose ship folder…)'); return { error: 'No library folder.' }; }
+  const r = ensureRoot(); if (!win || !r) { if (win) ctx.toast(win, 'Choose the ship folder first (File → Choose ship folder…)'); return { error: 'No library folder.' }; }
   const dir = rel === null || rel === undefined ? cwd() : resolveInside(r, rel); if (!dir) return { error: 'That folder is outside the library.' };
   const ok = await ctx.requestSave(win, { mode: 'library', dir });
   if (ok) for (const w of ctx.wins) ctx.run(w, 'window.dispatchEvent(new Event("library-refresh"))');
