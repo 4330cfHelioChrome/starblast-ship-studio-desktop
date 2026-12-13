@@ -16,6 +16,7 @@
     }
     $('offline').checked = st.offline.enabled;
     $('offInfo').textContent = st.offline.count ? `${st.offline.count} copies are kept (${(st.offline.bytes / 1048576).toFixed(1)} MB).` : 'No copies are kept yet. They are made when Find ship reads something.';
+    $('verInfo').textContent = 'Starblast Ship Studio, version ' + st.version;
     $('libInfo').textContent = st.libraryDir ? 'Ship folder: ' + st.libraryDir : 'No ship folder chosen yet.';
   }
   function record(kb, a) {
