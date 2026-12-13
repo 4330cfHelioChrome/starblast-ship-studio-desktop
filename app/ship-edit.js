@@ -346,16 +346,24 @@ function wingToBody(ship, id) {
 // Body to wing: the other way round. A body becomes a wing as if it lay sideways (angle 90; -90 is the left half of a pair; any other angle is turned to 90): its sections become the rings of the wing (the
 // spacing along the body is the span, the height of a section the dihedral, width and position the chord). A wing is mirrored by the game, so the left twin (NAME_L) goes away.
 // Returns { id } or { fail: the reason }.
+// Why a body cannot become a wing, or '' when it can (the Properties panel shows this before anything is pressed).
+function wingBlock(ship, id) {
+  const [g, k] = split(id), b = partOf(ship, id); if (g !== 'bodies' || !b) return 'Select a body.';
+  if (b.laser) return `${k} carries a cannon (laser): a wing cannot shoot. Move the cannon to another body first, or take it off this one.`;
+  if (b.propeller) return `${k} carries a booster (propeller): a wing cannot. Switch the booster off on this body first.`;
+  if (b.vertical) return `${k} is vertical (stood on end): a wing cannot be. Switch Vertical off first.`;
+  const n = Math.min(listOf(b.position && b.position.x).length, listOf(b.position && b.position.y).length, listOf(b.width).length, listOf(b.height).length);
+  if (n < 2) return `${k} has fewer than two sections: a wing needs at least two.`;
+  return '';
+}
 function bodyToWing(ship, id) {
-  const [g, k] = split(id); let b = partOf(ship, id); if (g !== 'bodies' || !b) return { fail: 'Select a body.' };
-  if (b.laser || b.propeller) return { fail: `${k} carries a cannon or a booster: a wing cannot (move that to another body first).` };
-  if (b.vertical) return { fail: `${k} is vertical: a wing cannot be.` };
+  const [g, k] = split(id); let b = partOf(ship, id); const why = wingBlock(ship, id); if (why) return { fail: why };
   const turn = (((Number(b.angle) || 0) % 360) + 360) % 360, near = (x, y) => Math.abs(x - y) < 1;
   const turned = !near(turn, 90) && !near(turn, 270);                                                    // a body along the ship is turned sideways: its length becomes the span
   const left = near(turn, 270);
   if (left) { b = mirrorBody(b); b.offset = Object.assign({ x: 0, y: 0, z: 0 }, b.offset); }                // the right-hand version of the left half
   const px = listOf(b.position && b.position.x), py = listOf(b.position && b.position.y), pz = listOf(b.position && b.position.z), W = listOf(b.width), H = listOf(b.height);
-  const n = Math.min(px.length, py.length, W.length, H.length); if (n < 2) return { fail: `${k} has fewer than two sections.` };
+  const n = Math.min(px.length, py.length, W.length, H.length);
   const off = Object.assign({ x: 0, y: 0, z: 0 }, b.offset), z = i => Number(listOf(pz)[Math.min(i, pz.length - 1)]) || 0;
   const wing = { length: [], width: [], angle: [], position: [], offset: { x: r2((Number(off.x) || 0) + (Number(py[0]) || 0)), y: r2(Number(off.y) || 0), z: r2((Number(off.z) || 0) + z(0)) }, doubleside: true, bump: { position: 0, size: 0 }, texture: listOf(b.texture).length ? listOf(b.texture).slice() : [b.texture || 0] };
   const ss = b.section_segments;
@@ -756,5 +764,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { wingToBody, bodyToWing, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { wingToBody, bodyToWing, wingBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
