@@ -600,7 +600,7 @@ const Workspace = (() => {
   function setXray(on) { xrayOn = on; viewer.setXray(on); $('xrayBtn').setAttribute('aria-pressed', String(on)); viewer.redraw(); }
   function separateSel() {
     const made = []; let n = 0;
-    mutate(s => { for (const id of sel) { const r = E.separate(s, id); if (r) { n++; made.push(...r); } } if (!n) { api.status('Nothing to separate: the selected parts are not mirrored.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+    mutate(s => { for (const id of sel) { const r = E.separate(s, id); if (r) { n++; made.push(...r); } } if (!n) { api.status(sel.some(i => E.split(i)[0] === 'wings') ? 'A wing cannot be separated: the game builds every wing on both sides. For a one-sided shape use a body.' : 'Nothing to separate: the selected parts are not mirrored.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
   }
   function openArray() {
     if (!sel.length) { api.status('Select the parts to repeat first.'); return; }
@@ -708,10 +708,10 @@ const Workspace = (() => {
     else if (!secOn) for (const sec of [{ mirror: true }, ...E.FIELDS[kind]]) {
       if (sec.mirror) {
         if (kind === 'ship' || kind === 'torus') continue;
-        const mir = E.isMirrored(E.split(id)[0], src), off = kind === 'wing' ? src.mirror === false : !mir, body = kind === 'body';
-        html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(the game copies a body that sits off center)'}</span></label>
-          <button type="button" id="sepBtn" ${mir ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button></div>
-          <p class="note dim">${body ? (off ? 'A single body: the game shows it as it is, on one side or in the middle. Move it sideways with G or the handles (its sections shift); Mirror on copies it to the other side.' : 'The game copies it to the other side. Turn Mirror off or Separate it to get single bodies you can place freely (the game shows them as they are).') : (off ? 'Mirror is off here, but the game itself always builds a wing on both sides: a one-sided wing cannot be shown in the game (use a body for that).' : 'Starblast builds every wing on both sides. Turn Mirror off or Separate it to edit each side freely here (the game itself still mirrors it).')}</p>`;
+        const mir = E.isMirrored(E.split(id)[0], src), off = kind === 'wing' ? false : !mir, body = kind === 'body';
+        html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'} ${kind === 'wing' ? 'disabled' : ''}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(the game copies a body that sits off center)'}</span></label>
+          <button type="button" id="sepBtn" ${mir && kind !== 'wing' ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button></div>
+          <p class="note dim">${body ? (off ? 'A single body: the game shows it as it is, on one side or in the middle. Move it sideways with G or the handles (its sections shift); Mirror on copies it to the other side.' : 'The game copies it to the other side. Turn Mirror off or Separate it to get single bodies you can place freely (the game shows them as they are).') : ('Starblast builds every wing on both sides and cannot make a single one, so a wing always shows on both sides here too. For a one-sided shape use a body.')}</p>`;
         continue;
       }
       const has = sec.toggle ? !!src[sec.toggle] : true;
@@ -817,7 +817,7 @@ const Workspace = (() => {
     box.addEventListener('focusout', e => { if (!pop && e.target.matches('input[data-k="texture"], input[data-sk="texture"]')) peek(false); });
     box.addEventListener('change', e => {
       const t = e.target;
-      if (t.id === 'mirrorOn') { const on = t.checked, ids2 = sel.filter(i => E.partOf(ship, i) && ['bodies', 'wings'].includes(E.split(i)[0])); mutate(s => { let n = 0; for (const i of ids2) if (E.setMirror(s, i, on)) n++; if (!n) { api.status(on ? 'Nothing to mirror: the body sits on the middle line. Move it sideways first.' : 'Nothing changed.'); return false; } }); return; }
+      if (t.id === 'mirrorOn') { const on = t.checked, ids2 = sel.filter(i => E.partOf(ship, i) && ['bodies', 'wings'].includes(E.split(i)[0])); mutate(s => { let n = 0; for (const i of ids2) if (E.setMirror(s, i, on)) n++; if (!n) { api.status(ids2.some(i => E.split(i)[0] === 'wings') ? 'The game always mirrors a wing and cannot make a single one. For a one-sided shape use a body.' : on ? 'Nothing to mirror: the body sits on the middle line. Move it sideways first.' : 'Nothing changed.'); return false; } }); return; }
       if (t.dataset.toggle) {
         const k = t.dataset.toggle, on = t.checked, ids2 = sel.filter(i => kindOf(i) === 'body');
         mutate(s => { for (const i of ids2) { const p = E.partOf(s, i); if (on) p[k] = E.clone(E.DEFAULT_LASER); else delete p[k]; } });
