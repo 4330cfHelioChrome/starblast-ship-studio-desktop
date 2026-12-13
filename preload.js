@@ -114,9 +114,13 @@ function baselineAfter(prev, fileText, hasFile, maxMs) {             // wait unt
   };
   tick();
 }
+try { document.documentElement.dataset.app = 'desktop ' + ipcRenderer.sendSync('app-version'); } catch (e) {}
+let autoSent = null;
 setInterval(() => {
   if (savedText === null || baselining) return;
-  const d = codeVal() !== savedText; if (d !== lastDirty) { lastDirty = d; ipcRenderer.send('doc:dirty', d); }
+  const v = codeVal(), d = v !== savedText; if (d !== lastDirty) { lastDirty = d; ipcRenderer.send('doc:dirty', d); }
+  if (d && v !== autoSent) { autoSent = v; ipcRenderer.send('autosave:put', v); }          // unsaved work is kept in a recovery file (deleted again on save)
+  if (!d) autoSent = null;
 }, 600);
 function toast(text) {
   let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
