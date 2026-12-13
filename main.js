@@ -18,6 +18,14 @@ protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: 
 
 if (process.env.ELECTRON_USER_DATA) app.setPath('userData', process.env.ELECTRON_USER_DATA);   // for tests
 
+/* ---------- graphics: the 3D view should be drawn by the graphics card ---------- */
+// These have to be decided before the program is ready, so the settings file is read here already.
+(() => {
+  let st = {}; try { st = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'settings.json'), 'utf8')) || {}; } catch (e) {}
+  if (st.hardwareAcceleration === false) app.disableHardwareAcceleration();                 // only if the user turned it off (for broken drivers)
+  else if (st.highPerformanceGpu !== false) app.commandLine.appendSwitch('force_high_performance_gpu');   // laptops with two graphics chips: use the strong one, not the one inside the processor
+})();
+
 if (!process.env.ELECTRON_USER_DATA && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
 /* ---------- small settings file: window size, last save folder ---------- */
@@ -115,6 +123,13 @@ function buildMenu() {
       { label: 'Zoom in', accelerator: 'CommandOrControl+Plus', click: () => zoom(+0.5) },
       { label: 'Zoom out', accelerator: 'CommandOrControl+-', click: () => zoom(-0.5) },
       { label: 'Actual size', accelerator: 'CommandOrControl+0', click: () => main && main.webContents.setZoomLevel(0) },
+      { type: 'separator' },
+      { label: 'Graphics', submenu: [
+        { label: 'Graphics information…', click: showGraphics },
+        { type: 'separator' },
+        { label: 'Use the graphics card (hardware acceleration)', type: 'checkbox', checked: settings.hardwareAcceleration !== false, click: m => setGraphics({ hardwareAcceleration: m.checked }) },
+        { label: 'Prefer the stronger graphics card (laptops)', type: 'checkbox', checked: settings.highPerformanceGpu !== false, enabled: settings.hardwareAcceleration !== false, click: m => setGraphics({ highPerformanceGpu: m.checked }) },
+      ] },
       ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }]),
     ] },
     { label: 'Help', submenu: [
@@ -128,6 +143,27 @@ function buildMenu() {
 }
 const run = code => { if (main) main.webContents.executeJavaScript(code).catch(() => {}); };
 
+
+/* ---------- graphics information and settings ---------- */
+async function graphicsReport() {
+  let gpu = {}, basic = {};
+  try { gpu = app.getGPUFeatureStatus(); } catch (e) {}
+  try { basic = await app.getGPUInfo('basic'); } catch (e) {}
+  const dev = (basic.gpuDevice || []).map(d => `${d.vendorId ? '0x' + d.vendorId.toString(16) : ''} ${d.deviceString || ''}${d.active ? '  (in use)' : ''}`.trim()).filter(Boolean);
+  const renderer = [basic.auxAttributes && basic.auxAttributes.glRenderer, basic.auxAttributes && basic.auxAttributes.glVersion].filter(Boolean).join(' · ');
+  const webgl = gpu.webgl || 'unknown', soft = /software/.test(webgl) || /disabled/.test(webgl) || /swiftshader|llvmpipe|software/i.test(renderer);
+  return { webgl, soft, text: [
+    soft ? 'The 3D view is NOT drawn by the graphics card: it is drawn by the processor, which is slow.' : 'The 3D view is drawn by the graphics card.',
+    '', `WebGL: ${webgl}`, `Hardware acceleration setting: ${settings.hardwareAcceleration === false ? 'off' : 'on'}`, `Stronger graphics card preferred: ${settings.highPerformanceGpu === false ? 'no' : 'yes'}`,
+    renderer ? `Renderer: ${renderer}` : '', ...(dev.length ? ['', 'Graphics devices:', ...dev.map(x => '  ' + x)] : []),
+    ...(soft ? ['', 'What to try: update the graphics driver; make sure "Use the graphics card" is on (View → Graphics); on a laptop with two graphics chips, set this program to "High performance" in the Windows Graphics settings.'] : []),
+  ].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n') };
+}
+async function showGraphics() { const r = await graphicsReport(); dialog.showMessageBox(main, { type: r.soft ? 'warning' : 'info', title: 'Graphics', message: 'Graphics', detail: r.text }); }
+function setGraphics(change) {
+  Object.assign(settings, change); saveSettings(); buildMenu();
+  dialog.showMessageBox(main, { type: 'question', buttons: ['Restart now', 'Later'], defaultId: 0, message: 'The change is used after a restart.' }).then(r => { if (r.response === 0) { app.relaunch(); app.exit(0); } });
+}
 /* ---------- opening ship files ---------- */
 const MAX_FILE = 5 * 1024 * 1024;
 function addRecent(file) { settings.recent = pushRecent(settings.recent, file); saveSettings(); buildMenu(); }
