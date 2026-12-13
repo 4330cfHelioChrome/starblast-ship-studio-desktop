@@ -92,6 +92,7 @@
 <tr><td>Clic</td><td>Selecciona la pieza bajo el ratón (una pieza agrupada trae todo su grupo). Un clic en el vacío no selecciona nada.</td></tr>
 <tr><td><kbd>Shift</kbd>+clic</td><td>Añade a la selección. La última elegida es la pieza <i>activa</i> (se muestra en Properties y la usan Align y Parent).</td></tr>
 <tr><td><kbd>Ctrl</kbd>+clic</td><td>Añade o quita una pieza de la selección.</td></tr>
+<tr><td>Arrastrar con el izquierdo</td><td>Dibuja un recuadro en la vista 3D: se selecciona toda pieza que quede dentro (con <kbd>Shift</kbd> se añade a la selección).</td></tr>
 <tr><td><kbd>A</kbd> o <kbd>Ctrl+A</kbd></td><td>Seleccionar todo. <kbd>Alt+A</kbd> no selecciona nada, <kbd>Ctrl+I</kbd> invierte. <kbd>Esc</kbd> también limpia.</td></tr>
 <tr><td>Arrastre izquierdo</td><td>Selección por caja: arrastra un rectángulo en el vacío o sobre piezas (<kbd>Shift</kbd> añade, <kbd>Esc</kbd> cancela). <kbd>B</kbd> hace lo mismo.</td></tr>
 <tr><td><kbd>Shift+G</kbd></td><td>Selecciona todas las piezas del mismo tipo que la activa.</td></tr>
@@ -247,6 +248,7 @@
 <p><b>Texture map (PNG)</b> guarda la hoja de 8 × 8 de las texturas del juego como una sola imagen (la casilla <i>n</i> está en la columna <i>n</i> mod 8, fila <i>n</i> div 8). <b>3D model with textures</b> guarda tres archivos que van juntos: el <code>.obj</code>, un <code>.mtl</code> que apunta al PNG, y el PNG. Guárdalos en una carpeta e importa el OBJ (Blender: File → Import → Wavefront). Las coordenadas UV ya apuntan dentro de la hoja, así que el modelo entra con textura. El FBX tiene las mismas UV; carga el PNG como su textura a mano. Las casillas que el juego tiñe con el color de la nave se guardan con el color que tenga la nave al exportar (cambia antes el Ship color si quieres otro). Un límite: una textura que se repite a lo largo de un body largo se mapea una vez por cara, así que pon la extensión de la imagen en <i>Repeat</i> si se ve cortada.</p>
 <p>Tu trabajo también se guarda automáticamente en este navegador y se restaura en tu próxima visita. Recargar o cerrar la página con cambios sin guardar, copiar o exportar pregunta antes.</p>
 
+<h3>Programa de escritorio</h3><p>Para Windows y Linux hay también un programa con el mismo Studio. Además guarda una <b>biblioteca de naves</b> (una carpeta con tus naves, con nombre, fecha e imagen, y carpetas dentro que funcionan como proyectos), abre archivos de nave con doble clic, guarda en el mismo archivo, funciona sin conexión y permite cambiar las teclas. Se descarga en la <a href="download.html">página de descarga</a>.</p>
 <h2 id="keys">Todos los atajos</h2>
 <h3>Archivo y general</h3>
 <table class="keys">
