@@ -821,3 +821,8 @@ select option { background: #12151a; color: var(--text); }
 @media (max-width: 760px) { .installbtn span { display: none; } .installbtn { padding: 6px 9px; } }
 
 .note.warn { color: var(--bad); }
+
+.newmenu { min-width: 300px; }
+.newmenu button { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+.newmenu button .dim { font-size: 11px; line-height: 1.35; white-space: normal; }
+.newmenu hr { border: 0; border-top: 1px solid var(--line2); margin: 4px 0; }
