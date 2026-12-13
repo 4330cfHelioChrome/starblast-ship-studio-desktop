@@ -30,4 +30,17 @@ function usableBounds(b, displays) {
   return on ? { x: b.x, y: b.y, width: b.width, height: b.height } : { width: b.width, height: b.height };
 }
 
-module.exports = { resolveAppPath, uniquePath, usableBounds };
+// The ship file named on the command line (double-click with "Open with", or `program file.txt`), if any.
+const OPENABLE = /\.(txt|js|json|coffee)$/i;
+function fileFromArgv(argv, exists = fs.existsSync, isFile = p => fs.statSync(p).isFile()) {
+  for (const a of argv.slice(1)) {
+    if (!a || a.startsWith('-') || !OPENABLE.test(a)) continue;
+    try { if (exists(a) && isFile(a)) return path.resolve(a); } catch (e) {}
+  }
+  return null;
+}
+
+// The recent-files list: newest first, no repeats, at most `max`.
+function pushRecent(list, file, max = 10) { return [file, ...(list || []).filter(x => x !== file)].slice(0, max); }
+
+module.exports = { resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
