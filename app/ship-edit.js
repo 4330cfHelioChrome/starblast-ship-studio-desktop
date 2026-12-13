@@ -343,7 +343,7 @@ function wingToBody(ship, id) {
   const two = separate(ship, 'bodies.' + key);                                     // a mirrored wing becomes the pair KEY and KEY_L at once, two single bodies the game can show
   return two || ['bodies.' + key];
 }
-// Body to wing: the other way round. Only a body that lies sideways (angle 90, or -90 for the left half of a pair) can be a wing: its sections become the rings of the wing (the
+// Body to wing: the other way round. A body becomes a wing as if it lay sideways (angle 90; -90 is the left half of a pair; any other angle is turned to 90): its sections become the rings of the wing (the
 // spacing along the body is the span, the height of a section the dihedral, width and position the chord). A wing is mirrored by the game, so the left twin (NAME_L) goes away.
 // Returns { id } or { fail: the reason }.
 function bodyToWing(ship, id) {
@@ -351,7 +351,7 @@ function bodyToWing(ship, id) {
   if (b.laser || b.propeller) return { fail: `${k} carries a cannon or a booster: a wing cannot (move that to another body first).` };
   if (b.vertical) return { fail: `${k} is vertical: a wing cannot be.` };
   const turn = (((Number(b.angle) || 0) % 360) + 360) % 360, near = (x, y) => Math.abs(x - y) < 1;
-  if (!near(turn, 90) && !near(turn, 270)) return { fail: `${k} does not lie sideways (its angle is ${Number(b.angle) || 0}, a wing needs 90): turn it first.` };
+  const turned = !near(turn, 90) && !near(turn, 270);                                                    // a body along the ship is turned sideways: its length becomes the span
   const left = near(turn, 270);
   if (left) { b = mirrorBody(b); b.offset = Object.assign({ x: 0, y: 0, z: 0 }, b.offset); }                // the right-hand version of the left half
   const px = listOf(b.position && b.position.x), py = listOf(b.position && b.position.y), pz = listOf(b.position && b.position.z), W = listOf(b.width), H = listOf(b.height);
@@ -373,7 +373,7 @@ function bodyToWing(ship, id) {
   if (ship.bodies[mate] && mate !== k) { const o = ship.bodies[mate], ot = (((Number(o.angle) || 0) % 360) + 360) % 360; if ((left ? near(ot, 90) : near(ot, 270)) && listOf(o.width).length === listOf(b.width).length) gone.add(mate); }
   const bodies = {}; for (const bk of Object.keys(ship.bodies)) if (!gone.has(bk)) bodies[bk] = ship.bodies[bk]; ship.bodies = bodies;
   for (const q of ['wings', 'bodies', 'tori']) for (const pk of Object.keys(ship[q] || {})) if (ship[q][pk] && gone.has(split(ship[q][pk].parent || '.x')[1]) && String(ship[q][pk].parent).startsWith('bodies.')) ship[q][pk].parent = 'wings.' + wk;
-  return { id: 'wings.' + wk, removed: [...gone] };
+  return { id: 'wings.' + wk, removed: [...gone], turned };
 }
 // mirror on / off for a part (off: a single free part)
 function setMirror(ship, id, on) {
