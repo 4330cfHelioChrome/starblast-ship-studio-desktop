@@ -33,6 +33,7 @@
       "main.js",
       "preload.js",
       "lib.js",
+      "thumb/**/*",
       "app/**/*",
       "build/icon.png",
       "package.json"
