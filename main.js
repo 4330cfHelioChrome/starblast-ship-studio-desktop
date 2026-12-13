@@ -1,12 +1,12 @@
 // Starblast Ship Studio, desktop edition: the web Studio (app/) in its own window.
 // It runs from local files, so it works without the internet (only Find ship needs it).
-const { app, BrowserWindow, Menu, protocol, net, shell, dialog, session, screen } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, shell, dialog, session, screen, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { ipcMain } = require('electron');
 const crypto = require('crypto');
-const { resolveAppPath, resolveInside, safeFolderName, sortEntries, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE } = require('./lib.js');
+const { cleanStyle, resolveAppPath, resolveInside, safeFolderName, sortEntries, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE } = require('./lib.js');
 
 const APP_DIR = path.join(__dirname, 'app');
 const THUMB_DIR = path.join(__dirname, 'thumb');
@@ -165,12 +165,12 @@ function listLibrary(rel) {
     try {
       if (d.isDirectory()) {
         let ships = 0, folders = 0; try { for (const x of fs.readdirSync(full, { withFileTypes: true })) { if (x.name.startsWith('.')) continue; if (x.isDirectory()) folders++; else if (OPENABLE.test(x.name)) ships++; } } catch (e) {}
-        entries.push({ type: 'dir', name: d.name, mtime: fs.statSync(full).mtimeMs, ships, folders });
+        entries.push({ type: 'dir', name: d.name, mtime: fs.statSync(full).mtimeMs, ships, folders, style: readStyle(full) });
       } else if (OPENABLE.test(d.name)) { const st = fs.statSync(full); if (st.isFile()) entries.push({ type: 'file', name: d.name, mtime: st.mtimeMs, size: st.size }); }
     } catch (e) {}
   }
   settings.libraryRel = rel || ''; saveSettings();
-  return { root, rel: rel || '', name: path.basename(root), entries: sortEntries(entries, 'date') };
+  return { root, rel: rel || '', name: path.basename(root), entries: sortEntries(entries, 'date'), defaultStyle: cleanStyle(settings.defaultStyle) };
 }
 // pictures: one hidden window draws them; the results are kept on disk until the file changes
 let thumbWin = null, thumbReady = null, thumbQueue = Promise.resolve();
@@ -194,6 +194,40 @@ function thumbFor(file, st) {
   thumbQueue = job.then(() => {}, () => {});
   return job;
 }
+
+// the look of a folder is kept in the folder itself (.shipfolder.json and .shipfolder-icon.png), so it stays with the folder when it is moved or shared
+const STYLE_FILE = '.shipfolder.json', STYLE_ICON = '.shipfolder-icon.png';
+function readStyle(dir) {
+  let st = {};
+  try { st = cleanStyle(JSON.parse(fs.readFileSync(path.join(dir, STYLE_FILE), 'utf8'))); } catch (e) { return {}; }
+  if (st.image) { try { st.image = 'data:image/png;base64,' + fs.readFileSync(path.join(dir, STYLE_ICON)).toString('base64'); } catch (e) { delete st.image; } }
+  return st;
+}
+const IMAGE_OK = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+ipcMain.handle('lib:style-set', (e, rel, style, imageData) => {          // imageData: a data URL to keep as the icon, null to remove the picture, undefined to leave it as it is
+  const root = libRoot(), dir = root && rel && resolveInside(root, rel); if (!dir) return { error: 'Not a folder of the library.' };
+  try {
+    const st = cleanStyle(style), had = (() => { try { return !!cleanStyle(JSON.parse(fs.readFileSync(path.join(dir, STYLE_FILE), 'utf8'))).image; } catch (err) { return false; } })();
+    let image = had;
+    if (imageData === null) image = false;
+    else if (typeof imageData === 'string') { if (!IMAGE_OK.test(imageData) || imageData.length > 600000) return { error: 'That picture cannot be used.' }; fs.writeFileSync(path.join(dir, STYLE_ICON), Buffer.from(imageData.split(',')[1], 'base64')); image = true; }
+    if (!image) fs.rmSync(path.join(dir, STYLE_ICON), { force: true }); st.image = image || undefined;
+    const out = cleanStyle({ ...st, image: image }); if (!out.color && !out.icon && !out.image) fs.rmSync(path.join(dir, STYLE_FILE), { force: true });
+    else fs.writeFileSync(path.join(dir, STYLE_FILE), JSON.stringify(out));
+    return { ok: true };
+  } catch (err) { return { error: err.message }; }
+});
+ipcMain.handle('lib:style-default', (e, style) => { settings.defaultStyle = cleanStyle({ ...style, image: false }); saveSettings(); return { ok: true }; });
+ipcMain.handle('lib:pick-icon', async () => {                              // a picture for a folder: cut to a square and made small
+  const r = await dialog.showOpenDialog(main, { title: 'Choose a picture for the folder', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'gif'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try {
+    if (fs.statSync(r.filePaths[0]).size > 12 * 1024 * 1024) return { error: 'That picture is too big (over 12 MB).' };
+    let img = nativeImage.createFromPath(r.filePaths[0]); const sz = img.getSize(); if (!sz.width || !sz.height) return { error: 'That file is not a picture the program can read.' };
+    const s = Math.min(sz.width, sz.height); img = img.crop({ x: Math.floor((sz.width - s) / 2), y: Math.floor((sz.height - s) / 2), width: s, height: s }).resize({ width: 128, height: 128, quality: 'best' });
+    return { data: 'data:image/png;base64,' + img.toPNG().toString('base64') };
+  } catch (err) { return { error: 'Could not read the picture.' }; }
+});
 ipcMain.handle('lib:list', (e, rel) => listLibrary(typeof rel === 'string' ? rel : ''));
 ipcMain.handle('lib:choose', () => chooseLibrary());
 ipcMain.handle('lib:thumb', async (e, rel) => {
