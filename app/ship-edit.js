@@ -50,11 +50,15 @@ function delIn(o, path) {
 
 // ---------- transforms ----------
 // d is a move in model units along [L, F, A] (model units are data * 0.01 * scale). Returns true if something moved.
+// A `vertical` body is stood on end (the model swaps its A and L): what its data call "length" (position.y, offset.y) runs UP, and what they call "height" (height,
+// position.z, offset.z) runs ALONG the ship, backwards. Every move or scale in the 3D view, which works in model axes (along, sideways, up), maps through this.
+const isVert = (g, p) => g === 'bodies' && !!(p && p.vertical);
 function move(ship, id, d) {
   const p = partOf(ship, id); if (!p) return false;
   const k = 1 / (0.01 * (Number(ship.scale) || 1));
   const off = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset);
-  off.y = r2((Number(off.y) || 0) + d[0] * k); off.z = r2((Number(off.z) || 0) + d[2] * k);
+  if (isVert(split(id)[0], p)) { off.z = r2((Number(off.z) || 0) - d[0] * k); off.y = r2((Number(off.y) || 0) + d[2] * k); }
+  else { off.y = r2((Number(off.y) || 0) + d[0] * k); off.z = r2((Number(off.z) || 0) + d[2] * k); }
   addX(p, split(id)[0], d[1] * k);
   return true;
 }
@@ -115,8 +119,9 @@ function scaleBy(ship, id, f) {
   const p = partOf(ship, id), F = p && factors(f); if (!p || !(F.x > 0 && F.y > 0 && F.z > 0)) return false;
   const [g] = split(id);
   if (g === 'bodies') {
-    p.width = mul(p.width, F.x); p.height = mul(p.height, F.z);
-    if (p.position) { if (p.position.x !== undefined) p.position.x = mul(p.position.x, F.x); if (p.position.y !== undefined) p.position.y = mul(p.position.y, F.y); if (p.position.z !== undefined) p.position.z = mul(p.position.z, F.z); }
+    const V = !!p.vertical, FL = V ? F.z : F.y, FH = V ? F.y : F.z;                         // length (position.y) and height (height, position.z) follow the axis they run along
+    p.width = mul(p.width, F.x); p.height = mul(p.height, FH);
+    if (p.position) { if (p.position.x !== undefined) p.position.x = mul(p.position.x, F.x); if (p.position.y !== undefined) p.position.y = mul(p.position.y, FL); if (p.position.z !== undefined) p.position.z = mul(p.position.z, FH); }
   } else if (g === 'tori') {
     p.width = mul(p.width, F.y); p.height = mul(p.height, F.x);                 // a ring's width runs along the ship, its height across it
     if (p.radius !== undefined) p.radius = mul(p.radius, F.x);
@@ -133,6 +138,9 @@ function scaleOffsets(ship, ids, c, f) {
   for (const id of ids) {
     const p = partOf(ship, id); if (!p) continue;
     const o = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset);
+    if (isVert(split(id)[0], p)) {                                                          // a vertical body: data y runs up, data z runs backwards along the ship
+      o.x = r2(c.x + ((Number(o.x) || 0) - c.x) * F.x); o.y = r2(c.z + ((Number(o.y) || 0) - c.z) * F.z); o.z = r2(-c.y + ((Number(o.z) || 0) + c.y) * F.y); continue;
+    }
     for (const a of ['x', 'y', 'z']) o[a] = r2(c[a] + ((Number(o[a]) || 0) - c[a]) * F[a]);
   }
 }
@@ -162,7 +170,7 @@ function setAt(o, path, i, v) {
 function moveSection(ship, id, i, d, side) {
   const p = partOf(ship, id); if (!p) return false;
   const [g] = split(id), k = 1 / (0.01 * (Number(ship.scale) || 1)), add = (path, dv) => setAt(p, path, i, r2((Number(getAt(p, path, i)) || 0) + dv));
-  if (g === 'bodies') { add('position.y', d[0] * k); add('position.x', d[1] * k * (side || 1)); add('position.z', d[2] * k); return true; }
+  if (g === 'bodies') { const V = !!p.vertical; add('position.y', (V ? d[2] : d[0]) * k); add('position.x', d[1] * k * (side || 1)); add('position.z', (V ? -d[0] : d[2]) * k); return true; }
   if (g === 'wings') { add('position', d[0] * k); return true; }
   return false;
 }
@@ -175,8 +183,8 @@ function movePoint(ship, id, i, u, d, side) {
   const n = typeof ss === 'number' ? ss : Array.isArray(ss) ? ss.length : 8;
   const ang = Array.isArray(ss) ? (Number(ss[u]) || 0) * Math.PI / 180 : u / n * 2 * Math.PI, s = ang + Math.PI / 2, a = Math.cos(s), b = Math.sin(s);
   const add = (path, dv) => setAt(p, path, i, r2((Number(getAt(p, path, i)) || 0) + dv));
-  const dx = d[1] * k * (side || 1), dz = d[2] * k;
-  add('position.y', d[0] * k);
+  const V = !!p.vertical, dx = d[1] * k * (side || 1), dz = (V ? -d[0] : d[2]) * k;
+  add('position.y', (V ? d[2] : d[0]) * k);
   if (Math.abs(a) > .2 && dx) { add('position.x', dx / 2); const w = Number(getAt(p, 'width', i)) || 0; setAt(p, 'width', i, r2(Math.max(.5, w + Math.sign(a) * dx / (2 * Math.abs(a))))); }
   if (Math.abs(b) > .2 && dz) { add('position.z', dz / 2); const h = Number(getAt(p, 'height', i)) || 0; setAt(p, 'height', i, r2(Math.max(.5, h + Math.sign(b) * dz / (2 * Math.abs(b))))); }
   return true;
@@ -185,7 +193,7 @@ function scaleSection(ship, id, i, f) {
   const p = partOf(ship, id), F = p && factors(f); if (!p || !(F.x > 0 && F.y > 0 && F.z > 0)) return false;
   const [g] = split(id), mulAt = (path, k) => { const v = getAt(p, path, i); if (typeof v === 'number') setAt(p, path, i, r2(v * k)); };
   if (g === 'tori') { mulAt('width', F.y); mulAt('height', F.x); }
-  else { mulAt('width', g === 'wings' ? F.y : F.x); if (g !== 'wings') mulAt('height', F.z); else if (i < listOf(p.length).length) mulAt('length', F.x); }
+  else { mulAt('width', g === 'wings' ? F.y : F.x); if (g !== 'wings') mulAt('height', p.vertical ? F.y : F.z); else if (i < listOf(p.length).length) mulAt('length', F.x); }
   return true;
 }
 
@@ -384,8 +392,8 @@ function rotateOffsets(ship, ids, c, deg) {
   const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
   for (const id of ids) {
     const p = partOf(ship, id); if (!p || isMirrored(split(id)[0], p)) continue;
-    const o = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset), F = (Number(o.x) || 0) - c.x, L = (Number(o.y) || 0) - c.y;
-    o.x = r2(c.x + cs * F + sn * L); o.y = r2(c.y + cs * L - sn * F);
+    const o = p.offset = Object.assign({ x: 0, y: 0, z: 0 }, p.offset), V = isVert(split(id)[0], p), F = (Number(o.x) || 0) - c.x, L = (V ? -(Number(o.z) || 0) : Number(o.y) || 0) - c.y;
+    const nl = c.y + cs * L - sn * F; o.x = r2(c.x + cs * F + sn * L); if (V) o.z = r2(-nl); else o.y = r2(nl);
   }
 }
 
