@@ -1426,11 +1426,10 @@ const Workspace = (() => {
         const [tx, ty, tz] = refineMove([AX.x, AX.y, AX.z], T, dx, dy).map(grid); vec = [ty, tx, tz];                             // AX: x -> [0,1,0], y -> [1,0,0], z -> [0,0,1]
         data = `X: ${+(tx * k).toFixed(2)}  Y: ${+(ty * k).toFixed(2)}  Z: ${+(tz * k).toFixed(2)}`;
       }
-      // a mirrored part moved sideways would pull its two halves apart: such parts are separated first (see Separate), the halves move together
+      // a mirrored part moved sideways pulls its two halves apart: the right half goes the way you move, the left half the other way (its offset X changes; it stays one mirrored part)
       const extra = [];
-      if (!op.sub && !op.secs && !op.pt && vec[1] !== 0) for (const id of op.ids) { const g2 = E.split(id)[0]; if (E.isMirrored(g2, E.partOf(next, id))) { const r = E.separate(next, id); if (r) extra.push(r[1]); } }
       op.extra = extra;
-      if (extra.length) data += `   (${extra.length} mirrored part${extra.length > 1 ? 's' : ''} separated so they can move sideways)`;
+      if (!op.sub && !op.secs && !op.pt && vec[1] !== 0) { const mir = op.ids.filter(id => E.isMirrored(E.split(id)[0], E.partOf(next, id))).length; if (mir) data += `   (${mir} mirrored part${mir > 1 ? 's' : ''}: the two halves move apart)`; }
       op.snapT = null; if (snapNow() && snapMode === 'points' && op.cand && op.num === '') { vec = snapPoint(vec); }
       const pn = mirOn && op.eid ? partnerOf(op.eid) : null, vecM = [vec[0], -vec[1], vec[2]];
       if (op.pt) { E.movePoint(next, op.eid, op.pt.sec, op.pt.u, vec, op.pt.side); if (pn) E.movePoint(next, pn, op.pt.sec, op.pt.u, vecM, op.pt.side); }
