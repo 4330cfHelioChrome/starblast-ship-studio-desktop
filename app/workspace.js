@@ -688,7 +688,7 @@ const Workspace = (() => {
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
       if (subSel) box.querySelectorAll('input[data-sk]').forEach(i => { if (i !== document.activeElement) i.value = E.fmtField('num', E.getAt(src, i.dataset.sk, subSel.sec)); });
-      box.querySelectorAll('input[data-k]').forEach(i => { if (i === document.activeElement) return; const v = E.getIn(src, i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else i.value = E.fmtField(i.dataset.t, v); });
+      box.querySelectorAll('input[data-k]').forEach(i => { if (i === document.activeElement) return; const v = E.fieldValue(src, kind, i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else i.value = E.fmtField(i.dataset.t, v); });
       paintTex(); return;
     }
     lastKey = key;
@@ -716,7 +716,7 @@ const Workspace = (() => {
       html += `<h3>${sec.h}${sec.toggle ? `<label><input type="checkbox" data-toggle="${sec.toggle}" ${has ? 'checked' : ''}> ${has ? 'On' : 'Off'}</label>` : ''}</h3>`;
       if (!has) continue;
       html += '<div class="grid">' + sec.f.map(f => {
-        const v = E.getIn(src, f.k);
+        const v = E.fieldValue(src, kind, f.k);
         if (f.t === 'pair') return pairRow(f.l, f.k, v);
         if (f.t === 'bool') return `<label class="fld chk wide"><input type="checkbox" data-k="${f.k}" data-t="bool" ${v ? 'checked' : ''}><span>${f.l}</span></label>`;
         return `<div class="fld ${f.wide ? 'wide' : ''}"><label class="lbl"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>${f.k === 'texture' ? '<div class="texrow" data-tex="texture"></div>' : ''}</div>`;
@@ -845,7 +845,7 @@ const Workspace = (() => {
       const k = t.dataset.k; if (!k) return;
       let v; try { v = t.type === 'checkbox' ? t.checked : E.parseField(t.dataset.t, t.value); t.classList.remove('bad'); } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
       const id = active(), kind = id ? kindOf(id) : 'ship', targets = id ? sel.filter(i => kindOf(i) === kind) : [null];
-      mutate(s => { for (const i of targets) { const o = i ? E.partOf(s, i) : s; if (v === undefined || (t.dataset.t === 'bool' && !v && k !== 'doubleside' && k !== 'vertical' && k !== 'propeller')) E.delIn(o, k); else E.setIn(o, k, v); } });
+      mutate(s => { for (const i of targets) { const o = i ? E.partOf(s, i) : s; if (k === 'offset.x' && i) E.setField(o, kindOf(i), k, v); else if (v === undefined || (t.dataset.t === 'bool' && !v && k !== 'doubleside' && k !== 'vertical' && k !== 'propeller')) E.delIn(o, k); else E.setIn(o, k, v); } });
     });
     const texAct = e => {
       const del = e.target.closest('[data-del]'), chip = e.target.closest('.tex[data-i]'), add = e.target.closest('[data-add]');
