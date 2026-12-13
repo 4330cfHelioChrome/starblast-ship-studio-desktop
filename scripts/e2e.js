@@ -56,7 +56,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
   assert.deepEqual(JSON.parse(fs.readFileSync(styleFile, 'utf8')), { color: '#e5534b', icon: 'rocket' }, 'folder look was not saved in the folder');
   assert.equal(await w.$eval('.lib .cardwrap .pic svg', e => e.getAttribute('stroke')), '#e5534b', 'the folder card does not show its colour');
-  await w.click('.lib .tools button:has-text("Default look")'); await w.click('.lib .dlg .sw[data-c="#5b9cf5"]'); await w.click('.lib .dlg .ic[data-i="ship"]'); await w.click('.lib .dlg button:has-text("Save")');
+  await w.click('.lib .acts button:has-text("More")'); await w.click('.lib .menu button:has-text("Default look")'); await w.click('.lib .dlg .sw[data-c="#5b9cf5"]'); await w.click('.lib .dlg .ic[data-i="ship"]'); await w.click('.lib .dlg button:has-text("Save")');
   await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 });
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, 'settings.json'), 'utf8')).defaultStyle, { color: '#5b9cf5', icon: 'ship' }, 'default look was not saved');
   await w.screenshot({ path: path.join(out, 'library-style.png') });
@@ -76,9 +76,9 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   assert.ok(!fs.existsSync(styleFile) && !fs.existsSync(path.join(libDir, 'Clan project', '.shipfolder-icon.png')), 'resetting should remove the look files'); assert.equal(await w.$eval('.lib .cardwrap .pic svg', e => e.getAttribute('stroke')), '#5b9cf5', 'a folder without its own look uses the default');
   await w.click('.lib .card:has-text("Clan project")'); await w.waitForSelector('.lib .card:has-text("Charlie")');
   assert.ok((await w.textContent('.lib .crumbs')).includes('Clan project'), 'breadcrumb');
-  await w.fill('.lib .tools input[type=search]', 'zzz'); await w.waitForFunction(() => document.querySelector('.lib .body').textContent.includes('Nothing matches'), null, { timeout: 5000 });
-  await w.fill('.lib .tools input[type=search]', '');
-  await w.click('.lib .tools button:has-text("New folder")'); await w.fill('.lib .newf input', 'Sub project'); await w.press('.lib .newf input', 'Enter');
+  await w.fill('.lib header input[type=search]', 'zzz'); await w.waitForFunction(() => document.querySelector('.lib .body').textContent.includes('Nothing matches'), null, { timeout: 5000 });
+  await w.fill('.lib header input[type=search]', '');
+  await w.click('.lib .acts button:has-text("New folder")'); await w.fill('.lib .newf input', 'Sub project'); await w.press('.lib .newf input', 'Enter');
   await w.waitForSelector('.lib .card:has-text("Sub project")'); assert.ok(fs.existsSync(path.join(libDir, 'Clan project', 'Sub project')), 'folder was not made');
   await w.click('.lib .card:has-text("Charlie")'); await w.waitForTimeout(2500);
   assert.ok((await w.inputValue('#codeText')).includes('Charlie'), 'opening from the library did not load the ship');
