@@ -184,7 +184,7 @@
 <h2 id="mirror">Mirror</h2>
 <p>The game builds a body that sits off center (offset X not 0) twice, as a left and a right half, and builds every wing on both sides. In Properties, <b>Mirror</b> shows this and lets you change it:</p>
 <ul>
-<li><b>Mirror off</b> (bodies): only the right half stays, as a single body. This is exactly what the game can show, so it also works in the game.</li>
+<li><b>Mirror off</b> (bodies): only the right half stays, as a single body. This is exactly what the game can show, so it also works in the game. This single body has no sideways offset: its <b>Location X</b> in Properties is the middle of its sections (<b>Pos X</b>), and moving it or typing a value shifts the sections.</li>
 <li><b>Separate</b> (<kbd>P</kbd>, More ▾ → Separate mirror): the part and its mirror image become two ordinary bodies, <code>name</code> and <code>name_L</code>, that you can edit one by one.</li>
 <li>Moving mirrored parts sideways separates them first, so both halves travel together (<kbd>Ctrl+A</kbd>, <kbd>Ctrl+D</kbd>, then <kbd>G</kbd> and <kbd>X</kbd> moves a whole copy of the ship sideways).</li>
 <li>Wings are always mirrored in the game. Turning Mirror off for a wing only works in the Studio's preview; the game still draws both sides. Use a body for a one-sided wing shape.</li>
