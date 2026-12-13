@@ -442,6 +442,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'dbtn'; lb.id = 'libBtn'; lb.textContent = 'Library';
     lb.title = 'Your ship folder: pick a ship from a list with pictures (Ctrl+L)'; lb.onclick = () => lib.toggle();
     b.before(lb);
+    const about = document.getElementById('aboutBtn');                                          // Settings next to Help and Guide
+    if (about) {
+      const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'helpbtn'; sb.id = 'settingsBtn'; sb.title = 'Settings: the keys of the program, offline use, the ship folder';
+      sb.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg> Settings';
+      sb.onclick = () => ipcRenderer.send('open-settings'); about.before(sb);
+    }
     openCode.classList.add('ghost'); openCode.textContent = 'Paste code'; openCode.title = 'Paste ship editor code or a modding script';
   }
 
