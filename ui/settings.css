@@ -6,7 +6,7 @@ body { overflow: auto; height: auto; }
 .note { color: var(--dim); font-size: 13px; line-height: 1.6; }
 .krow { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .krow .lbl { flex: 1; font-size: 14px; }
-.krow .kb { min-width: 150px; text-align: center; background: var(--panel); border: 1px solid var(--line2); color: var(--text); padding: 5px 10px; font: 600 13px "IBM Plex Mono", ui-monospace, monospace; cursor: pointer; }
+.krow .kb { min-width: 150px; text-align: center; background: var(--panel); border: 1px solid var(--line2); color: var(--text); padding: 5px 10px; font-weight: 600; font-size: 13px; line-height: 1.4; font-family: inherit;  cursor: pointer; }
 .krow .kb.rec { border-color: #fff; color: var(--dim); font-weight: 400; }
 .krow .kb.off { color: var(--dim); font-weight: 400; }
 .krow .kb.custom { border-color: #8a93a0; }
@@ -15,3 +15,5 @@ body { overflow: auto; height: auto; }
 .msg { font-size: 12px; padding: 4px 0 0; min-height: 0; }
 .msg.err { color: #ff8a80; } .msg.warn { color: #e3c34a; }
 .chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.5; }
+.swrap kbd { font: inherit; font-size: 12px; font-weight: 600; }
+.swrap button, .swrap input { font-family: inherit; }
