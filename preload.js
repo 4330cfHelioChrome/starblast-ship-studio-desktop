@@ -5,8 +5,7 @@
 const { ipcRenderer, webUtils } = require('electron');
 
 const CSS = `
-  header.mast h1, header.mast .mastr, .sitelink { display: none !important; }
-  footer a.gh { display: none !important; }
+  header.mast h1, header.mast .mastr, .sitelink, .installbtn { display: none !important; }
   .dropmark { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; background: rgba(14,16,20,.82);
     color: #e8eaee; font: 600 20px/1.4 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: .06em; border: 2px dashed #6c7686; margin: 14px; pointer-events: none; }
   .dropmark.on { display: flex; }
@@ -432,6 +431,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   const foot = document.querySelector('footer > span'); if (foot) foot.textContent = 'Unofficial Starblast.io tool';
+  const gh = document.querySelector('footer a.gh'); if (gh) { gh.href = 'https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop'; gh.title = 'GitHub: the program\'s page (source, releases)'; gh.setAttribute('aria-label', 'GitHub repository of the program'); }       // the program's own page (the link opens in the browser)
 
   const bar = document.querySelector('.studiobar'), openCode = document.getElementById('openBtn');
   if (bar && openCode) {
