@@ -75,6 +75,14 @@
     ],
     "portable": {
       "artifactName": "Starblast-Ship-Studio-${version}-portable.${ext}"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": "ship",
+        "name": "Starblast ship",
+        "description": "Starblast ship",
+        "role": "Editor"
+      }
+    ]
   }
 }
