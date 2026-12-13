@@ -92,6 +92,7 @@
 <tr><td>Clic</td><td>Sélectionne la pièce sous la souris (une pièce groupée amène tout son groupe). Un clic dans le vide ne sélectionne rien.</td></tr>
 <tr><td><kbd>Shift</kbd>+clic</td><td>Ajoute à la sélection. La dernière choisie est la pièce <i>active</i> (affichée dans Properties, utilisée par Align et Parent).</td></tr>
 <tr><td><kbd>Ctrl</kbd>+clic</td><td>Ajoute ou retire une pièce de la sélection.</td></tr>
+<tr><td>Glisser avec le gauche</td><td>Tracez un cadre dans la vue 3D : toute pièce à l'intérieur est sélectionnée (avec <kbd>Shift</kbd> elle s'ajoute à la sélection).</td></tr>
 <tr><td><kbd>A</kbd> ou <kbd>Ctrl+A</kbd></td><td>Tout sélectionner. <kbd>Alt+A</kbd> ne sélectionne rien, <kbd>Ctrl+I</kbd> inverse. <kbd>Esc</kbd> efface aussi.</td></tr>
 <tr><td>Glisser avec le bouton gauche</td><td>Sélection par cadre : tracez un rectangle dans le vide ou sur des pièces (<kbd>Shift</kbd> ajoute, <kbd>Esc</kbd> annule). <kbd>B</kbd> fait la même chose.</td></tr>
 <tr><td><kbd>Shift+G</kbd></td><td>Sélectionne toutes les pièces du même type que l'active.</td></tr>
@@ -247,6 +248,7 @@
 <p><b>Texture map (PNG)</b> enregistre la planche 8 × 8 des textures du jeu en une seule image (la case <i>n</i> est à la colonne <i>n</i> mod 8, ligne <i>n</i> div 8). <b>3D model with textures</b> enregistre trois fichiers qui vont ensemble : le <code>.obj</code>, un <code>.mtl</code> qui pointe vers le PNG, et le PNG. Gardez-les dans un même dossier et importez l'OBJ (Blender : File → Import → Wavefront). Les coordonnées UV pointent déjà dans la planche, donc le modèle arrive texturé. Le FBX a les mêmes UV ; chargez le PNG comme texture à la main. Les cases que le jeu teinte avec la couleur du vaisseau sont enregistrées dans la couleur qu'a le vaisseau au moment de l'export (changez d'abord le Ship color si vous en voulez une autre). Une limite : une texture qui se répète le long d'un long body est appliquée une fois par face, donc réglez l'extension de l'image sur <i>Repeat</i> si elle paraît coupée.</p>
 <p>Votre travail est aussi enregistré automatiquement dans ce navigateur et restauré à votre prochaine visite. Recharger ou fermer la page avec des modifications non enregistrées, copiées ou exportées demande d'abord confirmation.</p>
 
+<h3>Programme de bureau</h3><p>Pour Windows et Linux, il existe aussi un programme avec le même Studio. Il ajoute une <b>bibliothèque de vaisseaux</b> (un dossier de vos vaisseaux avec nom, date et image, et des sous-dossiers qui servent de projets), l'ouverture des fichiers de vaisseau par double clic, l'enregistrement sur place, le travail hors connexion et le changement des touches. Il se télécharge sur la <a href="download.html">page de téléchargement</a>.</p>
 <h2 id="keys">Tous les raccourcis</h2>
 <h3>Fichier et général</h3>
 <table class="keys">
