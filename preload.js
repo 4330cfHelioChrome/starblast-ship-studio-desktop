@@ -10,6 +10,8 @@ const CSS = `
   .dropmark { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; background: rgba(14,16,20,.82);
     color: #e8eaee; font: 600 20px/1.4 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: .06em; border: 2px dashed #6c7686; margin: 14px; pointer-events: none; }
   .dropmark.on { display: flex; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100000; background: #e8eaee; color: #0e1014; padding: 9px 16px; font: 600 13px/1.3 "IBM Plex Sans", system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.5); max-width: 80vw; pointer-events: none; opacity: 0; transition: opacity .15s; }
+  .toast.on { opacity: 1; }
   .lib { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; background: rgba(6,8,11,.72); }
   .lib.on { display: flex; }
   .lib .box { width: min(1040px, 94vw); height: min(720px, 90vh); display: flex; flex-direction: column; background: var(--bg, #0e1014); border: 1px solid var(--line2, #2b313b); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
@@ -37,6 +39,16 @@ const CSS = `
   .lib .empty { color: var(--dim, #8a93a0); font-size: 14px; line-height: 1.6; padding: 30px 10px; text-align: center; }
   .lib .empty button { margin-top: 10px; }
   .lib .newf { display: inline-flex; gap: 6px; }
+  .lib .menu { position: fixed; z-index: 20; min-width: 190px; background: var(--bg, #0e1014); border: 1px solid var(--line2, #2b313b); box-shadow: 0 10px 30px rgba(0,0,0,.6); padding: 4px 0; }
+  .lib .menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text, #e8eaee); padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+  .lib .menu button:hover, .lib .menu button:focus-visible { background: var(--panel, #151921); outline: none; }
+  .lib .menu button.danger { color: #ff8a80; }
+  .lib .menu hr { border: 0; border-top: 1px solid var(--line2, #2b313b); margin: 4px 0; }
+  .lib .card.drop, .lib .crumbs button.drop { outline: 2px dashed #fff; outline-offset: -2px; }
+  .lib .dlg input[type=text], .lib .dlg select { width: 100%; box-sizing: border-box; background: var(--panel, #151921); color: var(--text, #e8eaee); border: 1px solid var(--line2, #2b313b); padding: 7px 9px; font: inherit; font-size: 14px; }
+  .lib .dlg label.opt { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 3px 0; }
+  .lib .dlg .say { font-size: 13px; color: var(--dim, #8a93a0); line-height: 1.6; margin: 8px 0 0; white-space: pre-wrap; }
+  .lib .dt .where { color: var(--dim, #8a93a0); }
   .lib .cardwrap { position: relative; display: flex; flex-direction: column; }
   .lib .cardwrap > .card { flex: 1; }
   .lib .cardwrap .edit { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(14,16,20,.85); color: var(--text, #e8eaee); border: 1px solid var(--line2, #2b313b); cursor: pointer; opacity: 0; font: inherit; }
@@ -72,10 +84,33 @@ function openText(text, name) {                                   // through the
 }
 
 
+// ---------- the document: which text is "saved", and whether the code differs from it ----------
+let savedText = null, lastDirty = false, baselining = false;
+const codeVal = () => { const t = document.getElementById('codeText'); return t ? t.value : null; };
+function baselineAfter(prev, fileText, hasFile, maxMs) {             // wait until the page has put the new ship in the code box (and it has stopped changing), then take that as "saved"
+  baselining = true; const t0 = Date.now(); let last = null, since = 0;
+  const done = v => { baselining = false; savedText = v; lastDirty = false; ipcRenderer.send('doc:dirty', false); if (hasFile) ipcRenderer.send('doc:opened', fileText != null && String(v).trim() === String(fileText).trim()); };
+  const tick = () => {
+    const v = codeVal(); if (v === null) { baselining = false; return; }
+    if (v !== last) { last = v; since = Date.now(); }
+    if ((v !== prev && v && Date.now() - since > 600) || Date.now() - t0 > (maxMs || 6000)) return done(v);
+    setTimeout(tick, 150);
+  };
+  tick();
+}
+setInterval(() => {
+  if (savedText === null || baselining) return;
+  const d = codeVal() !== savedText; if (d !== lastDirty) { lastDirty = d; ipcRenderer.send('doc:dirty', d); }
+}, 600);
+function toast(text) {
+  let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = text; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2400);
+}
+
 // ---------- the ship library window ----------
 const lib = (() => {
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-  let root, box, crumbs, body, err, foot, search, sortSel, rel = '', data = null, io = null, seq = 0;
+  let root, box, crumbs, body, err, foot, search, sortSel, rel = '', data = null, io = null, seq = 0, q = '', res = null, menuEl = null, searchT = 0;
   const PATHS = {
     folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z',
     ship: 'M12 3 20 20 12 16.5 4 20z',
@@ -108,10 +143,10 @@ const lib = (() => {
     const head = E('header'); head.append(E('h2', '', 'Library'));
     crumbs = E('div', 'crumbs');
     const tools = E('div', 'tools');
-    search = E('input'); search.type = 'search'; search.placeholder = 'Filter'; search.setAttribute('aria-label', 'Filter the list'); search.oninput = render;
+    search = E('input'); search.type = 'search'; search.placeholder = 'Search'; search.title = 'Searches this folder and the folders inside it'; search.setAttribute('aria-label', 'Search the ships and folders'); search.oninput = onSearch;
     sortSel = E('select'); sortSel.setAttribute('aria-label', 'Sort ships by'); for (const [v, t] of [['date', 'Newest first'], ['name', 'Name']]) { const o = E('option', '', t); o.value = v; sortSel.append(o); } sortSel.onchange = render;
     const mk = (t, title, fn) => { const b = E('button', 'dbtn ghost', t); b.type = 'button'; b.title = title; b.onclick = fn; return b; };
-    tools.append(search, sortSel, mk('New folder', 'Make a folder here (a project)', newFolder), mk('Open in file manager', 'Show this folder in the file manager', () => ipcRenderer.send('lib:reveal', rel)),
+    tools.append(search, sortSel, mk('Save ship here', 'Put the ship that is open into this folder', saveHere), mk('Export…', 'Export every ship of this folder in other formats', exportDialog), mk('New folder', 'Make a folder here (a project)', newFolder), mk('Open in file manager', 'Show this folder in the file manager', () => ipcRenderer.send('lib:reveal', rel)),
       mk('Default look', 'Set the colour and icon that folders have unless you change them one by one', () => data && data.root && editStyle(null)),
       mk('Change folder', 'Choose another ship folder', async () => { if (await ipcRenderer.invoke('lib:choose')) { rel = ''; load(); } }), mk('Close', 'Close (Esc)', hide));
     head.append(crumbs, tools);
@@ -121,8 +156,9 @@ const lib = (() => {
     root.addEventListener('mousedown', e => { if (e.target === root) hide(); });
     document.addEventListener('keydown', e => { if (root.classList.contains('on') && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(); } }, true);
     window.addEventListener('library-changed', () => { rel = ''; if (root.classList.contains('on')) load(); });
+    window.addEventListener('library-refresh', () => { if (root.classList.contains('on')) load(); });
   }
-  function show() { if (!root) build(); root.classList.add('on'); search.value = ''; load(); }
+  function show() { if (!root) build(); root.classList.add('on'); search.value = ''; q = ''; res = null; load(); }
   function hide() { if (root) root.classList.remove('on'); if (io) io.disconnect(); }
   function toggle() { if (root && root.classList.contains('on')) hide(); else show(); }
 
@@ -169,51 +205,146 @@ const lib = (() => {
     dlg.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     const save = async (clear) => {
       const style = clear ? {} : { color, icon: image ? undefined : icon };
-      const r = x ? await ipcRenderer.invoke('lib:style-set', join(rel, x.name), style, clear ? null : newImage) : await ipcRenderer.invoke('lib:style-default', style);
-      if (r && r.error) { msg.textContent = r.error; return; } close(); load();
+      const r = x ? await ipcRenderer.invoke('lib:style-set', relOf(x), style, clear ? null : newImage) : await ipcRenderer.invoke('lib:style-default', style);
+      if (r && r.error) { msg.textContent = r.error; return; } close(); refresh();
     };
     ok.onclick = () => save(false); reset.onclick = () => save(true);
     paint(); ok.focus();
   }
 
-  function render() {
+  const relOf = x => x.rel || join(rel, x.name);
+  function onSearch() {
+    clearTimeout(searchT); q = search.value.trim();
+    if (!q) { res = null; render(); return; }
+    searchT = setTimeout(async () => { const my = ++seq, r = await ipcRenderer.invoke('lib:search', rel, q); if (my !== seq || search.value.trim() !== q) return; res = r.entries || []; render(r.capped); }, 220);
+  }
+  async function saveHere() { const r = await ipcRenderer.invoke('lib:save-here', rel); if (r && r.error) { err.textContent = r.error; err.hidden = false; } }
+
+  // ----- small windows and menus -----
+  function modal(title) {
+    const dlg = E('div', 'dlg'), panel = E('div', 'panel'); dlg.append(panel); panel.append(E('h3', '', title)); box.append(dlg);
+    const close = () => dlg.remove();
+    dlg.addEventListener('mousedown', e => { if (e.target === dlg) close(); }); dlg.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    return { dlg, panel, close };
+  }
+  const closeMenu = () => { if (menuEl) { menuEl.remove(); menuEl = null; } };
+  function openMenu(x0, y0, items) {
+    closeMenu(); const m = E('div', 'menu'); m.setAttribute('role', 'menu');
+    for (const it of items) { if (it === '-') { m.append(E('hr')); continue; } const b = E('button', it.danger ? 'danger' : '', it.label); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.onclick = () => { closeMenu(); it.run(); }; m.append(b); }
+    root.append(m); menuEl = m;
+    const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(6, Math.min(x0, innerWidth - w - 6)) + 'px'; m.style.top = Math.max(6, Math.min(y0, innerHeight - h - 6)) + 'px'; m.querySelector('button').focus();
+    setTimeout(() => { const off = e => { if (!m.contains(e.target)) { closeMenu(); document.removeEventListener('mousedown', off, true); } }; document.addEventListener('mousedown', off, true); }, 0);
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } });
+  }
+  const refresh = () => { if (q) onSearch(); else load(); };
+  const fail = text => { err.textContent = text; err.hidden = false; };
+  function menuFor(x, ev) {
+    const r = relOf(x), isDir = x.type === 'dir';
+    openMenu(ev.clientX, ev.clientY, [
+      { label: isDir ? 'Open folder' : 'Open ship', run: () => (isDir ? (() => { rel = r; search.value = ''; q = ''; res = null; load(); })() : ipcRenderer.invoke('lib:open', r).then(ok => ok && hide())) },
+      { label: 'Rename…', run: () => renameDialog(x) },
+      ...(isDir ? [{ label: 'Icon and colour…', run: () => editStyle(x) }] : [{ label: 'Make a copy', run: async () => { const o = await ipcRenderer.invoke('lib:copy', r); if (o.error) fail(o.error); else refresh(); } }]),
+      { label: 'Move to…', run: () => moveDialog(x) },
+      { label: 'Show in the file manager', run: () => (isDir ? ipcRenderer.send('lib:reveal', r) : ipcRenderer.send('lib:reveal-file', r)) },
+      '-', { label: 'Delete…', danger: true, run: () => deleteDialog(x) },
+    ]);
+  }
+  function renameDialog(x) {
+    const r = relOf(x), isDir = x.type === 'dir', { panel, close } = modal((isDir ? 'Rename folder' : 'Rename ship') + ': ' + x.name);
+    const inp = E('input'); inp.type = 'text'; inp.value = isDir ? x.name : stem(x.name); inp.setAttribute('aria-label', 'New name'); panel.append(inp);
+    const msg = E('div', 'err'); msg.style.padding = '8px 0 0'; panel.append(msg);
+    const foot2 = E('div', 'foot'), ok = E('button', 'dbtn', 'Rename'), no = E('button', 'dbtn ghost', 'Cancel'); ok.type = no.type = 'button'; foot2.append(no, ok); panel.append(foot2);
+    const go = async () => { const o = await ipcRenderer.invoke('lib:rename', r, inp.value); if (o.error) { msg.textContent = o.error; return; } close(); refresh(); };
+    ok.onclick = go; no.onclick = close; inp.onkeydown = e => { if (e.key === 'Enter') go(); }; inp.focus(); inp.select();
+  }
+  function deleteDialog(x) {
+    const { panel, close } = modal('Delete ' + x.name + '?');
+    panel.append(E('p', 'say', x.type === 'dir' ? 'The folder and everything in it goes to the recycle bin. You can take it back from there.' : 'The ship file goes to the recycle bin. You can take it back from there.'));
+    const msg = E('div', 'err'); panel.append(msg);
+    const foot2 = E('div', 'foot'), ok = E('button', 'dbtn', 'Move to the recycle bin'), no = E('button', 'dbtn ghost', 'Cancel'); ok.type = no.type = 'button'; foot2.append(no, ok); panel.append(foot2);
+    ok.onclick = async () => { const o = await ipcRenderer.invoke('lib:trash', relOf(x)); if (o.error) { msg.textContent = o.error; return; } close(); refresh(); }; no.onclick = close; no.focus();
+  }
+  async function moveDialog(x) {
+    const r = relOf(x), { panel, close } = modal('Move ' + x.name + ' to…'), all = await ipcRenderer.invoke('lib:folders');
+    const sel = E('select'); sel.setAttribute('aria-label', 'Folder to move to');
+    for (const f of all) { if (x.type === 'dir' && (f.rel === r || f.rel.startsWith(r + '/'))) continue; const o = E('option', '', f.rel ? f.rel : f.label + '  (the library folder)'); o.value = f.rel; sel.append(o); }
+    panel.append(sel); const msg = E('div', 'err'); msg.style.padding = '8px 0 0'; panel.append(msg);
+    const foot2 = E('div', 'foot'), ok = E('button', 'dbtn', 'Move'), no = E('button', 'dbtn ghost', 'Cancel'); ok.type = no.type = 'button'; foot2.append(no, ok); panel.append(foot2);
+    ok.onclick = async () => { const o = await ipcRenderer.invoke('lib:move', r, sel.value); if (o.error) { msg.textContent = o.error; return; } close(); refresh(); }; no.onclick = close; sel.focus();
+  }
+  function exportDialog() {
+    if (!data || !data.root) return;
+    const { panel, close } = modal('Export the ships of this folder');
+    panel.append(E('p', 'say', 'Every ship file of the folder is turned into the formats you tick, in the folder you choose. Nothing in the library is changed.'));
+    panel.append(E('h4', '', 'Which ships'));
+    const deep = E('label', 'opt'), dcb = E('input'); dcb.type = 'checkbox'; dcb.checked = true; deep.append(dcb, E('span', '', 'Also the ships in the folders inside it (the folders are kept)')); panel.append(deep);
+    panel.append(E('h4', '', 'Formats'));
+    const FM = [['mod', 'Modding code (.js)', false], ['code', 'Ship editor code (.txt)', false], ['obj', '3D model (.obj + .mtl)', true], ['fbx', '3D model (.fbx)', false], ['png', 'Picture (.png)', true]], cbs = {};
+    for (const [k, t, on] of FM) { const l = E('label', 'opt'), c = E('input'); c.type = 'checkbox'; c.checked = on; cbs[k] = c; l.append(c, E('span', '', t)); panel.append(l); }
+    panel.append(E('h4', '', 'Where'));
+    let out = ''; const row = E('div', 'row'), pick = E('button', 'dbtn ghost', 'Choose the folder…'), where = E('span', 'say', 'Nothing chosen yet.'); where.style.margin = '0'; pick.type = 'button'; row.append(pick, where); panel.append(row);
+    pick.onclick = async () => { const p = await ipcRenderer.invoke('lib:export-choose'); if (p) { out = p; where.textContent = p; } };
+    const say = E('div', 'say'); panel.append(say);
+    const foot2 = E('div', 'foot'), go = E('button', 'dbtn', 'Export'), no = E('button', 'dbtn ghost', 'Close'), show = E('button', 'dbtn ghost', 'Open the folder'); go.type = no.type = show.type = 'button'; show.hidden = true; foot2.append(no, show, go); panel.append(foot2);
+    no.onclick = close; show.onclick = () => ipcRenderer.send('lib:reveal-path', out);
+    const onProg = (e, p) => { say.textContent = `Exporting… ${p.done} of ${p.total}`; };
+    go.onclick = async () => {
+      const formats = FM.map(f => f[0]).filter(k => cbs[k].checked); if (!out) { say.textContent = 'Choose where the files should go.'; return; } if (!formats.length) { say.textContent = 'Tick at least one format.'; return; }
+      go.disabled = true; say.textContent = 'Exporting…'; ipcRenderer.on('lib:export-progress', onProg);
+      const r = await ipcRenderer.invoke('lib:export-run', rel, { out, formats, deep: dcb.checked }); ipcRenderer.removeListener('lib:export-progress', onProg); go.disabled = false;
+      if (r.error) { say.textContent = r.error; return; }
+      say.textContent = `${r.written} file${r.written === 1 ? '' : 's'} from ${r.total - r.failed.length} of ${r.total} ship${r.total === 1 ? '' : 's'}.` + (r.failed.length ? `\nCould not be read as ships: ${r.failed.slice(0, 8).join(', ')}${r.failed.length > 8 ? ' …' : ''}` : ''); show.hidden = !r.written;
+    };
+  }
+
+  // ----- the list -----
+  function render(capped) {
     if (!root) return;
-    err.hidden = true; crumbs.textContent = ''; body.textContent = ''; foot.textContent = '';
+    closeMenu(); err.hidden = true; crumbs.textContent = ''; body.textContent = ''; foot.textContent = '';
     if (io) io.disconnect();
     if (!data || !data.root) {
       const e = E('div', 'empty'); e.append(E('div', '', 'Choose the folder where you keep your ships.'), E('div', '', 'The ships in it are listed here with a picture, and the folders inside it work like projects.'));
       const b = E('button', 'dbtn', 'Choose folder'); b.type = 'button'; b.onclick = async () => { if (await ipcRenderer.invoke('lib:choose')) { rel = ''; load(); } }; e.append(b); body.append(e); return;
     }
-    // breadcrumbs: Library name > project > sub project
+    // breadcrumbs: Library name > project > sub project (they also take a dragged ship or folder)
     const parts = rel ? rel.split('/') : [];
-    const crumb = (label, to, last) => { if (last) crumbs.append(E('span', 'cur', label)); else { const b = E('button', '', label); b.type = 'button'; b.onclick = () => { rel = to; load(); }; crumbs.append(b); } };
+    const dropTo = (el, to) => {
+      el.addEventListener('dragover', ev => { if ([...ev.dataTransfer.types].includes('application/x-ship-rel')) { ev.preventDefault(); el.classList.add('drop'); } });
+      el.addEventListener('dragleave', () => el.classList.remove('drop'));
+      el.addEventListener('drop', async ev => { ev.preventDefault(); el.classList.remove('drop'); const src = ev.dataTransfer.getData('application/x-ship-rel'); if (!src) return; const o = await ipcRenderer.invoke('lib:move', src, to); if (o.error) fail(o.error); else refresh(); });
+    };
+    const crumb = (label, to, last) => { if (last) crumbs.append(E('span', 'cur', label)); else { const b = E('button', '', label); b.type = 'button'; b.onclick = () => { rel = to; search.value = ''; q = ''; res = null; load(); }; dropTo(b, to); crumbs.append(b); } };
     crumb(data.name || 'Library', '', !parts.length);
     parts.forEach((p, i) => { crumbs.append(E('span', 'sep', '›')); crumb(p, parts.slice(0, i + 1).join('/'), i === parts.length - 1); });
     if (data.error) { err.textContent = data.error; err.hidden = false; }
-    const q = search.value.trim().toLowerCase();
-    let list = (data.entries || []).filter(x => !q || x.name.toLowerCase().includes(q));
+    let list = q ? (res || []) : (data.entries || []);
     if (sortSel.value === 'name') list = [...list.filter(x => x.type === 'dir'), ...list.filter(x => x.type === 'file').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))];
-    if (!list.length) { body.append(E('div', 'empty', q ? 'Nothing matches the filter.' : 'This folder has no ships yet. Save a ship here, or make a folder with "New folder".')); }
+    if (!list.length) { body.append(E('div', 'empty', q ? (res ? 'Nothing matches the search.' : 'Searching…') : 'This folder has no ships yet. Save the open ship here (Save ship here), or make a folder with "New folder".')); }
     const grid = E('div', 'grid'); body.append(grid);
     const pending = [];
     for (const x of list) {
-      const card = E('button', 'card'); card.type = 'button'; const pic = E('div', 'pic'), meta = E('div', 'meta'); let cell = card;
+      const card = E('button', 'card'); card.type = 'button'; const pic = E('div', 'pic'), meta = E('div', 'meta'), r = relOf(x); card.draggable = true; card.dataset.rel = r;
+      const where = q && x.dirRel ? E('span', 'where', ' · ' + x.dirRel) : null;
       if (x.type === 'dir') {
         dirPic(pic, styleOf(x.style, data.defaultStyle));
-        const n = [x.ships ? `${x.ships} ship${x.ships > 1 ? 's' : ''}` : '', x.folders ? `${x.folders} folder${x.folders > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'empty';
-        meta.append(E('div', 'nm', x.name), E('div', 'dt', n)); card.title = x.name; card.onclick = () => { rel = join(rel, x.name); search.value = ''; load(); };
-        cell = E('div', 'cardwrap'); const ed = E('button', 'edit'); ed.type = 'button'; ed.title = 'Change the icon and colour of this folder'; ed.setAttribute('aria-label', 'Change the icon and colour of ' + x.name); ed.innerHTML = svg('wrench', 'currentColor', 1.6);
-        ed.onclick = e => { e.stopPropagation(); editStyle(x); };
-        cell.append(card, ed); card.addEventListener('contextmenu', e => { e.preventDefault(); editStyle(x); });
+        const n = x.ships !== undefined ? ([x.ships ? `${x.ships} ship${x.ships > 1 ? 's' : ''}` : '', x.folders ? `${x.folders} folder${x.folders > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'empty') : 'folder';
+        const dt = E('div', 'dt', n); if (where) dt.append(where); meta.append(E('div', 'nm', x.name), dt); card.title = x.name;
+        card.onclick = () => { rel = r; search.value = ''; q = ''; res = null; load(); };
+        dropTo(card, r);                                                           // a ship or folder dragged onto a folder card goes into it
       } else {
-        pic.append(E('span', 'none', '…')); meta.append(E('div', 'nm', stem(x.name)), E('div', 'dt', fmt(x.mtime))); card.title = x.name;
-        card.dataset.rel = join(rel, x.name); pending.push(card);
-        card.onclick = async () => { if (await ipcRenderer.invoke('lib:open', card.dataset.rel)) hide(); };
+        pic.append(E('span', 'none', '…')); const dt = E('div', 'dt', fmt(x.mtime)); if (where) dt.append(where); meta.append(E('div', 'nm', stem(x.name)), dt); card.title = x.name; pending.push(card);
+        card.onclick = async () => { if (await ipcRenderer.invoke('lib:open', r)) hide(); };
       }
-      card.append(pic, meta); grid.append(cell);
+      card.addEventListener('dragstart', ev => { ev.dataTransfer.setData('application/x-ship-rel', r); ev.dataTransfer.effectAllowed = 'move'; });
+      card.addEventListener('contextmenu', ev => { ev.preventDefault(); menuFor(x, ev); });
+      card.append(pic, meta);
+      const cell = E('div', 'cardwrap'), more = E('button', 'edit'); more.type = 'button'; more.title = 'Rename, copy, move, delete…'; more.setAttribute('aria-label', 'More for ' + x.name);
+      more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+      more.onclick = ev => { ev.stopPropagation(); const b = more.getBoundingClientRect(); menuFor(x, { clientX: b.left, clientY: b.bottom + 2 }); };
+      cell.append(card, more); grid.append(cell);
     }
     const ships = list.filter(x => x.type === 'file').length, dirs = list.filter(x => x.type === 'dir').length;
-    foot.append(E('span', '', `${ships} ship${ships === 1 ? '' : 's'}${dirs ? ` · ${dirs} folder${dirs === 1 ? '' : 's'}` : ''}`), E('span', '', 'New ships are saved in the folder you are looking at.'));
+    foot.append(E('span', '', `${ships} ship${ships === 1 ? '' : 's'}${dirs ? ` · ${dirs} folder${dirs === 1 ? '' : 's'}` : ''}${q ? ' found' : ''}${capped === true ? ' (the first 300)' : ''}`), E('span', '', 'New ships are saved in the folder you are looking at. Drag a ship onto a folder to move it.'));
     // pictures are drawn when a card comes into view
     io = new IntersectionObserver(es => { for (const en of es) if (en.isIntersecting) { io.unobserve(en.target); thumb(en.target); } }, { root: body, rootMargin: '200px' });
     pending.forEach(c => io.observe(c));
@@ -223,6 +354,7 @@ const lib = (() => {
     const pic = card.querySelector('.pic'); pic.textContent = '';
     if (url) { const im = new Image(); im.alt = ''; im.src = url; pic.append(im); } else pic.append(E('span', 'none', 'no picture'));
   }
+  window.addEventListener('library-export', () => { show(); setTimeout(exportDialog, 400); });
   return { init() {}, toggle, show, hide };
 })();
 
@@ -245,7 +377,16 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   lib.init();
-  ipcRenderer.on('open-text', (e, p) => openText(p.text, p.name));
+  ipcRenderer.on('open-text', (e, o) => { const prev = codeVal(); openText(o.text); baselineAfter(prev, o.text, !!o.file); });
+  ipcRenderer.on('doc:saved', (e, text) => { savedText = text; lastDirty = false; ipcRenderer.send('doc:dirty', false); });
+  ipcRenderer.on('toast', (e, text) => toast(text));
+  // the first ship (the Fly, read live) is "saved": the program only counts changes after it
+  setTimeout(() => { if (savedText === null) baselineAfter(null, null, false, 9000); }, 800);
+  // Save goes through the program (it writes to the same file, or asks where); our own press of the button passes
+  const sb = document.getElementById('saveBtn');
+  if (sb) sb.addEventListener('click', e => { if (document.documentElement.dataset.allowSave) { delete document.documentElement.dataset.allowSave; return; } e.preventDefault(); e.stopImmediatePropagation(); ipcRenderer.send('save-click'); }, true);
+  const nb = document.getElementById('newBtn');
+  if (nb) nb.addEventListener('click', () => { const prev = codeVal(); setTimeout(() => { if (codeVal() !== prev) { ipcRenderer.send('doc:new'); baselineAfter(prev, null, false, 4000); } }, 900); });
 
   // drop a file anywhere on the window
   const mark = document.createElement('div'); mark.className = 'dropmark'; mark.textContent = 'Drop a ship file to open it'; document.body.appendChild(mark);
@@ -261,7 +402,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const f = files.find(x => !/^image\//.test(x.type)); if (!f) return;        // pictures are for the 3D view (reference images)
     e.preventDefault();
     if (f.size > 5 * 1024 * 1024) { alert('That file is too big for a ship file (over 5 MB).'); return; }
-    try { const text = await f.text(); let p = ''; try { p = webUtils.getPathForFile(f); } catch (err) {} if (p) ipcRenderer.send('recent-add', p); openText(text, f.name); }
+    try { let p = ''; try { p = webUtils.getPathForFile(f); } catch (err) {} if (p) { ipcRenderer.send('open-file', p); return; } const text = await f.text(); const prev = codeVal(); openText(text); baselineAfter(prev, text, false); ipcRenderer.send('doc:new'); }
     catch (err) { alert('Could not read the file: ' + err.message); }
   });
 });
