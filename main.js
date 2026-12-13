@@ -1,15 +1,15 @@
 // Starblast Ship Studio, desktop edition: the web Studio (app/) in its own window.
-// It runs from local files, so it works without the internet (only Find ship needs it).
-const { app, BrowserWindow, Menu, protocol, net, shell, dialog, session, screen, nativeImage } = require('electron');
+// It runs from local files, so it works without the internet (only Find ship needs it, and it keeps a copy of what it read).
+const { app, BrowserWindow, Menu, protocol, net, shell, dialog, session, screen, clipboard, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const { ipcMain } = require('electron');
-const crypto = require('crypto');
-const { cleanStyle, resolveAppPath, resolveInside, safeFolderName, sortEntries, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE } = require('./lib.js');
+const ctx = require('./ctx.js');
+const { resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE, ACTIONS, accelFromEvent, resolveShortcuts, toMenuAccel } = require('./lib.js');
 
 const APP_DIR = path.join(__dirname, 'app');
 const THUMB_DIR = path.join(__dirname, 'thumb');
+const UI_DIR = path.join(__dirname, 'ui');
 const SCHEME = 'studio';
 const HOME = `${SCHEME}://app/index.html`;
 
@@ -28,14 +28,22 @@ if (process.env.ELECTRON_USER_DATA) app.setPath('userData', process.env.ELECTRON
 
 if (!process.env.ELECTRON_USER_DATA && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
-/* ---------- small settings file: window size, last save folder ---------- */
+/* ---------- settings file ---------- */
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
-let settings = {};
-const loadSettings = () => { try { settings = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch (e) { settings = {}; } };
-const saveSettings = () => { try { fs.writeFileSync(settingsFile(), JSON.stringify(settings)); } catch (e) {} };
+ctx.settings = {};
+const loadSettings = () => { try { ctx.settings = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch (e) { ctx.settings = {}; } };
+ctx.saveSettings = () => { try { fs.writeFileSync(settingsFile(), JSON.stringify(ctx.settings)); } catch (e) {} };
+const S = () => ctx.settings;
 
 /* ---------- windows ---------- */
-let main = null;
+let lastFocused = null;
+const isStudio = win => !!win && ctx.wins.has(win);
+ctx.focused = () => { const f = BrowserWindow.getFocusedWindow(); if (isStudio(f)) return f; if (isStudio(lastFocused)) return lastFocused; return [...ctx.wins][0] || null; };
+ctx.winOf = sender => { for (const w of ctx.wins) if (w.webContents === sender) return w; return null; };
+ctx.run = (win, code, gesture) => { if (win && !win.isDestroyed()) win.webContents.executeJavaScript(code, !!gesture).catch(() => {}); };
+ctx.toast = (win, text) => { if (win && !win.isDestroyed()) win.webContents.send('toast', text); };
+const docOf = win => { let d = ctx.docs.get(win.webContents.id); if (!d) { d = { file: null, inPlace: false, dirty: false }; ctx.docs.set(win.webContents.id, d); } return d; };
+
 function guard(win) {                                                       // a window may only show the Studio's own pages; anything else opens in the browser
   const wc = win.webContents;
   wc.setWindowOpenHandler(({ url }) => {
@@ -47,93 +55,212 @@ function guard(win) {                                                       // a
   wc.on('did-create-window', child => guard(child));
 }
 
-function createWindow() {
-  const b = usableBounds(settings.bounds, screen.getAllDisplays().map(d => d.workArea));
-  main = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 700, minHeight: 500, ...(b || {}),
-    show: false, autoHideMenuBar: true, backgroundColor: '#0e1014', title: 'Starblast Ship Studio',
+function titleOf(win) { const d = docOf(win); return `${d.dirty ? '• ' : ''}${d.file ? path.basename(d.file) : 'Untitled'} — Starblast Ship Studio`; }
+function refreshTitle(win) { if (win && !win.isDestroyed()) win.setTitle(titleOf(win)); }
+
+function createWindow(opts = {}) {
+  const first = ctx.wins.size === 0;
+  const b = usableBounds(S().bounds, screen.getAllDisplays().map(d => d.workArea));
+  const at = opts.from && !opts.from.isDestroyed() ? opts.from.getBounds() : null;                                // a new window opens a little lower and to the right of the one in front
+  const win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 700, minHeight: 500, ...(b || {}), ...(at ? { x: at.x + 32, y: at.y + 32, width: at.width, height: at.height } : {}),
+    show: false, autoHideMenuBar: true, backgroundColor: '#0e1014', title: 'Untitled — Starblast Ship Studio',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, preload: path.join(__dirname, 'preload.js') },
   });
-  if (settings.maximized) main.maximize();
-  main.once('ready-to-show', () => main.show());
-  main.on('close', () => { settings.maximized = main.isMaximized(); if (!main.isMaximized() && !main.isMinimized()) settings.bounds = main.getBounds(); saveSettings(); });
-  main.on('closed', () => { main = null; if (thumbWin) thumbWin.destroy(); });
-  guard(main);
-  main.webContents.on('page-title-updated', e => e.preventDefault());       // keep one fixed title
-  main.loadURL(HOME);
-  const f = fileFromArgv(process.argv);                                     // started with a ship file (Open with ...)
-  if (f) main.webContents.once('did-finish-load', () => setTimeout(() => openPath(f), 600));
+  ctx.wins.add(win); lastFocused = win;
+  if (first && S().maximized) win.maximize();
+  win.once('ready-to-show', () => win.show());
+  win.on('focus', () => { lastFocused = win; });
+  win.on('close', () => { if (ctx.wins.size === 1) { S().maximized = win.isMaximized(); if (!win.isMaximized() && !win.isMinimized()) S().bounds = win.getBounds(); ctx.saveSettings(); } });
+  const id = win.webContents.id;
+  win.on('closed', () => { ctx.wins.delete(win); ctx.docs.delete(id); if (lastFocused === win) lastFocused = null; if (!ctx.wins.size) require('./library.js').closeThumbs(); });
+  guard(win);
+  win.webContents.on('page-title-updated', e => e.preventDefault());       // the title is made here: file name + a dot when there are unsaved changes
+  // closing or reloading with changes that were not saved: the page asks (Electron needs this handler, or the window just would not close)
+  win.webContents.on('will-prevent-unload', e => {
+    const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Close without saving', 'Cancel'], defaultId: 1, cancelId: 1, message: 'This ship has changes that are not saved.', detail: 'Press Cancel and save it first (Ctrl+S), or close it without saving.' });
+    if (r === 0) e.preventDefault();
+  });
+  // the program's own keys are handled before the page sees them (so they win over the Studio's own keys, and can be changed in Settings)
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat) return;
+    const a = accelFromEvent({ code: input.code, ctrlKey: input.control, altKey: input.alt, shiftKey: input.shift, metaKey: input.meta });
+    const id = a && shortcuts().byKey.get(a); if (id && ACTION_FN[id]) { e.preventDefault(); ACTION_FN[id](win); }
+  });
+  win.loadURL(HOME);
+  if (opts.open) win.webContents.once('did-finish-load', () => setTimeout(() => sendOpen(win, opts.open), 700));
+  refreshTitle(win);
+  buildMenu();
+  return win;
 }
 
-/* ---------- saving: the page "downloads" files; show a real Save dialog instead ---------- */
-// One export can make several files at once (OBJ + MTL + PNG). The first one asks where to save; the others go to the same folder.
-let batch = null;                                                           // { dir: Promise<string|null>, at: ms }
+/* ---------- the document of a window: its file, and whether it has unsaved changes ---------- */
+ipcMain.on('doc:dirty', (e, dirty) => { const w = ctx.winOf(e.sender); if (!w) return; docOf(w).dirty = !!dirty; refreshTitle(w); });
+ipcMain.on('doc:opened', (e, same) => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.inPlace = !!same && !!d.file; refreshTitle(w); if (d.file && !same) ctx.toast(w, 'This file was converted to ship editor code: Save asks where to put it.'); });
+ipcMain.on('doc:new', e => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.file = null; d.inPlace = false; refreshTitle(w); });
+
+const MAX_FILE = 5 * 1024 * 1024;
+function addRecent(file) { S().recent = pushRecent(S().recent, file); ctx.saveSettings(); buildMenu(); }
+function sendOpen(win, o) { if (win && !win.isDestroyed()) { const d = docOf(win); d.file = o.file || null; d.inPlace = false; refreshTitle(win); win.webContents.send('open-text', { text: o.text, file: o.file || null }); if (win.isMinimized()) win.restore(); win.focus(); } }
+// Something is going to replace the ship in `win`. If it has unsaved changes, ask what to do. -> a window to put it in, or null (cancelled)
+function windowForOpen(win) {
+  if (!win) return createWindow();
+  if (!docOf(win).dirty) return win;
+  const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Open in a new window', 'Replace this ship', 'Cancel'], defaultId: 0, cancelId: 2, message: 'This ship has changes that are not saved.', detail: 'Open the other ship in a new window, or replace this one (the changes are lost).' });
+  if (r === 2) return null;
+  return r === 0 ? 'new' : win;
+}
+function openText(text, file, win) {
+  const base = win || ctx.focused(); if (!base) { createWindow({ open: { text, file } }); return; }
+  const w = windowForOpen(base); if (!w) return;
+  if (w === 'new') createWindow({ from: base, open: { text, file } }); else sendOpen(w, { text, file });
+}
+ctx.openFile = (file, win) => {
+  try {
+    if (fs.statSync(file).size > MAX_FILE) { dialog.showErrorBox('Could not open the file', 'It is too big for a ship file (over 5 MB).'); return; }
+    const text = fs.readFileSync(file, 'utf8'); addRecent(file); openText(text, file, win);
+  } catch (e) { dialog.showErrorBox('Could not open the file', String(e && e.message || e)); S().recent = (S().recent || []).filter(x => x !== file); ctx.saveSettings(); buildMenu(); }
+};
+async function openDialog(win) {
+  const r = await dialog.showOpenDialog(win || undefined, { title: 'Open ship file', defaultPath: S().openDir || S().saveDir || app.getPath('documents'), properties: ['openFile'],
+    filters: [{ name: 'Ship code', extensions: ['txt', 'js', 'json', 'coffee'] }, { name: 'All files', extensions: ['*'] }] });
+  if (r.canceled || !r.filePaths[0]) return;
+  S().openDir = path.dirname(r.filePaths[0]); ctx.openFile(r.filePaths[0], win);
+}
+ipcMain.on('open-dialog', e => openDialog(ctx.winOf(e.sender)));
+ipcMain.on('open-file', (e, file) => { if (typeof file === 'string' && OPENABLE.test(file) && fs.existsSync(file)) ctx.openFile(file, ctx.winOf(e.sender)); });
+ipcMain.on('save-click', e => { const w = ctx.winOf(e.sender); if (w) ACTION_FN.save(w); });
+
+/* ---------- saving ---------- */
+// The page "downloads" a file when you press Save or Export. A download that follows our own press of Save (`pending`) becomes the ship file:
+// written over the file the window works on, or put where the Save dialog says. Every other download (Export) gets a Save dialog.
+const pending = new Map();                                                  // webContents id -> { mode, dir, at, resolve }
+ctx.requestSave = (win, o = {}) => new Promise(resolve => {
+  if (!win || win.isDestroyed()) return resolve(false);
+  const id = win.webContents.id, old = pending.get(id); if (old) { clearTimeout(old.timer); old.resolve(false); }
+  const p = { mode: o.mode || 'inplace', dir: o.dir || null, at: Date.now(), resolve };
+  p.timer = setTimeout(() => { if (pending.get(id) === p) { pending.delete(id); resolve(false); } }, 5000); pending.set(id, p);
+  win.webContents.executeJavaScript("document.documentElement.dataset.allowSave = '1'; document.getElementById('saveBtn').click();", true).catch(() => { clearTimeout(p.timer); pending.delete(id); resolve(false); });
+});
+async function saveAction(win, mode) {
+  if (!win) return;
+  const d = docOf(win);
+  const ok = await ctx.requestSave(win, { mode: mode === 'inplace' && d.file && d.inPlace ? 'inplace' : 'as' });
+  if (!ok) return;
+}
+let batch = null;                                                           // an export of several files: { dir: Promise<string|null>, at }
 function hookDownloads(ses) {
-  ses.on('will-download', (event, item) => {
+  ses.on('will-download', (event, item, wc) => {
     const name = item.getFilename() || 'ship.txt', started = Date.now();
-    const tmp = path.join(app.getPath('temp'), `ship-studio-${Date.now()}-${Math.random().toString(36).slice(2)}-${name}`);
+    const tmp = path.join(app.getPath('temp'), `ship-studio-${started}-${Math.random().toString(36).slice(2)}-${name}`);
     item.setSavePath(tmp);
     item.once('done', async (e, state) => {
+      const win = ctx.winOf(wc) || ctx.focused(), p = wc && pending.get(wc.id);
       try {
-        if (state !== 'completed') return;
-        const win = BrowserWindow.getFocusedWindow() || main;
+        if (state !== 'completed') { if (p) { pending.delete(wc.id); clearTimeout(p.timer); p.resolve(false); } return; }
+        if (p && /\.txt$/i.test(name) && started - p.at < 4500) { pending.delete(wc.id); clearTimeout(p.timer); p.resolve(await finishShipSave(win, p, tmp, name)); return; }
         let target;
         if (batch && started - batch.at < 1500) {
           const dir = await batch.dir; if (!dir) return;                    // the first file was cancelled: so are the rest
           target = uniquePath(dir, name);
         } else {
-          const first = dialog.showSaveDialog(win, { title: 'Save', defaultPath: path.join(libraryCwdOrNull() || settings.saveDir || app.getPath('documents'), name) });
+          const first = dialog.showSaveDialog(win || undefined, { title: 'Save', defaultPath: path.join(require('./library.js').cwd() || S().saveDir || app.getPath('documents'), name) });
           batch = { at: started, dir: first.then(r => (r.canceled || !r.filePath ? null : path.dirname(r.filePath))) };
           const r = await first; if (r.canceled || !r.filePath) return;
-          target = r.filePath; settings.saveDir = path.dirname(target); saveSettings();
+          target = r.filePath; S().saveDir = path.dirname(target); ctx.saveSettings();
         }
         fs.copyFileSync(tmp, target);
-      } catch (err) { dialog.showErrorBox('Could not save the file', String(err && err.message || err)); }
+      } catch (err) { dialog.showErrorBox('Could not save the file', String(err && err.message || err)); if (p) p.resolve(false); }
       finally { fs.rm(tmp, { force: true }, () => {}); }
     });
   });
 }
+async function finishShipSave(win, p, tmp, name) {
+  const d = docOf(win); let target;
+  if (p.mode === 'inplace' && d.file) target = d.file;
+  else if (p.mode === 'library' && p.dir) target = uniquePath(p.dir, name);
+  else {
+    const r = await dialog.showSaveDialog(win || undefined, { title: 'Save ship', defaultPath: d.file || path.join(require('./library.js').cwd() || S().saveDir || app.getPath('documents'), name), filters: [{ name: 'Ship editor code', extensions: ['txt'] }] });
+    if (r.canceled || !r.filePath) return false;
+    target = r.filePath; S().saveDir = path.dirname(target); ctx.saveSettings();
+  }
+  fs.copyFileSync(tmp, target);
+  d.file = target; d.inPlace = true; d.dirty = false; addRecent(target); refreshTitle(win);
+  win.webContents.send('doc:saved', fs.readFileSync(target, 'utf8'));
+  ctx.toast(win, 'Saved ' + path.basename(target));
+  return true;
+}
 
-/* ---------- menu ---------- */
+/* ---------- clipboard ---------- */
+function copyCode(win) { ctx.run(win, "document.getElementById('codeCopy').click()", true); ctx.toast(win, 'Ship code copied'); }
+function pasteCode(win) {
+  const text = clipboard.readText();
+  if (!text || !text.trim()) { ctx.toast(win, 'The clipboard has no text'); return; }
+  openText(text, null, win);
+}
+
+/* ---------- the program's own keys ---------- */
+const shortcuts = () => resolveShortcuts(S().shortcuts);
+const zoom = (win, d) => { if (win) win.webContents.setZoomLevel(Math.max(-3, Math.min(5, win.webContents.getZoomLevel() + d))); };
 function openGuide() {
   const w = new BrowserWindow({ width: 1000, height: 800, autoHideMenuBar: true, backgroundColor: '#0e1014', title: 'Guide · Starblast Ship Studio', webPreferences: { sandbox: true, contextIsolation: true } });
   guard(w); w.loadURL(`${SCHEME}://app/guide.html`);
 }
+const ACTION_FN = {
+  newWindow: win => createWindow({ from: win }),
+  open: win => openDialog(win),
+  save: win => saveAction(win, 'inplace'),
+  saveAs: win => saveAction(win, 'as'),
+  saveToLibrary: win => require('./library.js').saveHere(win, null),
+  library: win => ctx.run(win, "document.getElementById('libBtn').click()"),
+  findShip: win => ctx.run(win, "document.getElementById('findShipBtn').click()"),
+  copyCode, pasteCode,
+  exportFolder: win => ctx.run(win, "window.dispatchEvent(new Event('library-export'))"),
+  settings: () => require('./settings.js').open(),
+  guide: openGuide,
+  reload: win => win && win.webContents.reload(),
+  fullscreen: win => win && win.setFullScreen(!win.isFullScreen()),
+  zoomIn: win => zoom(win, +0.5), zoomOut: win => zoom(win, -0.5), zoomReset: win => win && win.webContents.setZoomLevel(0),
+};
+ctx.actions = ACTION_FN;
+
+/* ---------- menu ---------- */
+// Menu items only show the keys: the keys themselves are caught in before-input-event above (registerAccelerator: false).
 function buildMenu() {
-  // Only a few entries and no Edit menu: the Studio has its own Ctrl+Z, Ctrl+R, Ctrl+D ... and menu accelerators would take them away.
-  const recent = (settings.recent || []).filter(f => fs.existsSync(f));
+  const keys = shortcuts().keys, item = (id, label, extra) => ({ label: label || ACTIONS.find(a => a.id === id).label, accelerator: toMenuAccel(keys[id]) || undefined, registerAccelerator: false, click: () => ACTION_FN[id](ctx.focused()), ...(extra || {}) });
+  const recent = (S().recent || []).filter(f => fs.existsSync(f));
   const tpl = [
     { label: 'File', submenu: [
-      { label: 'Open file…', accelerator: 'CommandOrControl+O', click: () => openDialog() },
+      item('newWindow'), item('open'),
       { label: 'Open recent', enabled: recent.length > 0, submenu: [
-        ...recent.map(f => ({ label: path.basename(f), sublabel: path.dirname(f), click: () => openPath(f) })),
-        { type: 'separator' }, { label: 'Clear the list', click: () => { settings.recent = []; saveSettings(); buildMenu(); } },
+        ...recent.map(f => ({ label: path.basename(f), sublabel: path.dirname(f), click: () => ctx.openFile(f, ctx.focused()) })),
+        { type: 'separator' }, { label: 'Clear the list', click: () => { S().recent = []; ctx.saveSettings(); buildMenu(); } },
       ] },
-      { label: 'Ship library…', accelerator: 'CommandOrControl+L', click: () => run("document.getElementById('libBtn').click()") },
-      { label: 'Choose ship folder…', click: () => chooseLibrary() },
-      { label: 'Find ship…', accelerator: 'CommandOrControl+K', click: () => run("document.getElementById('findShipBtn').click()") },
       { type: 'separator' },
+      item('save'), item('saveAs'), item('saveToLibrary'),
+      { type: 'separator' },
+      item('library', 'Ship library…'), { label: 'Choose ship folder…', click: () => require('./library.js').choose(ctx.focused()) }, item('findShip', 'Find ship…'),
+      item('copyCode'), item('pasteCode'), item('exportFolder'),
+      { type: 'separator' },
+      item('settings', 'Settings…'),
       { role: 'quit', label: 'Exit' },
     ] },
     { label: 'View', submenu: [
-      { label: 'Reload', accelerator: 'F5', click: () => main && main.webContents.reload() },
-      { role: 'togglefullscreen' },
+      item('reload'), item('fullscreen'),
       { type: 'separator' },
-      { label: 'Zoom in', accelerator: 'CommandOrControl+Plus', click: () => zoom(+0.5) },
-      { label: 'Zoom out', accelerator: 'CommandOrControl+-', click: () => zoom(-0.5) },
-      { label: 'Actual size', accelerator: 'CommandOrControl+0', click: () => main && main.webContents.setZoomLevel(0) },
+      item('zoomIn'), item('zoomOut'), item('zoomReset'),
       { type: 'separator' },
       { label: 'Graphics', submenu: [
         { label: 'Graphics information…', click: showGraphics },
         { type: 'separator' },
-        { label: 'Use the graphics card (hardware acceleration)', type: 'checkbox', checked: settings.hardwareAcceleration !== false, click: m => setGraphics({ hardwareAcceleration: m.checked }) },
-        { label: 'Prefer the stronger graphics card (laptops)', type: 'checkbox', checked: settings.highPerformanceGpu !== false, enabled: settings.hardwareAcceleration !== false, click: m => setGraphics({ highPerformanceGpu: m.checked }) },
+        { label: 'Use the graphics card (hardware acceleration)', type: 'checkbox', checked: S().hardwareAcceleration !== false, click: m => setGraphics({ hardwareAcceleration: m.checked }) },
+        { label: 'Prefer the stronger graphics card (laptops)', type: 'checkbox', checked: S().highPerformanceGpu !== false, enabled: S().hardwareAcceleration !== false, click: m => setGraphics({ highPerformanceGpu: m.checked }) },
       ] },
       ...(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools' }]),
     ] },
     { label: 'Help', submenu: [
-      { label: 'Guide', accelerator: 'F1', click: openGuide },
+      item('guide'),
       { type: 'separator' },
       { label: 'Check for updates…', click: () => checkUpdates(true) },
       { label: `About (version ${app.getVersion()})`, click: () => dialog.showMessageBox({ type: 'info', title: 'About', message: 'Starblast Ship Studio', detail: `Desktop edition, version ${app.getVersion()}.\nUnofficial Starblast.io tool.\n${webVersion()}` }) },
@@ -141,8 +268,8 @@ function buildMenu() {
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
-const run = code => { if (main) main.webContents.executeJavaScript(code).catch(() => {}); };
-
+ctx.buildMenu = buildMenu;
+const webVersion = () => { try { return fs.readFileSync(path.join(APP_DIR, 'WEB-VERSION.txt'), 'utf8').trim(); } catch (e) { return ''; } };
 
 /* ---------- graphics information and settings ---------- */
 async function graphicsReport() {
@@ -154,133 +281,16 @@ async function graphicsReport() {
   const webgl = gpu.webgl || 'unknown', soft = /software/.test(webgl) || /disabled/.test(webgl) || /swiftshader|llvmpipe|software/i.test(renderer);
   return { webgl, soft, text: [
     soft ? 'The 3D view is NOT drawn by the graphics card: it is drawn by the processor, which is slow.' : 'The 3D view is drawn by the graphics card.',
-    '', `WebGL: ${webgl}`, `Hardware acceleration setting: ${settings.hardwareAcceleration === false ? 'off' : 'on'}`, `Stronger graphics card preferred: ${settings.highPerformanceGpu === false ? 'no' : 'yes'}`,
+    '', `WebGL: ${webgl}`, `Hardware acceleration setting: ${S().hardwareAcceleration === false ? 'off' : 'on'}`, `Stronger graphics card preferred: ${S().highPerformanceGpu === false ? 'no' : 'yes'}`,
     renderer ? `Renderer: ${renderer}` : '', ...(dev.length ? ['', 'Graphics devices:', ...dev.map(x => '  ' + x)] : []),
     ...(soft ? ['', 'What to try: update the graphics driver; make sure "Use the graphics card" is on (View → Graphics); on a laptop with two graphics chips, set this program to "High performance" in the Windows Graphics settings.'] : []),
   ].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n') };
 }
-async function showGraphics() { const r = await graphicsReport(); dialog.showMessageBox(main, { type: r.soft ? 'warning' : 'info', title: 'Graphics', message: 'Graphics', detail: r.text }); }
+async function showGraphics() { const r = await graphicsReport(); dialog.showMessageBox(ctx.focused() || undefined, { type: r.soft ? 'warning' : 'info', title: 'Graphics', message: 'Graphics', detail: r.text }); }
 function setGraphics(change) {
-  Object.assign(settings, change); saveSettings(); buildMenu();
-  dialog.showMessageBox(main, { type: 'question', buttons: ['Restart now', 'Later'], defaultId: 0, message: 'The change is used after a restart.' }).then(r => { if (r.response === 0) { app.relaunch(); app.exit(0); } });
+  Object.assign(S(), change); ctx.saveSettings(); buildMenu();
+  dialog.showMessageBox(ctx.focused() || undefined, { type: 'question', buttons: ['Restart now', 'Later'], defaultId: 0, message: 'The change is used after a restart.' }).then(r => { if (r.response === 0) { app.relaunch(); app.exit(0); } });
 }
-/* ---------- opening ship files ---------- */
-const MAX_FILE = 5 * 1024 * 1024;
-function addRecent(file) { settings.recent = pushRecent(settings.recent, file); saveSettings(); buildMenu(); }
-function openPath(file) {                                                  // read a file and hand its text to the page
-  try {
-    if (fs.statSync(file).size > MAX_FILE) { dialog.showErrorBox('Could not open the file', 'It is too big for a ship file (over 5 MB).'); return; }
-    const text = fs.readFileSync(file, 'utf8');
-    addRecent(file);
-    if (main) { main.webContents.send('open-text', { name: path.basename(file), text }); if (main.isMinimized()) main.restore(); main.focus(); }
-  } catch (e) { dialog.showErrorBox('Could not open the file', String(e && e.message || e)); settings.recent = (settings.recent || []).filter(x => x !== file); saveSettings(); buildMenu(); }
-}
-async function openDialog() {
-  const r = await dialog.showOpenDialog(main, { title: 'Open ship file', defaultPath: settings.openDir || settings.saveDir || app.getPath('documents'), properties: ['openFile'],
-    filters: [{ name: 'Ship code', extensions: ['txt', 'js', 'json', 'coffee'] }, { name: 'All files', extensions: ['*'] }] });
-  if (r.canceled || !r.filePaths[0]) return;
-  settings.openDir = path.dirname(r.filePaths[0]); openPath(r.filePaths[0]);
-}
-
-/* ---------- the ship library: a folder of ship files; the folders inside it work like projects ---------- */
-const libRoot = () => { const d = settings.libraryDir; try { return d && fs.statSync(d).isDirectory() ? d : null; } catch (e) { return null; } };
-const libraryCwdOrNull = () => { const r = libRoot(); if (!r) return null; const d = resolveInside(r, settings.libraryRel || ''); try { return d && fs.statSync(d).isDirectory() ? d : r; } catch (e) { return r; } };
-async function chooseLibrary() {
-  const r = await dialog.showOpenDialog(main, { title: 'Choose the folder where you keep your ships', defaultPath: settings.libraryDir || app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] });
-  if (r.canceled || !r.filePaths[0]) return false;
-  settings.libraryDir = r.filePaths[0]; settings.libraryRel = ''; saveSettings(); run('window.dispatchEvent(new Event("library-changed"))'); return true;
-}
-function listLibrary(rel) {
-  const root = libRoot(); if (!root) return { root: null };
-  const dir = resolveInside(root, rel || ''); if (!dir) return { root, error: 'That folder is outside the library.' };
-  let names; try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { root, rel: rel || '', error: 'Could not read the folder: ' + e.message }; }
-  const entries = [];
-  for (const d of names) {
-    if (d.name.startsWith('.')) continue;
-    const full = path.join(dir, d.name);
-    try {
-      if (d.isDirectory()) {
-        let ships = 0, folders = 0; try { for (const x of fs.readdirSync(full, { withFileTypes: true })) { if (x.name.startsWith('.')) continue; if (x.isDirectory()) folders++; else if (OPENABLE.test(x.name)) ships++; } } catch (e) {}
-        entries.push({ type: 'dir', name: d.name, mtime: fs.statSync(full).mtimeMs, ships, folders, style: readStyle(full) });
-      } else if (OPENABLE.test(d.name)) { const st = fs.statSync(full); if (st.isFile()) entries.push({ type: 'file', name: d.name, mtime: st.mtimeMs, size: st.size }); }
-    } catch (e) {}
-  }
-  settings.libraryRel = rel || ''; saveSettings();
-  return { root, rel: rel || '', name: path.basename(root), entries: sortEntries(entries, 'date'), defaultStyle: cleanStyle(settings.defaultStyle) };
-}
-// pictures: one hidden window draws them; the results are kept on disk until the file changes
-let thumbWin = null, thumbReady = null, thumbQueue = Promise.resolve();
-const THUMB_VERSION = 1;
-function thumbWindow() {
-  if (thumbReady) return thumbReady;
-  thumbWin = new BrowserWindow({ show: false, width: 300, height: 200, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
-  thumbWin.on('closed', () => { thumbWin = null; thumbReady = null; });
-  thumbReady = thumbWin.loadURL(`${SCHEME}://thumb/thumb.html`).then(() => thumbWin);
-  return thumbReady;
-}
-function thumbFor(file, st) {
-  const dir = path.join(app.getPath('userData'), 'thumbs'), key = crypto.createHash('sha1').update(`${THUMB_VERSION}|${file}|${st.mtimeMs}|${st.size}`).digest('hex'), cache = path.join(dir, key + '.png');
-  try { return Promise.resolve('data:image/png;base64,' + fs.readFileSync(cache).toString('base64')); } catch (e) {}
-  const job = thumbQueue.then(async () => {
-    const text = fs.readFileSync(file, 'utf8'), win = await thumbWindow();
-    const url = await Promise.race([win.webContents.executeJavaScript(`window.renderThumb(${JSON.stringify(text)})`), new Promise(r => setTimeout(() => r(null), 8000))]);
-    if (url) { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(cache, Buffer.from(url.split(',')[1], 'base64')); } catch (e) {} }
-    return url;
-  }).catch(() => null);
-  thumbQueue = job.then(() => {}, () => {});
-  return job;
-}
-
-// the look of a folder is kept in the folder itself (.shipfolder.json and .shipfolder-icon.png), so it stays with the folder when it is moved or shared
-const STYLE_FILE = '.shipfolder.json', STYLE_ICON = '.shipfolder-icon.png';
-function readStyle(dir) {
-  let st = {};
-  try { st = cleanStyle(JSON.parse(fs.readFileSync(path.join(dir, STYLE_FILE), 'utf8'))); } catch (e) { return {}; }
-  if (st.image) { try { st.image = 'data:image/png;base64,' + fs.readFileSync(path.join(dir, STYLE_ICON)).toString('base64'); } catch (e) { delete st.image; } }
-  return st;
-}
-const IMAGE_OK = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
-ipcMain.handle('lib:style-set', (e, rel, style, imageData) => {          // imageData: a data URL to keep as the icon, null to remove the picture, undefined to leave it as it is
-  const root = libRoot(), dir = root && rel && resolveInside(root, rel); if (!dir) return { error: 'Not a folder of the library.' };
-  try {
-    const st = cleanStyle(style), had = (() => { try { return !!cleanStyle(JSON.parse(fs.readFileSync(path.join(dir, STYLE_FILE), 'utf8'))).image; } catch (err) { return false; } })();
-    let image = had;
-    if (imageData === null) image = false;
-    else if (typeof imageData === 'string') { if (!IMAGE_OK.test(imageData) || imageData.length > 600000) return { error: 'That picture cannot be used.' }; fs.writeFileSync(path.join(dir, STYLE_ICON), Buffer.from(imageData.split(',')[1], 'base64')); image = true; }
-    if (!image) fs.rmSync(path.join(dir, STYLE_ICON), { force: true }); st.image = image || undefined;
-    const out = cleanStyle({ ...st, image: image }); if (!out.color && !out.icon && !out.image) fs.rmSync(path.join(dir, STYLE_FILE), { force: true });
-    else fs.writeFileSync(path.join(dir, STYLE_FILE), JSON.stringify(out));
-    return { ok: true };
-  } catch (err) { return { error: err.message }; }
-});
-ipcMain.handle('lib:style-default', (e, style) => { settings.defaultStyle = cleanStyle({ ...style, image: false }); saveSettings(); return { ok: true }; });
-ipcMain.handle('lib:pick-icon', async () => {                              // a picture for a folder: cut to a square and made small
-  const r = await dialog.showOpenDialog(main, { title: 'Choose a picture for the folder', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'gif'] }] });
-  if (r.canceled || !r.filePaths[0]) return null;
-  try {
-    if (fs.statSync(r.filePaths[0]).size > 12 * 1024 * 1024) return { error: 'That picture is too big (over 12 MB).' };
-    let img = nativeImage.createFromPath(r.filePaths[0]); const sz = img.getSize(); if (!sz.width || !sz.height) return { error: 'That file is not a picture the program can read.' };
-    const s = Math.min(sz.width, sz.height); img = img.crop({ x: Math.floor((sz.width - s) / 2), y: Math.floor((sz.height - s) / 2), width: s, height: s }).resize({ width: 128, height: 128, quality: 'best' });
-    return { data: 'data:image/png;base64,' + img.toPNG().toString('base64') };
-  } catch (err) { return { error: 'Could not read the picture.' }; }
-});
-ipcMain.handle('lib:list', (e, rel) => listLibrary(typeof rel === 'string' ? rel : ''));
-ipcMain.handle('lib:choose', () => chooseLibrary());
-ipcMain.handle('lib:thumb', async (e, rel) => {
-  const root = libRoot(), file = root && resolveInside(root, rel); if (!file || !OPENABLE.test(file)) return null;
-  try { const st = fs.statSync(file); if (!st.isFile() || st.size > MAX_FILE) return null; return await thumbFor(file, st); } catch (err) { return null; }
-});
-ipcMain.handle('lib:open', (e, rel) => { const root = libRoot(), file = root && resolveInside(root, rel); if (file && OPENABLE.test(file)) { openPath(file); return true; } return false; });
-ipcMain.handle('lib:mkdir', (e, rel, name) => {
-  const root = libRoot(), base = root && resolveInside(root, rel), n = safeFolderName(name); if (!base) return { error: 'No library folder.' };
-  if (!n) return { error: 'Use a plain name (no / \\ : * ? " < > |).' };
-  const dir = path.join(base, n); try { if (fs.existsSync(dir)) return { error: 'That folder exists already.' }; fs.mkdirSync(dir); return { ok: true }; } catch (err) { return { error: err.message }; }
-});
-ipcMain.on('lib:reveal', (e, rel) => { const root = libRoot(), dir = root && resolveInside(root, rel || ''); if (dir) shell.openPath(dir); });
-ipcMain.on('open-dialog', () => openDialog());
-ipcMain.on('recent-add', (e, file) => { if (typeof file === 'string' && OPENABLE.test(file) && fs.existsSync(file)) addRecent(file); });
-const zoom = d => { if (main) main.webContents.setZoomLevel(Math.max(-3, Math.min(5, main.webContents.getZoomLevel() + d))); };
-const webVersion = () => { try { return fs.readFileSync(path.join(APP_DIR, 'WEB-VERSION.txt'), 'utf8').trim(); } catch (e) { return ''; } };
 
 /* ---------- updates (only in the installed program; they come from the GitHub releases of this project) ---------- */
 let updater = null;
@@ -299,11 +309,11 @@ function checkUpdates(manual) {
 }
 
 /* ---------- start ---------- */
-app.on('second-instance', (e, argv) => { const f = fileFromArgv(argv); if (f) openPath(f); else if (main) { if (main.isMinimized()) main.restore(); main.focus(); } });
+app.on('second-instance', (e, argv) => { const f = fileFromArgv(argv), w = ctx.focused(); if (f) ctx.openFile(f, w); else if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
 app.whenReady().then(() => {
   loadSettings();
-  protocol.handle(SCHEME, req => {                                           // studio://app/... is the Studio; studio://thumb/... is the hidden page that draws ship pictures
-    const u = new URL(req.url), root = u.hostname === 'thumb' ? THUMB_DIR : u.hostname === 'app' ? APP_DIR : null;
+  protocol.handle(SCHEME, req => {                                           // studio://app/ is the Studio; thumb/ draws ship pictures and exports; ui/ is the settings window
+    const u = new URL(req.url), root = u.hostname === 'thumb' ? THUMB_DIR : u.hostname === 'app' ? APP_DIR : u.hostname === 'ui' ? UI_DIR : null;
     const file = root && resolveAppPath(root, u.pathname);
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response('Not found', { status: 404 });
     return net.fetch(pathToFileURL(file).toString());
@@ -311,8 +321,14 @@ app.whenReady().then(() => {
   const OK = new Set(['pointerLock', 'clipboard-sanitized-write', 'fullscreen']);                // what the Studio uses; everything else (camera, location ...) is refused
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(OK.has(perm)));
   hookDownloads(session.defaultSession);
-  buildMenu(); createWindow();
+  require('./cache.js').init();
+  require('./library.js').init();
+  require('./settings.js').init();
+  buildMenu();
+  const f = fileFromArgv(process.argv);                                     // started with a ship file (Open with ...)
+  createWindow(f ? { open: (() => { try { return { text: fs.readFileSync(f, 'utf8'), file: f }; } catch (e) { return null; } })() } : {});
+  if (f) addRecent(f);
   setTimeout(() => checkUpdates(false), 4000);
-  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+  app.on('activate', () => { if (!ctx.wins.size) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
