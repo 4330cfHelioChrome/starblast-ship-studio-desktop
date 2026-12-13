@@ -129,6 +129,7 @@ async function openDialog(win) {
   S().openDir = path.dirname(r.filePaths[0]); ctx.openFile(r.filePaths[0], win);
 }
 ipcMain.on('open-dialog', e => openDialog(ctx.winOf(e.sender)));
+ipcMain.on('open-settings', () => require('./settings.js').open());
 ipcMain.on('open-file', (e, file) => { if (typeof file === 'string' && OPENABLE.test(file) && fs.existsSync(file)) ctx.openFile(file, ctx.winOf(e.sender)); });
 ipcMain.on('save-click', e => { const w = ctx.winOf(e.sender); if (w) ACTION_FN.save(w); });
 
