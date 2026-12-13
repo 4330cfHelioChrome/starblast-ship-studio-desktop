@@ -819,3 +819,5 @@ select option { background: #12151a; color: var(--text); }
 .installbtn { display: inline-flex; align-items: center; gap: 7px; background: var(--ok); color: var(--bg); border: 1px solid var(--ok); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .04em; padding: 6px 14px; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .installbtn:hover, .installbtn:focus-visible { background: transparent; color: var(--ok); outline: none; }
 @media (max-width: 760px) { .installbtn span { display: none; } .installbtn { padding: 6px 9px; } }
+
+.note.warn { color: var(--bad); }
