@@ -156,7 +156,8 @@ const lib = (() => {
     r1.append(...sw, cin); panel.append(r1);
     panel.append(E('h4', '', 'Icon'));
     const r2 = E('div', 'row'), ics = ICONS.map(i => { const b = E('button', 'ic'); b.type = 'button'; b.dataset.i = i; b.title = i; b.setAttribute('aria-label', 'Icon ' + i); b.innerHTML = svg(i, 'currentColor', 1.5); b.onclick = () => { icon = i; image = null; newImage = x && cur.image ? null : undefined; paint(); }; return b; });
-    const imgBtn = E('button', 'ic', 'Picture'); imgBtn.type = 'button'; imgBtn.title = 'Use your own picture'; imgBtn.hidden = !x;
+    const imgBtn = E('button', 'ic up'); imgBtn.type = 'button'; imgBtn.title = 'Upload your own picture'; imgBtn.setAttribute('aria-label', 'Upload your own picture'); imgBtn.hidden = !x;
+    imgBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4 M7 9l5-5 5 5 M4 16v3.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>';
     imgBtn.onclick = async () => { const r = await ipcRenderer.invoke('lib:pick-icon'); if (!r) return; if (r.error) { msg.textContent = r.error; return; } msg.textContent = ''; image = r.data; newImage = r.data; paint(); };
     const rm = E('button', 'dbtn ghost', 'Remove the picture'); rm.type = 'button'; rm.onclick = () => { image = null; newImage = null; paint(); };
     r2.append(...ics, imgBtn); panel.append(r2, rm, prev);
