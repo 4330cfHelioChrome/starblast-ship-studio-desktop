@@ -1013,6 +1013,20 @@ const Workspace = (() => {
   function ringPts(gz) {
     const sc = Math.max(gz.axes.x.len, gz.axes.y.len, gz.axes.z.len, 1e-6), R = GLEN / sc, pts = [];
     for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, c = Math.cos(t) * R, s = Math.sin(t) * R; pts.push(viewer.toScreen([gz.c[0] + AX.x[0] * c + AX.y[0] * s, gz.c[1] + AX.x[1] * c + AX.y[1] * s, gz.c[2] + AX.x[2] * c + AX.y[2] * s])); }
+    // seen from the side the floor plane collapses to a line (it can be taken for a Z height): keep the ring open as a flat ellipse, at least 0.32 as high as it is wide
+    const mx = pts.reduce((q, p) => q + p.x, 0) / pts.length, my = pts.reduce((q, p) => q + p.y, 0) / pts.length;
+    let sxx = 0, syy = 0, sxy = 0; for (const p of pts) { const dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    const tr = sxx + syy, dt = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy)), l1 = tr / 2 + dt, l2 = Math.max(0, tr / 2 - dt);
+    if (l1 > 1e-6 && Math.sqrt(l2 / l1) < .32) {
+      const th = .5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux, k = .32 / Math.max(Math.sqrt(l2 / l1), 1e-3);
+      const us = pts.map(p => (p.x - mx) * ux + (p.y - my) * uy), A = Math.max(...us.map(Math.abs)) || 1, iMax = us.indexOf(Math.max(...us)), iMin = us.indexOf(Math.min(...us)), n = pts.length;
+      const flat = Math.sqrt(l2 / l1) < .02;                                              // exactly edge-on: there is no height to scale, so the loop is opened by hand
+      return pts.map((p, i) => {
+        const dx = p.x - mx, dy = p.y - my, u = us[i];
+        const side = ((i - iMax + n) % n) < ((iMin - iMax + n) % n) ? 1 : -1, v = flat ? side * Math.sqrt(Math.max(0, A * A - u * u)) * .32 : (dx * vx + dy * vy) * k;
+        return { ...p, x: mx + u * ux + v * vx, y: my + u * uy + v * vy };
+      });
+    }
     return pts;
   }
   function ringDist(pts, p) {                                                        // how far (px) a screen point is from the ring
