@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlhi4x9"><script src="model.js?v=mxlhi4x9"></script><script src="parse.js?v=mxlhi4x9"></script><script src="textures.js?v=mxlhi4x9"></script><script src="editor.js?v=mxlhi4x9"></script><script src="ship-edit.js?v=mxlhi4x9"></script><script src="workspace.js?v=mxlhi4x9"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlhjwhe"><script src="model.js?v=mxlhjwhe"></script><script src="parse.js?v=mxlhjwhe"></script><script src="textures.js?v=mxlhjwhe"></script><script src="editor.js?v=mxlhjwhe"></script><script src="ship-edit.js?v=mxlhjwhe"></script><script src="workspace.js?v=mxlhjwhe"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -256,10 +256,10 @@ const viewer = (() => {
   // Titanium is dark with small, hard white highlights; Gold has wide, strong yellow bands and turns red parts orange and yellow.
   const MATERIALS = {
     zinc: { ramp: null, spec: .04, shine: 8, specCol: [1, 1, 1], glass: [.36, .45, .57] },                                         // matte, a light steel-blue cockpit
-    alloy: { ramp: [[.07, .07, .08], [.2, .21, .23], [.45, .48, .52], [.78, .81, .86], [1, 1, 1]], spec: .36, shine: 9, specCol: [.96, .98, 1], glass: [.17, .21, .27] },
+    alloy: { ramp: [[.07, .07, .08], [.2, .21, .23], [.45, .48, .52], [.78, .81, .86], [1, 1, 1]], spec: .6, shine: 12, specCol: [.96, .98, 1], glass: [.17, .21, .27] },
     carbon: { ramp: [[.035, .035, .04], [.08, .08, .09], [.15, .15, .16], [.24, .24, .25], [.34, .34, .36]], spec: .05, shine: 12, specCol: [.92, .94, 1], glass: [.13, .14, .16], lighten: .36 },
-    titanium: { ramp: [[.04, .04, .045], [.12, .12, .13], [.25, .25, .27], [.5, .5, .52], [.8, .8, .82]], spec: .7, shine: 42, specCol: [.98, .98, 1], glass: [.15, .17, .21], lighten: .1 },
-    gold: { ramp: [[.15, .1, .05], [.26, .18, .08], [.44, .29, .11], [.62, .4, .14], [.9, .72, .22]], spec: .62, shine: 11, specCol: [1, .82, .24], glass: [.11, .1, .08] },
+    titanium: { ramp: [[.04, .04, .045], [.12, .12, .13], [.25, .25, .27], [.5, .5, .52], [.8, .8, .82]], spec: 1.0, shine: 55, specCol: [.98, .98, 1], glass: [.15, .17, .21], lighten: .1 },
+    gold: { ramp: [[.15, .1, .05], [.26, .18, .08], [.44, .29, .11], [.62, .4, .14], [.9, .72, .22]], spec: .95, shine: 14, specCol: [1, .82, .24], glass: [.11, .1, .08] },
   };
   let material = 'zinc';
   let hue = 190;                                           // the "ship color": what the color-based textures follow
