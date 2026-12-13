@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxli4pyj"><script src="model.js?v=mxli4pyj"></script><script src="parse.js?v=mxli4pyj"></script><script src="textures.js?v=mxli4pyj"></script><script src="editor.js?v=mxli4pyj"></script><script src="ship-edit.js?v=mxli4pyj"></script><script src="workspace.js?v=mxli4pyj"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlitfnk"><script src="model.js?v=mxlitfnk"></script><script src="parse.js?v=mxlitfnk"></script><script src="textures.js?v=mxlitfnk"></script><script src="editor.js?v=mxlitfnk"></script><script src="ship-edit.js?v=mxlitfnk"></script><script src="workspace.js?v=mxlitfnk"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -99,7 +99,7 @@
 <label>Picture <select id="qualSel" title="Auto draws fewer pixels when the page is slow; Sharp always draws every pixel"><option value="auto">Auto (fast, sharpens on small screens)</option><option value="fast">Fast (lowest load)</option><option value="full">Always sharp (the screen's own pixels)</option></select></label>
 <label class="chk"><input type="checkbox" id="mirOn"> Mirror editing <span class="dim">(rings of a part and its _L / _mirror copy move together)</span></label></div></span><button type="button" id="checkBtn" title="Check the ship for things that are likely to go wrong in the game">Check</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts or the booster flames for a moment, and the field of view">View ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button><div class="hlrow"><span>Selection highlight</span><label><input type="radio" name="hl" value="edges" checked> Outline</label><label><input type="radio" name="hl" value="full"> All edges</label><label><input type="radio" name="hl" value="off"> Off</label><small>It also hides itself while you edit a texture.</small></div><div class="fovrow"><label for="fov">Field of view</label><span><input type="range" id="fov" min="10" max="120" step="1" value="35"><output id="fovOut" for="fov">35°</output><button type="button" id="fovReset" title="Back to 35°">Reset</button></span><small>Zooming moves the camera; it does not change this.</small></div></div></span></div>
         <div class="vgrp" role="group" aria-label="Camera"><em>Camera</em><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></div>
-        <div class="vgrp" role="group" aria-label="Look"><em>Look</em><select id="matSel" class="snapstep" aria-label="Ship material" title="Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="zinc" selected>Zinc</option><option value="alloy">Alloy</option><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="gold">Gold</option></select></div>
+        <div class="vgrp" role="group" aria-label="Look"><em>Look</em><select id="matSel" class="snapstep" aria-label="Ship material" title="Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="zinc" selected>Zinc</option><option value="alloy">Alloy</option><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="gold">Gold</option></select><select id="laserSel" class="snapstep" aria-label="Laser style" title="Laser style, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="single" selected>Single</option><option value="double">Double</option><option value="digital">Digital</option><option value="lightning">Lightning</option></select></div>
       </div>
       <p class="dim gunnote" id="gunInfo" hidden></p>
       <div class="huebox" role="group" aria-labelledby="hueLbl">
@@ -262,6 +262,36 @@ const viewer = (() => {
     gold: { ramp: [[.15, .1, .05], [.26, .18, .08], [.44, .29, .11], [.62, .4, .14], [.9, .72, .22]], spec: 1.25, shine: 16, bump: 1.5, specCol: [1, .82, .24], glass: [.11, .1, .08] },
   };
   let material = 'zinc';
+  // Laser styles of the Elite Commander Pass: the picture is laid over the body of every shot and over each of its trailing pieces. Drawn here (new drawings that look like
+  // the game's laser pictures): red = how much of the picture is there, green = how white it is; the shader colours the rest with the ship colour.
+  const LASERS = ['single', 'double', 'digital', 'lightning']; let laser = 'single', laserTex = null;
+  function makeLaserTex() {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256);
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const hgrad = (x0, x1, stops) => { const gr = g.createLinearGradient(x0, 0, x1, 0); stops.forEach(([p, v]) => gr.addColorStop(p, `rgb(255,${v},0)`)); return gr; };
+    const draw = (n, fn) => { g.save(); g.translate((n % 2) * 256, (n >> 1) * 128); g.beginPath(); g.rect(0, 0, 256, 128); g.clip(); fn(); g.restore(); };
+    draw(0, () => {                                              // single: a rounded pill, white in the middle, ship colour at the rim
+      g.filter = 'blur(3px)'; g.fillStyle = 'rgb(90,0,0)'; rr(14, 22, 228, 84, 36); g.fill(); g.filter = 'none';
+      const gr = g.createRadialGradient(120, 64, 4, 128, 64, 120); gr.addColorStop(0, 'rgb(255,255,0)'); gr.addColorStop(.5, 'rgb(255,150,0)'); gr.addColorStop(1, 'rgb(255,95,0)');
+      g.fillStyle = gr; rr(22, 28, 212, 72, 32); g.fill();
+    });
+    draw(1, () => {                                              // double: two bars side by side, white in the middle
+      for (const y of [30, 72]) { g.filter = 'blur(2px)'; g.fillStyle = 'rgb(80,0,0)'; rr(16, y - 4, 224, 34, 15); g.fill(); g.filter = 'none'; g.fillStyle = hgrad(22, 234, [[0, 90], [.35, 230], [.5, 255], [.65, 230], [1, 90]]); rr(22, y, 212, 26, 12); g.fill(); }
+    });
+    draw(2, () => {                                              // digital: four upright bars, the outer two more of the ship colour
+      [[34, 70], [80, 190], [126, 230], [172, 80]].forEach(([x, v], k) => { g.fillStyle = k === 1 || k === 2 ? hgrad(x, x + 46, [[0, 255], [1, v]]) : `rgb(255,${v},0)`; rr(x, 16, 46, 96, 4); g.fill(); });
+    });
+    draw(3, () => {                                              // lightning: a jagged bolt with a thin spike on each side
+      const P = [[19, 14.5], [26, 14], [27, 12], [30, 8], [31, 7], [34, 13], [39, 7], [43, 13], [48, 8], [53, 13], [58, 14.5], [53, 15.5], [50, 22], [47, 17], [44, 21], [41, 16], [37, 22], [34, 16], [30, 21], [28, 19], [27, 16], [24, 15.5]];
+      const gr = g.createRadialGradient(128, 66, 6, 128, 66, 100); gr.addColorStop(0, 'rgb(255,255,0)'); gr.addColorStop(.6, 'rgb(255,170,0)'); gr.addColorStop(1, 'rgb(255,110,0)');
+      g.fillStyle = gr; g.beginPath(); P.forEach(([c, r], k) => { const x = c * 3.2 - 60, y = r * 4.4 - 20; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill();
+    });
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
   let hue = 190;                                           // the "ship color": what the color-based textures follow
   let ACCENT = [88, 178, 196];                             // the same color as plain RGB, for the 2D fallback
   const mix = (a, b, t) => a.map((x, i) => Math.round(x * (1 - t) + b[i] * t));
@@ -427,27 +457,12 @@ const viewer = (() => {
     // follows behind. The round halo is a separate quad (alpha sent negative) with no edge.
     bprog = compile(`attribute vec2 aClip; attribute vec2 aUv; attribute float aA; attribute float aZ; attribute float aG; attribute float aS; varying vec2 vUv; varying float vA; varying float vG; varying float vS;
       void main() { vUv = aUv; vA = aA; vG = aG; vS = aS; gl_Position = vec4(aClip, aZ, 1.0); }`,
-      `precision mediump float; varying vec2 vUv; varying float vA; varying float vG; varying float vS; uniform vec3 uCol;
+      `precision mediump float; varying vec2 vUv; varying float vA; varying float vG; varying float vS; uniform vec3 uCol; uniform sampler2D uShot; uniform vec2 uShotTile;
+      vec3 laserTex(vec2 q) { if (abs(q.x) > 1.0 || abs(q.y) > 1.0) return vec3(0.0); vec2 t = uShotTile + (clamp(q, -0.99, 0.99) * 0.5 + 0.5) * 0.5; vec3 k = texture2D(uShot, t).rgb; return mix(uCol * 0.85, vec3(1.0), k.g) * k.r; }   // the laser picture: red = how much of it is there, green = how white it is, the rest takes the ship colour
       void main() {
         if (vA < 0.0) { float r = length(vUv); if (r > 1.0) discard; float a = 0.5 * smoothstep(1.0, 0.4, r) * -vA; gl_FragColor = vec4(uCol * a, a); return; }   // the halo: a fairly even, faint disc of the ship color with a soft edge, as in the recording
-        if (vG < 0.0) {                                                                   // a trailing fragment: a small rounded piece with a bright middle
-          float asp = -vG; vec2 f = abs(vUv) - vec2(asp - 0.8, 0.0); float sd = length(max(f, 0.0)) - 0.8;
-          float fb = 1.0 - smoothstep(-0.7, 0.45, sd), rm = length(vUv / vec2(asp, 1.0));   // soft edges: pieces are blurred
-          vec3 fc = uCol * fb * 0.9 + mix(uCol, vec3(1.0), 0.85) * (1.0 - smoothstep(0.0, 0.7, rm)) * fb + uCol * pow(1.0 - smoothstep(0.0, 2.6, length(vUv)), 2.0) * 0.45;
-          fc *= 1.3; gl_FragColor = vec4(fc * vA, clamp(max(fc.r, max(fc.g, fc.b)), 0.0, 1.0) * vA); return; }
-        float bl = vG; vec2 p = vUv;
-        // proportions taken from close-ups of the big shots in the wiki pictures (Aries, Odyssey, Pulse-Fighter, Scorpion): a flat, pale blue body about
-        // 3x as long as it is high, corners rounded to about a third of its height; a white oval core 1.4x the body's height and 1.6x as long, sitting
-        // at the rear third, with a bloom round it; the body shows behind and in front of the core
-        float ea = min(1.6, bl), ex = max(abs(p.x) - (bl - ea), 0.0) / ea;                      // the ends are stretched curves, but less curved than a true ellipse (a superellipse: flatter sides, tighter corners)
-        float er = pow(pow(ex, 2.5) + pow(abs(p.y), 2.5), 1.0 / 2.5), body = 1.0 - smoothstep(0.88, 1.0, er), tube = 1.0 - 0.35 * smoothstep(0.2, 1.0, abs(p.y));
-        float rear = smoothstep(bl, -bl, p.x);                                       // 0 at the front, 1 at the rear
-        // as in the recording of the real game the head is a pale ship-color pill with only a small, soft brightening inside, not a big white core
-        float e = length(vec2((p.x + 0.2 * bl) / 1.5, p.y / 1.3));
-        float core = (1.0 - smoothstep(0.3, 0.9, e)) * 0.5, bloom = pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.75;   // the highlight glows: a wide soft bloom round the bright spot
-        // the bigger the shot, the more of its rear is white-hot (recording of the real game, big twin shots: pale front, white rear 40%, soft change between)
-        float hot = smoothstep(1.8, 3.2, vS), white = smoothstep(0.4, 0.85, rear) * hot;
-        vec3 c = (mix(uCol, vec3(1.0), 0.25 + 0.3 * hot) * (0.65 + 0.3 * tube) * (0.9 + 0.2 * rear) * body * (1.0 - 0.5 * white) + vec3(1.0) * white * body * 0.75 + vec3(1.0) * core * (0.6 + 0.6 * hot) + mix(uCol, vec3(1.0), 0.3) * bloom) * 1.0;
+        if (vG < 0.0) { vec3 fc = laserTex(vec2(vUv.x / (-vG * 1.1), vUv.y / 1.1)); gl_FragColor = vec4(fc * vA, clamp(max(fc.r, max(fc.g, fc.b)), 0.0, 1.0) * vA); return; }   // a trailing piece: the same laser picture, smaller
+        vec3 c = laserTex(vec2(vUv.x / (vG * 1.1), vUv.y / 1.1));                          // the body: the laser picture laid over it
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
   let ghostKey = null, nSolid = 0, atlasTex = null, atlasObj = null; const atlasListeners = [];
@@ -593,7 +608,7 @@ const viewer = (() => {
         const R = (l / 2 + hh) * 2.4 / hh;
         const solo = seed < 0;
         if (!solo) quad(-.3 * (l / 2 + hh), hh, -R, R, -R, R, -al, 0);   // the halo sits a little behind the head, so it covers the first pieces too                                      // halo (no edge)
-        quad(0, hh, -bl - 5, bl + 5, -5, 5, al, bl, 1, zf);                                 // body, core and bloom
+        quad(0, hh, -bl * 1.1, bl * 1.1, -1.1, 1.1, al, bl, 1, zf);                                 // body, core and bloom
         // trailing pieces, as in the recording of the real game: 4-5 small rounded pieces behind the head, each smaller and fainter than the one before.
         // Just after the shot leaves they touch the head (one continuous streak) and within ~0.13 s they come apart; the gaps keep growing slowly after that.
         // They stay the same size whatever the shot size.
@@ -602,11 +617,14 @@ const viewer = (() => {
         for (let k = 0; k < n; k++) {
           const sz = fh * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = 1.1 + .3 * hashf(seed * 17 + k);
           gaps += fh * (.35 + .2 * k + .25 * hashf(seed * 53 + k * 3));
-          quad(-(used + sz * asp + g * gaps), sz, -asp - 1.6, asp + 1.6, -3.2, 3.2, al * Math.pow(.82, k), -asp, 1);
+          quad(-(used + sz * asp + g * gaps), sz, -asp * 1.1, asp * 1.1, -1.1, 1.1, al * Math.pow(.82, k), -asp, 1);
           used += 2 * sz * asp;
         }
       }
       gl.useProgram(bprog);
+      if (!laserTex) laserTex = makeLaserTex();
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, laserTex); gl.uniform1i(loc(bprog, 'uShot'), 1); gl.activeTexture(gl.TEXTURE0);
+      { const li = LASERS.indexOf(laser); gl.uniform2f(loc(bprog, 'uShotTile'), (li % 2) * .5, (li >> 1) * .5); }
       const sc3 = hsv(hue / 360, .6, 1).map(x => x / 255); gl.uniform3f(loc(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
       gl.bindBuffer(gl.ARRAY_BUFFER, shotBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
       const L = ['aClip', 'aUv', 'aA', 'aZ', 'aG', 'aS'].map(n => gl.getAttribLocation(bprog, n)), SZ = [2, 2, 1, 1, 1, 1];
@@ -750,6 +768,8 @@ const viewer = (() => {
   try { setFlip(localStorage.getItem('ship-studio:invert') === '1', false); } catch (e) {}
   try { const m = localStorage.getItem('ship-studio:material'); if (m && m in MATERIALS) { material = m; const sel = $('matSel'); if (sel) sel.value = m; } } catch (e) {}
   const matSel = $('matSel'); if (matSel) matSel.onchange = () => { material = matSel.value in MATERIALS ? matSel.value : 'zinc'; try { localStorage.setItem('ship-studio:material', material); } catch (e) {} redraw(); toast(material === 'zinc' ? 'Zinc: the standard look' : 'Material preview: ' + material[0].toUpperCase() + material.slice(1)); };
+  try { const m = localStorage.getItem('ship-studio:laser'); if (m && LASERS.includes(m)) { laser = m; const sel = $('laserSel'); if (sel) sel.value = m; } } catch (e) {}
+  const laserSel = $('laserSel'); if (laserSel) laserSel.onchange = () => { laser = LASERS.includes(laserSel.value) ? laserSel.value : 'single'; try { localStorage.setItem('ship-studio:laser', laser); } catch (e) {} redraw(); toast('Laser preview: ' + laser[0].toUpperCase() + laser.slice(1)); };
   const invBtn = $('invRot'); if (invBtn) invBtn.onclick = () => { setFlip(flip === 1); toast(flip === -1 ? 'Up / down drag inverted' : 'Up / down drag normal'); };
   const setFov = (d, save = true) => {
     fov = Math.max(10, Math.min(120, Math.round(d))); const i = $('fov'); if (i) i.value = fov; const o = $('fovOut'); if (o) o.textContent = fov + '°';
@@ -826,7 +846,7 @@ const viewer = (() => {
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
-  return { dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+  return { dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setLaser(m) { if (LASERS.includes(m)) { laser = m; redraw(); } }, getLaser: () => laser, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
