@@ -648,6 +648,7 @@ const Workspace = (() => {
   function bodyToWingSel() {                                                                      // bodies that lie sideways become wings (the game then mirrors them)
     const made = []; let why = '', turnedN = 0;
     mutate(s => { for (const id of sel) if (E.split(id)[0] === 'bodies') { const r = E.bodyToWing(s, id); if (r.id) { made.push(r.id); if (r.turned) turnedN++; } else why = r.fail; } if (!made.length) { api.status(why || 'Select a body first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+    if (!made.length && why) { alert(why); return; }                                          // a message that stays until it is read
     if (made.length) viewer.toast(`${made.length} bod${made.length > 1 ? 'ies' : 'y'} turned into ${made.length > 1 ? 'wings' : 'a wing'} (the game builds both sides; the left half _L went away)${turnedN ? '. A body along the ship was turned sideways: its length is now the span' : ''}`);
     else if (why) viewer.toast(why);
   }
@@ -735,7 +736,7 @@ const Workspace = (() => {
   function renderProps() {
     const box = $('props'); if (!box || !ship) return;
     if (refSel) { refProps(box); if (refSel) return; }
-    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '') + '|' + (edit && edit.id === id ? facesOf().join(',') : '');
+    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '') + '|' + (kind === 'body' ? (E.wingBlock(ship, id) ? 'nw' : 'w') : '') + '|' + (edit && edit.id === id ? facesOf().join(',') : '');
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
       if (subSel) box.querySelectorAll('input[data-sk]').forEach(i => { if (i !== document.activeElement) i.value = E.fmtField('num', E.getAt(src, i.dataset.sk, subSel.sec)); });
@@ -760,7 +761,7 @@ const Workspace = (() => {
         if (kind === 'ship' || kind === 'torus') continue;
         const mir = E.isMirrored(E.split(id)[0], src), off = kind === 'wing' ? false : !mir, body = kind === 'body';
         html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'} ${kind === 'wing' ? 'disabled' : ''}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(the game copies a body that sits off center)'}</span></label>
-          <button type="button" id="sepBtn" ${mir && kind !== 'wing' ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button>${kind === 'wing' ? '<button type="button" id="w2bBtn" title="Turn the wing into a body, which can be one-sided">Wing to body</button>' : kind === 'body' ? '<button type="button" id="b2wBtn" title="Turn this body, which lies sideways (angle 90), into a wing: the game builds a wing on both sides">Body to wing</button>' : ''}</div>
+          <button type="button" id="sepBtn" ${mir && kind !== 'wing' ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button>${kind === 'wing' ? '<button type="button" id="w2bBtn" title="Turn the wing into a body, which can be one-sided">Wing to body</button>' : kind === 'body' ? `<button type="button" id="b2wBtn" title="Turn this body into a wing: the game builds a wing on both sides" ${E.wingBlock(ship, id) ? 'disabled' : ''}>Body to wing</button>` : ''}</div>${kind === 'body' && E.wingBlock(ship, id) ? `<p class="note warn">${esc(E.wingBlock(ship, id))}</p>` : ''}
           <p class="note dim">${body ? (off ? 'A single body: the game shows it as it is, on one side or in the middle. Move it sideways with G or the handles (its sections shift); Mirror on copies it to the other side.' : 'The game copies it to the other side. Turn Mirror off or Separate it to get single bodies you can place freely (the game shows them as they are).') : ('Starblast builds every wing on both sides and cannot make a single one, so a wing always shows on both sides here too. For a one-sided shape use a body.')}</p>`;
         continue;
       }
