@@ -25,7 +25,7 @@ Your work is autosaved in the program, separately from the website's autosave (t
 
 Download from the **Releases** page:
 
-- **Windows**: `Starblast-Ship-Studio-<version>-win-x64.exe` (installer) or the `portable` file (no installation, no automatic updates). The program is not code-signed, so Windows SmartScreen may warn on the first start: choose *More info → Run anyway*.
+- **Windows**: `Starblast-Ship-Studio-Setup-<version>.exe` (installer) or `Starblast-Ship-Studio-<version>-portable.exe` (no installation, no automatic updates). The program is not code-signed, so Windows SmartScreen may warn on the first start: choose *More info → Run anyway*.
 - **Linux**: `Starblast-Ship-Studio-<version>-linux-x86_64.AppImage`. Make it executable (`chmod +x`) and start it.
 
 ## How it is made
