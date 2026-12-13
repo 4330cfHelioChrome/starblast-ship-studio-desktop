@@ -343,6 +343,38 @@ function wingToBody(ship, id) {
   const two = separate(ship, 'bodies.' + key);                                     // a mirrored wing becomes the pair KEY and KEY_L at once, two single bodies the game can show
   return two || ['bodies.' + key];
 }
+// Body to wing: the other way round. Only a body that lies sideways (angle 90, or -90 for the left half of a pair) can be a wing: its sections become the rings of the wing (the
+// spacing along the body is the span, the height of a section the dihedral, width and position the chord). A wing is mirrored by the game, so the left twin (NAME_L) goes away.
+// Returns { id } or { fail: the reason }.
+function bodyToWing(ship, id) {
+  const [g, k] = split(id); let b = partOf(ship, id); if (g !== 'bodies' || !b) return { fail: 'Select a body.' };
+  if (b.laser || b.propeller) return { fail: `${k} carries a cannon or a booster: a wing cannot (move that to another body first).` };
+  if (b.vertical) return { fail: `${k} is vertical: a wing cannot be.` };
+  const turn = (((Number(b.angle) || 0) % 360) + 360) % 360, near = (x, y) => Math.abs(x - y) < 1;
+  if (!near(turn, 90) && !near(turn, 270)) return { fail: `${k} does not lie sideways (its angle is ${Number(b.angle) || 0}, a wing needs 90): turn it first.` };
+  const left = near(turn, 270);
+  if (left) { b = mirrorBody(b); b.offset = Object.assign({ x: 0, y: 0, z: 0 }, b.offset); }                // the right-hand version of the left half
+  const px = listOf(b.position && b.position.x), py = listOf(b.position && b.position.y), pz = listOf(b.position && b.position.z), W = listOf(b.width), H = listOf(b.height);
+  const n = Math.min(px.length, py.length, W.length, H.length); if (n < 2) return { fail: `${k} has fewer than two sections.` };
+  const off = Object.assign({ x: 0, y: 0, z: 0 }, b.offset), z = i => Number(listOf(pz)[Math.min(i, pz.length - 1)]) || 0;
+  const wing = { length: [], width: [], angle: [], position: [], offset: { x: r2((Number(off.x) || 0) + (Number(py[0]) || 0)), y: r2(Number(off.y) || 0), z: r2((Number(off.z) || 0) + z(0)) }, doubleside: true, bump: { position: 0, size: 0 }, texture: listOf(b.texture).length ? listOf(b.texture).slice() : [b.texture || 0] };
+  const ss = b.section_segments;
+  if (Array.isArray(ss) && ss.length === 4) { const c = Math.cos((Number(ss[1]) + 90) * Math.PI / 180); wing.bump.position = r2(-c / .02); }
+  const sT = Math.sqrt(1 - Math.pow(.02 * wing.bump.position, 2)) || 1, sizes = [];
+  for (let i = 0; i < n; i++) {
+    wing.width.push(r2(2 * (Number(W[i]) || 0))); wing.position.push(r2(-(Number(px[i]) || 0)));
+    if (i < n - 1) { const dS = (Number(py[i + 1]) || 0) - (Number(py[i]) || 0), dT = z(i + 1) - z(i); wing.length.push(r2(Math.hypot(dS, dT))); wing.angle.push(r2(Math.atan2(dT, dS) * 180 / Math.PI)); if (wing.width[i] > 0) sizes.push((Number(H[i]) || 0) * sT * 100 / wing.width[i]); }
+  }
+  sizes.sort((x, y) => x - y); wing.bump.size = r2(sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0);
+  if (typeof b.group === 'string') wing.group = b.group; if (typeof b.parent === 'string') wing.parent = b.parent;
+  ship.wings = ship.wings || {};
+  const base = left ? k.replace(/_L$/, '') : k, wk = freeKey(ship, 'wings', base); ship.wings[wk] = wing;
+  const gone = new Set([k]); const mate = left ? base : k + '_L';                                            // the other half of the pair: the wing is mirrored by the game
+  if (ship.bodies[mate] && mate !== k) { const o = ship.bodies[mate], ot = (((Number(o.angle) || 0) % 360) + 360) % 360; if ((left ? near(ot, 90) : near(ot, 270)) && listOf(o.width).length === listOf(b.width).length) gone.add(mate); }
+  const bodies = {}; for (const bk of Object.keys(ship.bodies)) if (!gone.has(bk)) bodies[bk] = ship.bodies[bk]; ship.bodies = bodies;
+  for (const q of ['wings', 'bodies', 'tori']) for (const pk of Object.keys(ship[q] || {})) if (ship[q][pk] && gone.has(split(ship[q][pk].parent || '.x')[1]) && String(ship[q][pk].parent).startsWith('bodies.')) ship[q][pk].parent = 'wings.' + wk;
+  return { id: 'wings.' + wk, removed: [...gone] };
+}
 // mirror on / off for a part (off: a single free part)
 function setMirror(ship, id, on) {
   const p = partOf(ship, id); if (!p) return false; const [g] = split(id); if (!canMirror(g, p)) return false;
@@ -724,5 +756,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { wingToBody, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { wingToBody, bodyToWing, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
