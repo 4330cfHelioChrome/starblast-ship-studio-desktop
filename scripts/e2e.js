@@ -50,6 +50,30 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   assert.ok((await w.$$eval('.lib .card .dt', e => e.map(x => x.textContent))).some(t => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)), 'the date is shown');
   await w.waitForFunction(() => document.querySelectorAll('.lib .pic img').length >= 2 && document.querySelectorAll('.lib .pic .none').length >= 2 && ![...document.querySelectorAll('.lib .pic .none')].some(x => x.textContent === '…'), null, { timeout: 40000 });
   await w.screenshot({ path: path.join(out, 'library.png') });
+  // the look of a folder: colour and icon (kept in the folder), and a default look for the others
+  const styleFile = path.join(libDir, 'Clan project', '.shipfolder.json');
+  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg .sw[data-c="#e5534b"]'); await w.click('.lib .dlg .ic[data-i="rocket"]'); await w.screenshot({ path: path.join(out, 'library-editor.png') }); await w.click('.lib .dlg button:has-text("Save")');
+  await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
+  assert.deepEqual(JSON.parse(fs.readFileSync(styleFile, 'utf8')), { color: '#e5534b', icon: 'rocket' }, 'folder look was not saved in the folder');
+  assert.equal(await w.$eval('.lib .cardwrap .pic svg', e => e.getAttribute('stroke')), '#e5534b', 'the folder card does not show its colour');
+  await w.click('.lib .tools button:has-text("Default look")'); await w.click('.lib .dlg .sw[data-c="#5b9cf5"]'); await w.click('.lib .dlg .ic[data-i="ship"]'); await w.click('.lib .dlg button:has-text("Save")');
+  await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, 'settings.json'), 'utf8')).defaultStyle, { color: '#5b9cf5', icon: 'ship' }, 'default look was not saved');
+  await w.screenshot({ path: path.join(out, 'library-style.png') });
+  // a picture as the icon of a folder
+  const zlib = require('zlib'), crc = b => { let c, r = ~0; for (const x of b) { c = (r ^ x) & 255; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; r = (r >>> 8) ^ c; } return ~r >>> 0; };
+  const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]), c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const W = 40, Hh = 20, raw = Buffer.concat(Array.from({ length: Hh }, () => Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: W }, () => [220, 40, 40, 255]).flat())])));
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(Hh, 4); ihdr[8] = 8; ihdr[9] = 6;
+  const png = path.join(out, 'icon-src.png'); fs.writeFileSync(png, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, png);
+  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg .ic:has-text("Picture")'); await w.waitForSelector('.lib .dlg .prev img.fimg'); await w.click('.lib .dlg button:has-text("Save")');
+  await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
+  assert.ok(fs.existsSync(path.join(libDir, 'Clan project', '.shipfolder-icon.png')) && JSON.parse(fs.readFileSync(styleFile, 'utf8')).image === true, 'picture icon was not kept');
+  assert.ok(await w.$('.lib .cardwrap .pic img.fimg'), 'the card does not show the picture');
+  await w.click('.lib .cardwrap .edit', { force: true }); await w.click('.lib .dlg button:has-text("Use the default look")');
+  await w.waitForFunction(() => !document.querySelector('.lib .dlg'), null, { timeout: 5000 }); await w.waitForTimeout(500);
+  assert.ok(!fs.existsSync(styleFile) && !fs.existsSync(path.join(libDir, 'Clan project', '.shipfolder-icon.png')), 'resetting should remove the look files'); assert.equal(await w.$eval('.lib .cardwrap .pic svg', e => e.getAttribute('stroke')), '#5b9cf5', 'a folder without its own look uses the default');
   await w.click('.lib .card:has-text("Clan project")'); await w.waitForSelector('.lib .card:has-text("Charlie")');
   assert.ok((await w.textContent('.lib .crumbs')).includes('Clan project'), 'breadcrumb');
   await w.fill('.lib .tools input[type=search]', 'zzz'); assert.ok((await w.textContent('.lib .body')).includes('Nothing matches'));
