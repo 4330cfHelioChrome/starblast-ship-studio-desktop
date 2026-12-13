@@ -646,9 +646,9 @@ const Workspace = (() => {
     if (made.length) viewer.toast(`${made.length} wing${made.length > 1 ? 's' : ''} turned into bodies (a right and a left one, _L)`);
   }
   function bodyToWingSel() {                                                                      // bodies that lie sideways become wings (the game then mirrors them)
-    const made = []; let why = '';
-    mutate(s => { for (const id of sel) if (E.split(id)[0] === 'bodies') { const r = E.bodyToWing(s, id); if (r.id) made.push(r.id); else why = r.fail; } if (!made.length) { api.status(why || 'Select a body first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
-    if (made.length) viewer.toast(`${made.length} bod${made.length > 1 ? 'ies' : 'y'} turned into ${made.length > 1 ? 'wings' : 'a wing'} (the game builds both sides; the left half _L went away)`);
+    const made = []; let why = '', turnedN = 0;
+    mutate(s => { for (const id of sel) if (E.split(id)[0] === 'bodies') { const r = E.bodyToWing(s, id); if (r.id) { made.push(r.id); if (r.turned) turnedN++; } else why = r.fail; } if (!made.length) { api.status(why || 'Select a body first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+    if (made.length) viewer.toast(`${made.length} bod${made.length > 1 ? 'ies' : 'y'} turned into ${made.length > 1 ? 'wings' : 'a wing'} (the game builds both sides; the left half _L went away)${turnedN ? '. A body along the ship was turned sideways: its length is now the span' : ''}`);
     else if (why) viewer.toast(why);
   }
   function openArray() {
