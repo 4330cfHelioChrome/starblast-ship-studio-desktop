@@ -77,4 +77,85 @@ function cleanStyle(x) {
   return o;
 }
 
-module.exports = { FOLDER_ICONS, cleanStyle, resolveInside, safeFolderName, sortEntries, resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
+
+/* ---------- shortcuts ---------- */
+// The actions of the program that can have a key. `def` is the key it has at the start ('' = none). Keys are written like "Ctrl+Shift+S".
+const ACTIONS = [
+  { id: 'newWindow', label: 'New window', def: 'Ctrl+N', group: 'File' },
+  { id: 'open', label: 'Open file…', def: 'Ctrl+O', group: 'File' },
+  { id: 'save', label: 'Save (to the same file)', def: 'Ctrl+S', group: 'File' },
+  { id: 'saveAs', label: 'Save as…', def: 'Ctrl+Shift+S', group: 'File' },
+  { id: 'saveToLibrary', label: 'Save to the ship library', def: 'Ctrl+Alt+S', group: 'File' },
+  { id: 'library', label: 'Ship library', def: 'Ctrl+L', group: 'Ship' },
+  { id: 'findShip', label: 'Find ship', def: 'Ctrl+K', group: 'Ship' },
+  { id: 'copyCode', label: 'Copy the ship code', def: 'Ctrl+Shift+C', group: 'Ship' },
+  { id: 'pasteCode', label: 'Paste a ship from the clipboard', def: 'Ctrl+Shift+V', group: 'Ship' },
+  { id: 'exportFolder', label: 'Export a folder of ships…', def: 'Ctrl+Shift+E', group: 'Ship' },
+  { id: 'settings', label: 'Settings', def: 'Ctrl+,', group: 'Program' },
+  { id: 'guide', label: 'Guide', def: 'F1', group: 'Program' },
+  { id: 'reload', label: 'Reload', def: 'F5', group: 'View' },
+  { id: 'fullscreen', label: 'Full screen', def: 'F11', group: 'View' },
+  { id: 'zoomIn', label: 'Zoom in', def: 'Ctrl+=', group: 'View' },
+  { id: 'zoomOut', label: 'Zoom out', def: 'Ctrl+-', group: 'View' },
+  { id: 'zoomReset', label: 'Actual size', def: 'Ctrl+0', group: 'View' },
+];
+const MOD_ORDER = ['Ctrl', 'Alt', 'Shift', 'Meta'];
+const CODE_NAMES = { Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Tab: 'Tab', Escape: 'Esc', Backspace: 'Backspace', Delete: 'Delete', Insert: 'Insert', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
+  ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Comma: ',', Period: '.', Minus: '-', Equal: '=', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backquote: '`' };
+// A key event ({ code, ctrlKey/control, altKey/alt, shiftKey/shift, metaKey/meta }) as "Ctrl+Shift+S", or null when it is only a modifier key.
+function accelFromEvent(e) {
+  const code = String(e.code || ''); let key = null;
+  if (/^Key[A-Z]$/.test(code)) key = code.slice(3); else if (/^Digit\d$/.test(code)) key = code.slice(5); else if (/^Numpad\d$/.test(code)) key = 'Num' + code.slice(6);
+  else if (/^F([1-9]|1\d|2[0-4])$/.test(code)) key = code; else if (CODE_NAMES[code]) key = CODE_NAMES[code];
+  if (!key) return null;
+  const m = { Ctrl: !!(e.ctrlKey || e.control), Alt: !!(e.altKey || e.alt), Shift: !!(e.shiftKey || e.shift), Meta: !!(e.metaKey || e.meta) };
+  return [...MOD_ORDER.filter(k => m[k]), key].join('+');
+}
+// Any written key ("ctrl + shift + s", "CommandOrControl+S") in the one form above, or null when it is not a key.
+function normalizeAccel(str) {
+  if (typeof str !== 'string') return null;
+  const parts = str.split('+').map(x => x.trim()).filter(Boolean); if (str.trim().endsWith('++')) parts.push('=');
+  if (!parts.length) return null;
+  const mods = new Set(); let key = null;
+  for (const p of parts) {
+    const l = p.toLowerCase();
+    if (l === 'ctrl' || l === 'control' || l === 'commandorcontrol' || l === 'cmdorctrl') mods.add('Ctrl'); else if (l === 'alt' || l === 'option') mods.add('Alt'); else if (l === 'shift') mods.add('Shift'); else if (l === 'meta' || l === 'super' || l === 'cmd' || l === 'command') mods.add('Meta');
+    else if (key === null) key = p.length === 1 ? p.toUpperCase() : (p === 'Plus' ? '=' : p === 'Esc' || l === 'escape' ? 'Esc' : p[0].toUpperCase() + p.slice(1)); else return null;
+  }
+  if (key === null) return null;
+  if (!/^([A-Z0-9]|F([1-9]|1\d|2[0-4])|Num\d|Space|Enter|Tab|Esc|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Up|Down|Left|Right|[,.\-=/\;'\[\]`])$/.test(key)) return null;
+  return [...MOD_ORDER.filter(k => mods.has(k)), key].join('+');
+}
+// the same key for an Electron menu label
+const toMenuAccel = a => (a ? a.replace(/\bNum(\d)\b/, 'num$1') : undefined);
+// The key of every action: the start keys with the user's changes on top (a change of '' switches the key off). -> { keys: {id: accel|''}, byKey: Map(accel -> id), clashes: [[accel, id, id]] }
+function resolveShortcuts(overrides) {
+  const keys = {}, byKey = new Map(), clashes = [];
+  for (const a of ACTIONS) {
+    const o = overrides && Object.prototype.hasOwnProperty.call(overrides, a.id) ? overrides[a.id] : undefined;
+    const k = o === '' ? '' : o === undefined ? a.def : normalizeAccel(o) || a.def; keys[a.id] = k;
+    if (!k) continue; if (byKey.has(k)) clashes.push([k, byKey.get(k), a.id]); else byKey.set(k, a.id);
+  }
+  return { keys, byKey, clashes };
+}
+// Keys the Studio itself uses with Ctrl (so a program key on them would take the key away from the Studio's own tool).
+const STUDIO_KEYS = new Set(['Ctrl+Z', 'Ctrl+Shift+Z', 'Ctrl+Y', 'Ctrl+A', 'Ctrl+I', 'Ctrl+R', 'Ctrl+D', 'Ctrl+J', 'Ctrl+M', 'Ctrl+P', 'Ctrl+G', 'Ctrl+Shift+G', 'Ctrl+B', 'Ctrl+F', 'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+E', 'Ctrl+Space', 'Ctrl+Tab']);
+
+/* ---------- names ---------- */
+// A new name for a ship file: the extension of the old name is kept when the new one has none of the openable ones.
+function safeFileName(input, oldName) {
+  let n = String(input || '').trim(); if (!n) return null;
+  const ext = path.extname(oldName || '') || '.txt';
+  if (!OPENABLE.test(n)) n += ext;
+  return safeFolderName(n) ? n : null;
+}
+// "ship.txt" -> "ship copy.txt", then "ship copy 2.txt" ... (the first one that is not taken)
+function copyName(dir, name, exists = fs.existsSync) {
+  const ext = path.extname(name), base = path.basename(name, ext);
+  let out = `${base} copy${ext}`, n = 1;
+  while (exists(path.join(dir, out))) out = `${base} copy ${++n}${ext}`;
+  return out;
+}
+const stemOf = name => name.replace(/\.[^.]+$/, '');
+
+module.exports = { ACTIONS, accelFromEvent, normalizeAccel, toMenuAccel, resolveShortcuts, STUDIO_KEYS, safeFileName, copyName, stemOf, FOLDER_ICONS, cleanStyle, resolveInside, safeFolderName, sortEntries, resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
