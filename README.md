@@ -7,6 +7,7 @@ It is the same Studio as on the website, in its own window, with a few things on
 - **Real file dialogs**: Save and Export open a normal "Save as" window (and remember the folder). An export of several files (OBJ + MTL + PNG) asks once and puts all of them in the same folder.
 - **Easy opening of ships** (like a program's "Open"): **Open file** button and **File → Open file…** (`Ctrl+O`) with a real file window; **File → Open recent** (the last 10 files); **drag a ship file onto the window**; start the program with a file (`Open with ...` or `program ship.txt`). **File → Find ship…** (`Ctrl+K`) searches the ships of the game. The old paste box is still there as **Paste code**.
 - **A cleaner window**: no logo / title bar text and no links to the sister sites at the top, and only "Unofficial Starblast.io tool" at the bottom (this is done by `preload.js`; the website itself is not changed).
+- **Ship library**: choose the folder where you keep your ships (**Library** button, `Ctrl+L`, or **File → Choose ship folder…**). Its ships are listed as cards with a **picture, name and date**; click one to open it. **Folders inside it work like projects**: click a folder to go into it (a path of links at the top takes you back), make one with **New folder**, and filter or sort the list. New ships are saved in the folder you are looking at. The pictures are drawn by the program (small shaded 3D views) and kept until the file changes.
 - **Works offline**: all files are inside the program. Only *Find ship* needs the internet (it reads the Ship Index and the original mod sources live).
 - **Updates**: the installed program checks the GitHub releases of this project and offers new versions (Help → Check for updates).
 - It remembers the window size and position. The Guide opens in its own window (F1); links to other sites open in your browser.
@@ -26,7 +27,8 @@ Download from the **Releases** page:
 - `app/` is a copy of the built website (the website's `dist/`), shown through a private `studio://` address. The website stays the one source of truth: after changing it, run `npm run sync` here (it builds the website, copies it into `app/` and writes `app/WEB-VERSION.txt`), then commit `app/`.
 - `main.js`: window, menu, Save dialogs, updates, safety rules (the window can only show the Studio's own pages, other links go to the browser, no camera / location permission).
 - `preload.js`: runs inside the page and adapts it to the program (see above): hides the logo / site links, adds *Open file*, handles drag and drop.
-- `lib.js`: small tested helpers (safe file paths, unique file names, window position, file named on the command line, recent list).
+- `thumb/`: a hidden page that draws the ship pictures of the library. A ship file is code, so it is run in a sandboxed Worker there (3 second limit), never in the program's own process.
+- `lib.js`: small tested helpers (safe file paths, library paths, folder names, sorting, unique file names, window position, file named on the command line, recent list).
 
 ## Develop
 
