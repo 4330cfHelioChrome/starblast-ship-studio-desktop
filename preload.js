@@ -24,17 +24,26 @@ const CSS = `
   .lib { position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; background: rgba(6,8,11,.72); }
   .lib.on { display: flex; }
   .lib .box { width: min(1040px, 94vw); height: min(720px, 90vh); display: flex; flex-direction: column; background: var(--bg, #0e1014); border: 1px solid var(--line2, #2b313b); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
-  .lib header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line2, #2b313b); flex-wrap: wrap; }
+  .lib header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line2, #2b313b); }
   .lib h2 { margin: 0 6px 0 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
-  .lib .crumbs { display: flex; align-items: center; gap: 4px; flex: 1 1 260px; flex-wrap: wrap; font-size: 13px; min-width: 0; }
-  .lib .crumbs button { background: none; border: 0; color: var(--text, #e8eaee); cursor: pointer; padding: 3px 5px; font: inherit; border-bottom: 1px solid transparent; }
-  .lib .crumbs button:hover { border-bottom-color: var(--text, #e8eaee); }
+  .lib .grow { flex: 1; }
+  .lib .xbtn { width: 30px; height: 30px; padding: 0; background: none; border: 1px solid transparent; color: var(--dim, #8a93a0); font: inherit; font-size: 15px; cursor: pointer; }
+  .lib .xbtn:hover, .lib .xbtn:focus-visible { color: var(--text, #e8eaee); border-color: var(--line2, #2b313b); outline: none; }
+  .lib .bar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--panel, #151921); border-bottom: 1px solid var(--line2, #2b313b); }
+  .lib .crumbs { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; flex-wrap: wrap; font-size: 14px; min-width: 0; }
+  .lib .crumbs button { background: none; border: 0; color: var(--dim, #8a93a0); cursor: pointer; padding: 4px 6px; font: inherit; border-bottom: 1px solid transparent; }
+  .lib .crumbs button:hover { color: var(--text, #e8eaee); border-bottom-color: var(--text, #e8eaee); }
   .lib .crumbs .sep { color: var(--dim, #8a93a0); }
-  .lib .crumbs .cur { font-weight: 600; padding: 3px 5px; }
-  .lib .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .lib input[type=search], .lib select { background: var(--panel, #151921); color: var(--text, #e8eaee); border: 1px solid var(--line2, #2b313b); padding: 5px 8px; font: inherit; font-size: 13px; }
-  .lib input[type=search] { width: 150px; }
-  .lib .body { flex: 1; overflow: auto; padding: 14px; }
+  .lib .crumbs .cur { font-weight: 600; padding: 4px 6px; }
+  .lib .acts { display: flex; gap: 8px; align-items: center; flex: none; }
+  .lib .newslot { padding: 8px 16px; background: var(--panel, #151921); border-bottom: 1px solid var(--line2, #2b313b); }
+  .lib .newslot .newf { display: flex; gap: 8px; }
+  .lib .newslot .newf input { flex: 1; max-width: 320px; }
+  .lib input[type=search], .lib select { background: var(--panel, #151921); color: var(--text, #e8eaee); border: 1px solid var(--line2, #2b313b); padding: 6px 9px; font: inherit; font-size: 13px; }
+  .lib input[type=search] { width: 230px; }
+  .lib h3.sec { margin: 4px 0 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim, #8a93a0); font-weight: 600; }
+  .lib .grid + h3.sec { margin-top: 20px; }
+  .lib .body { flex: 1; overflow: auto; padding: 16px; }
   .lib .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .lib .card { display: flex; flex-direction: column; align-items: stretch; text-align: left; background: var(--panel, #151921); border: 1px solid var(--line2, #2b313b); color: var(--text, #e8eaee); cursor: pointer; padding: 0; font: inherit; }
   .lib .card:hover, .lib .card:focus-visible { border-color: #8a93a0; outline: none; }
@@ -47,7 +56,6 @@ const CSS = `
   .lib .dt { font-size: 12px; color: var(--dim, #8a93a0); margin-top: 2px; }
   .lib .empty { color: var(--dim, #8a93a0); font-size: 14px; line-height: 1.6; padding: 30px 10px; text-align: center; }
   .lib .empty button { margin-top: 10px; }
-  .lib .newf { display: inline-flex; gap: 6px; }
   .lib .menu { position: fixed; z-index: 20; min-width: 190px; background: var(--bg, #0e1014); border: 1px solid var(--line2, #2b313b); box-shadow: 0 10px 30px rgba(0,0,0,.6); padding: 4px 0; }
   .lib .menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text, #e8eaee); padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer; }
   .lib .menu button:hover, .lib .menu button:focus-visible { background: var(--panel, #151921); outline: none; }
@@ -80,7 +88,7 @@ const CSS = `
   .lib .dlg .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
   .lib .dlg input[type=color] { width: 34px; height: 30px; padding: 0; border: 1px solid var(--line2, #2b313b); background: none; cursor: pointer; }
   .lib .err { color: #ff8a80; font-size: 12px; padding: 0 14px 8px; }
-  .lib footer { padding: 8px 14px; border-top: 1px solid var(--line2, #2b313b); color: var(--dim, #8a93a0); font-size: 12px; margin: 0; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .lib footer { padding: 8px 16px; border-top: 1px solid var(--line2, #2b313b); color: var(--dim, #8a93a0); font-size: 12px; margin: 0; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 `;
 
 function openText(text, name) {                                   // through the page's own Open code dialog
@@ -159,7 +167,7 @@ const shipPics = (() => {
 // ---------- the ship library window ----------
 const lib = (() => {
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-  let root, box, crumbs, body, err, foot, search, sortSel, rel = '', data = null, io = null, seq = 0, q = '', res = null, menuEl = null, searchT = 0;
+  let root, box, crumbs, body, err, foot, search, sortSel, newSlot, rel = '', data = null, io = null, seq = 0, q = '', res = null, menuEl = null, searchT = 0;
   const PATHS = {
     folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z',
     ship: 'M12 3 20 20 12 16.5 4 20z',
@@ -189,19 +197,27 @@ const lib = (() => {
   function build() {
     root = E('div', 'lib'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Ship library');
     box = E('div', 'box');
-    const head = E('header'); head.append(E('h2', '', 'Library'));
-    crumbs = E('div', 'crumbs');
-    const tools = E('div', 'tools');
-    search = E('input'); search.type = 'search'; search.placeholder = 'Search'; search.title = 'Searches this folder and the folders inside it'; search.setAttribute('aria-label', 'Search the ships and folders'); search.oninput = onSearch;
-    sortSel = E('select'); sortSel.setAttribute('aria-label', 'Sort ships by'); for (const [v, t] of [['date', 'Newest first'], ['name', 'Name']]) { const o = E('option', '', t); o.value = v; sortSel.append(o); } sortSel.onchange = render;
-    const mk = (t, title, fn) => { const b = E('button', 'dbtn ghost', t); b.type = 'button'; b.title = title; b.onclick = fn; return b; };
-    tools.append(search, sortSel, mk('Save ship here', 'Put the ship that is open into this folder', saveHere), mk('Export…', 'Export every ship of this folder in other formats', exportDialog), mk('New folder', 'Make a folder here (a project)', newFolder), mk('Open in file manager', 'Show this folder in the file manager', () => ipcRenderer.send('lib:reveal', rel)),
-      mk('Default look', 'Set the colour and icon that folders have unless you change them one by one', () => data && data.root && editStyle(null)),
-      mk('Change folder', 'Choose another ship folder', async () => { if (await ipcRenderer.invoke('lib:choose')) { rel = ''; load(); } }), mk('Close', 'Close (Esc)', hide));
-    head.append(crumbs, tools);
+    // Top row: the name, the search, the sort and the close button. Second row: where you are (the path) on the left, what you can do here on the right.
+    const head = E('header'); head.append(E('h2', '', 'Library'), E('span', 'grow'));
+    search = E('input'); search.type = 'search'; search.placeholder = 'Search ships and folders'; search.title = 'Searches this folder and the folders inside it'; search.setAttribute('aria-label', 'Search the ships and folders'); search.oninput = onSearch;
+    sortSel = E('select'); sortSel.setAttribute('aria-label', 'Sort ships by'); for (const [v, t] of [['date', 'Newest first'], ['name', 'Name A–Z']]) { const o = E('option', '', t); o.value = v; sortSel.append(o); } sortSel.onchange = render;
+    const closeBtn = E('button', 'xbtn', '✕'); closeBtn.type = 'button'; closeBtn.title = 'Close (Esc)'; closeBtn.setAttribute('aria-label', 'Close the library'); closeBtn.onclick = hide;
+    head.append(search, sortSel, closeBtn);
+    const bar = E('div', 'bar'); crumbs = E('div', 'crumbs'); const acts = E('div', 'acts');
+    const mk = (t, title, fn, cls) => { const b = E('button', cls || 'dbtn ghost', t); b.type = 'button'; b.title = title; b.onclick = fn; return b; };
+    const moreBtn = mk('More ▾', 'Export, show in the file manager, the look of the folders, another ship folder', () => { const r = moreBtn.getBoundingClientRect(); openMenu(r.right - 210, r.bottom + 2, [
+      { label: 'Export this folder…', run: exportDialog },
+      { label: 'Show in the file manager', run: () => ipcRenderer.send('lib:reveal', rel) },
+      { label: 'Default look of folders…', run: () => data && data.root && editStyle(null) },
+      '-', { label: 'Choose another ship folder…', run: async () => { if (await ipcRenderer.invoke('lib:choose')) { rel = ''; load(); } } },
+    ]); });
+    moreBtn.setAttribute('aria-haspopup', 'menu');
+    acts.append(mk('New folder', 'Make a folder here (a project)', newFolder), mk('Save ship here', 'Put the ship that is open into this folder', saveHere, 'dbtn'), moreBtn);
+    bar.append(crumbs, acts);
+    newSlot = E('div', 'newslot'); newSlot.hidden = true;
     err = E('div', 'err'); err.hidden = true;
     body = E('div', 'body'); foot = E('footer');
-    box.append(head, err, body, foot); root.append(box); document.body.appendChild(root);
+    box.append(head, bar, newSlot, err, body, foot); root.append(box); document.body.appendChild(root);
     root.addEventListener('mousedown', e => { if (e.target === root) hide(); });
     document.addEventListener('keydown', e => { if (root.classList.contains('on') && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(); } }, true);
     window.addEventListener('library-changed', () => { rel = ''; if (root.classList.contains('on')) load(); });
@@ -220,8 +236,8 @@ const lib = (() => {
     if (!data) return;
     const row = E('span', 'newf'), inp = E('input'); inp.type = 'text'; inp.placeholder = 'Folder name'; inp.setAttribute('aria-label', 'Name of the new folder'); inp.style.cssText = 'background:var(--panel,#151921);color:var(--text,#e8eaee);border:1px solid var(--line2,#2b313b);padding:5px 8px;font:inherit;font-size:13px;width:150px';
     const ok = E('button', 'dbtn', 'Create'); ok.type = 'button'; const no = E('button', 'dbtn ghost', 'Cancel'); no.type = 'button';
-    row.append(inp, ok, no); const t = root.querySelector('.tools'); t.prepend(row); inp.focus();
-    const done = () => row.remove();
+    row.append(inp, ok, no); newSlot.textContent = ''; newSlot.append(row); newSlot.hidden = false; inp.focus();
+    const done = () => { row.remove(); newSlot.hidden = true; };
     const go = async () => { const r = await ipcRenderer.invoke('lib:mkdir', rel, inp.value); if (r.error) { err.textContent = r.error; err.hidden = false; inp.focus(); return; } err.hidden = true; done(); load(); };
     ok.onclick = go; no.onclick = done; inp.onkeydown = e => { if (e.key === 'Enter') go(); else if (e.key === 'Escape') { e.stopPropagation(); done(); } };
   }
@@ -367,9 +383,13 @@ const lib = (() => {
     parts.forEach((p, i) => { crumbs.append(E('span', 'sep', '›')); crumb(p, parts.slice(0, i + 1).join('/'), i === parts.length - 1); });
     if (data.error) { err.textContent = data.error; err.hidden = false; }
     let list = q ? (res || []) : (data.entries || []);
+    list = [...list.filter(x => x.type === 'dir'), ...list.filter(x => x.type !== 'dir')];
     if (sortSel.value === 'name') list = [...list.filter(x => x.type === 'dir'), ...list.filter(x => x.type === 'file').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))];
     if (!list.length) { body.append(E('div', 'empty', q ? (res ? 'Nothing matches the search.' : 'Searching…') : 'This folder has no ships yet. Save the open ship here (Save ship here), or make a folder with "New folder".')); }
-    const grid = E('div', 'grid'); body.append(grid);
+    const grids = {}, gridFor = type => {                                                // folders and ships are listed in two groups, each with its own heading
+      if (!grids[type]) { const n = list.filter(y => y.type === type).length; body.append(E('h3', 'sec', (type === 'dir' ? 'Folders' : 'Ships') + ' · ' + n)); grids[type] = E('div', 'grid'); body.append(grids[type]); }
+      return grids[type];
+    };
     const pending = [];
     for (const x of list) {
       const card = E('button', 'card'); card.type = 'button'; const pic = E('div', 'pic'), meta = E('div', 'meta'), r = relOf(x); card.draggable = true; card.dataset.rel = r;
@@ -390,7 +410,7 @@ const lib = (() => {
       const cell = E('div', 'cardwrap'), more = E('button', 'edit'); more.type = 'button'; more.title = 'Rename, copy, move, delete…'; more.setAttribute('aria-label', 'More for ' + x.name);
       more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
       more.onclick = ev => { ev.stopPropagation(); const b = more.getBoundingClientRect(); menuFor(x, { clientX: b.left, clientY: b.bottom + 2 }); };
-      cell.append(card, more); grid.append(cell);
+      cell.append(card, more); gridFor(x.type).append(cell);
     }
     const ships = list.filter(x => x.type === 'file').length, dirs = list.filter(x => x.type === 'dir').length;
     foot.append(E('span', '', `${ships} ship${ships === 1 ? '' : 's'}${dirs ? ` · ${dirs} folder${dirs === 1 ? '' : 's'}` : ''}${q ? ' found' : ''}${capped === true ? ' (the first 300)' : ''}`), E('span', '', 'New ships are saved in the folder you are looking at. Drag a ship onto a folder to move it.'));
