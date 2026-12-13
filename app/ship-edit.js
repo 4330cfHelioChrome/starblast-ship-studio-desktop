@@ -75,11 +75,16 @@ function shiftBodyX(p, X) {                                          // shift th
 // What the Location X box shows and sets. A body on one side only (offset.x = 0) sits where its sections are (position.x), so its Location X is the
 // middle of those; setting it shifts the sections. Everything else uses offset.x.
 function singleBody(kind, p) { return kind === 'body' && !(Number(p.offset && p.offset.x) || 0); }
+// Location of a `vertical` body: its data Y runs up and its data Z runs backwards along the ship, but the Location boxes show the axes you see in the 3D view (X sideways,
+// Y along the ship, Z up), so they match G, X, Y, Z. Y is the data z turned round, Z is the data y.
+const vertPath = (p, kind, path) => (kind === 'body' && p && p.vertical && (path === 'offset.y' || path === 'offset.z') ? (path === 'offset.y' ? 'offset.z' : 'offset.y') : null);
 function fieldValue(p, kind, path) {
+  const vp = vertPath(p, kind, path); if (vp) { const v = getIn(p, vp); return v === undefined ? undefined : (path === 'offset.y' ? r2(-Number(v)) : v); }
   if (path === 'offset.x' && p && singleBody(kind, p)) { const l = listOf(p.position && p.position.x).map(Number).filter(Number.isFinite); return l.length ? r2(l.reduce((a, b) => a + b, 0) / l.length) : 0; }
   return getIn(p, path);
 }
 function setField(p, kind, path, v) {
+  const vp = vertPath(p, kind, path); if (vp) { if (v === undefined) delIn(p, vp); else setIn(p, vp, path === 'offset.y' ? r2(-Number(v)) : v); return; }
   if (path === 'offset.x' && p && singleBody(kind, p) && v !== undefined) {
     const d = Number(v) - Number(fieldValue(p, kind, path)); if (!d) return;
     const px = listOf(p.position && p.position.x), n = Math.max(px.length, listOf(p.position && p.position.y).length, 1);
@@ -318,6 +323,13 @@ function separate(ship, id) {
 // Wing to body: the game cannot make a one-sided wing, but it can make a body, and a body turned 90 degrees lies sideways like a wing. Every ring of the wing becomes a
 // section of the body: a flat diamond (leading edge, the bump on top and below, trailing edge), spaced along the span. The body replaces the wing (same key if free).
 // A wing on the middle line (offset.x 0) gets offset.x 0.01, because the game only mirrors a body that sits off center. Returns the new ids [right, left] (a mirrored wing becomes two single bodies, KEY and KEY_L), or null.
+// Why a wing cannot become bodies, or '' when it can.
+function bodyBlock(ship, id) {
+  const [g, k] = split(id), w = partOf(ship, id); if (g !== 'wings' || !w) return 'Select a wing.';
+  const p = Math.min(listOf(w.length).length, listOf(w.width).length - 1, listOf(w.angle).length, listOf(w.position).length - 1);
+  if (p < 1) return `${k} has fewer than two rings (its length, width, angle and position lists are too short): there is nothing to turn into a body. Add a segment first.`;
+  return '';
+}
 function wingToBody(ship, id) {
   const [g, k] = split(id); const w = partOf(ship, id); if (g !== 'wings' || !w) return null;
   const len = listOf(w.length), wid = listOf(w.width), ang = listOf(w.angle), pos = listOf(w.position);
@@ -765,5 +777,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });

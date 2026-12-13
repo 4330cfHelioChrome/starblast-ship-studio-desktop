@@ -8,14 +8,15 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlrw148"><script src="model.js?v=mxlrw148"></script><script src="parse.js?v=mxlrw148"></script><script src="textures.js?v=mxlrw148"></script><script src="editor.js?v=mxlrw148"></script><script src="ship-edit.js?v=mxlrw148"></script><script src="workspace.js?v=mxlrw148"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlu4fwu"><script src="model.js?v=mxlu4fwu"></script><script src="parse.js?v=mxlu4fwu"></script><script src="textures.js?v=mxlu4fwu"></script><script src="editor.js?v=mxlu4fwu"></script><script src="ship-edit.js?v=mxlu4fwu"></script><script src="templates.js?v=mxlu4fwu"></script><script src="gif.js?v=mxlu4fwu"></script><script src="workspace.js?v=mxlu4fwu"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
     <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
     <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
     <button type="button" class="dbtn" id="saveBtn" title="Save the ship as ship editor code (.txt), ready for the ship editor's Load ship (Ctrl+S)">Save</button>
-    <button type="button" class="dbtn ghost" id="newBtn" title="Start again from the example ship">New ship</button>
+    <span class="menuwrap"><button type="button" class="dbtn ghost" id="newBtn" aria-haspopup="menu" aria-expanded="false" title="Start a new ship from the example ship (Fly) or from a small starting ship">New ship ▾</button>
+      <div id="newMenu" class="menu newmenu" role="menu" hidden></div></span>
     <span class="menuwrap"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
       <div id="exportMenu" class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-export="mod">Modding code (.js)</button>
@@ -25,11 +26,14 @@
         <button type="button" role="menuitem" data-export="texmap">Texture map (PNG)</button>
         <button type="button" role="menuitem" data-export="obj">3D model (OBJ)</button>
         <button type="button" role="menuitem" data-export="fbx">3D model (FBX)</button>
+        <button type="button" role="menuitem" data-export="gif">Turning picture (GIF)</button>
+        <button type="button" role="menuitem" data-export="webm">Turning video (WebM)</button>
         <button type="button" role="menuitem" data-export="code">Ship editor code (.txt)</button>
       </div></span>
     <span class="grow"></span>
     <a class="installbtn" href="download.html" title="Get the Studio as a program for Windows and Linux: ship library, offline, real file windows"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span>Install the program</span></a>
     <button type="button" class="helpbtn" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="Quick help: the main controls at a glance"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg><span>Help</span></button>
+    <button type="button" class="helpbtn" id="bugBtn" title="Report a bug or an idea: opens a GitHub page with the version and the browser already filled in">Report a bug ↗</button>
     <a class="helpbtn" href="guide.html" target="_blank" rel="noopener" title="The full guide: every tool and shortcut">Guide ↗</a>
   </div>
 <span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
@@ -849,12 +853,27 @@ const viewer = (() => {
   };
   const toScreen = v => projector()(v);
   // a picture of the 3D view as a PNG (optionally with a see-through background)
+  // The turning picture: the ship turns once about the vertical axis, a frame at every step, on the dark background of the page. `onFrame(canvas, i, n)` gets each frame
+  // (drawn right after the 3D view so the picture can be read); the camera (angle, zoom, view) is put back afterwards. Returns the number of frames made, 0 without WebGL.
+  const turntable = async (n, width, onFrame) => {
+    if (!gl || !model) return 0;
+    const keep = { yaw, pitch, ortho, axisView, bgA }; ortho = false; axisView = null; if (pitch < 0.3 || pitch > 2.8) pitch = 0.9; bgA = baseA;
+    const H = Math.max(2, Math.round(width * cv.height / cv.width)), c2 = document.createElement('canvas'); c2.width = width; c2.height = H; const g2 = c2.getContext('2d');
+    try {
+      for (let i = 0; i < n; i++) {
+        yaw = keep.yaw + 2 * Math.PI * i / n; now = performance.now(); drawGL();
+        g2.fillStyle = '#0b0d11'; g2.fillRect(0, 0, width, H); g2.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, width, H);
+        await onFrame(c2, i, n);
+      }
+    } finally { yaw = keep.yaw; pitch = keep.pitch; ortho = keep.ortho; axisView = keep.axisView; bgA = keep.bgA; redraw(); }
+    return n;
+  };
   const snapshot = (transparent, done) => {
     if (!gl || !model) return done(null);
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
-  return { dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setLaser(m) { if (LASERS.includes(m)) { laser = m; redraw(); } }, getLaser: () => laser, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
+  return { turntable, dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setLaser(m) { if (LASERS.includes(m)) { laser = m; redraw(); } }, getLaser: () => laser, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
@@ -1173,7 +1192,25 @@ $('codeDownload').onclick = async () => {
 };
 $('saveBtn').onclick = () => $('codeDownload').click();
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('codeDownload').click(); } });
-$('newBtn').onclick = async () => { if (!confirmReplace('Start again from the Fly? Your current code will be lost.')) return; const c = await startCode(); setCode(c, false); clean = c; };
+// Report a bug: a new GitHub issue with the version, the browser and the ship name already filled in (the ship code is not sent: paste it if it matters)
+$('bugBtn').onclick = () => {
+  const app = document.documentElement.dataset.app || 'web', m = (document.querySelector('script[src*="model.js"]') || {}).src || '', build = (m.match(/[?&]v=([\w]+)/) || [])[1] || 'unknown';
+  const name = ($('codeTitle') && $('codeTitle').textContent) || '', body = `**What happened?**\n\n\n**What did you expect?**\n\n\n**Steps to repeat it**\n1. \n\n---\nStudio: ${app} · build ${build}\nBrowser: ${navigator.userAgent}\nShip: ${name}\n_(If it depends on the ship, paste its code below.)_\n`;
+  const url = 'https://github.com/4330cfHelioChrome/starblast-ship-studio/issues/new?' + new URLSearchParams({ body });
+  window.open(url, '_blank', 'noopener');
+};
+// New ship: a menu with the example ship of the game (Fly) and the small starting ships of templates.js
+{
+  const btn = $('newBtn'), menu = $('newMenu'), close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  const item = (label, desc, run) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.title = desc; b.innerHTML = `<b>${esc(label)}</b><span class="dim">${esc(desc)}</span>`; b.onclick = () => { close(); run(); }; menu.append(b); };
+  const start = async (what, get) => { if (!confirmReplace(`Start a new ship (${what})? Your current code will be lost.`)) return; const c = await get(); setCode(c, false); clean = c; };
+  item('Example ship (Fly)', 'The ship of the game, read live from its source', () => start('the Fly', startCode));
+  menu.append(document.createElement('hr'));
+  for (const t of ShipTemplates.TEMPLATES) item(t.name, t.desc, () => start(t.name, async () => t.code));
+  btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('button').focus(); };
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuwrap')) close(); });
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); btn.focus(); } });
+}
 
 /* Open code: ship editor code, a ship object or a modding script (several ships: pick one) */
 let pasted = [], pasteKind = '';
