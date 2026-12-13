@@ -23,3 +23,15 @@ jobs:
       - run: npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  notes:
+    # writes the release notes (release-notes/<version>.md, made by the "Release both" workflow of the website) into the release when the installers are attached
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the notes into the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          if [ -f "release-notes/$V.md" ]; then gh release edit "$GITHUB_REF_NAME" --notes-file "release-notes/$V.md"; else echo "No notes file for $V."; fi
