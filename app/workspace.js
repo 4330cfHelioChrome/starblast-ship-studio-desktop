@@ -998,8 +998,8 @@ const Workspace = (() => {
   // model unit vectors for the data axes: x = sideways (F), y = along the ship (L), z = up (A)
   const AX = { x: [0, 1, 0], y: [1, 0, 0], z: [0, 0, 1] }, COL = { x: '#e5534b', y: '#6fcf6f', z: '#5b9cf5' };
   const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-  function gizmo() {
-    const c = selBox(); if (!c || tool === 'select') return null;
+  function gizmo() { const c = selBox(); return !c || tool === 'select' ? null : gizmoAt(c); }
+  function gizmoAt(c) {
     const O = viewer.toScreen(c), axes = {};
     for (const k of ['x', 'y', 'z']) {
       const S = viewer.toScreen(add3(c, AX[k], .05)), dx = S.x - O.x, dy = S.y - O.y, l = Math.hypot(dx, dy);
@@ -1008,6 +1008,30 @@ const Workspace = (() => {
     return { c, O, axes };
   }
   const GLEN = 64;
+  // The turning ring lies in the plane a part turns in (the floor plane: X and Y; the turn is about the vertical axis), so it is seen as an ellipse
+  // that follows the camera: round from above, a thin line from the side.
+  function ringPts(gz) {
+    const sc = Math.max(gz.axes.x.len, gz.axes.y.len, gz.axes.z.len, 1e-6), R = GLEN / sc, pts = [];
+    for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, c = Math.cos(t) * R, s = Math.sin(t) * R; pts.push(viewer.toScreen([gz.c[0] + AX.x[0] * c + AX.y[0] * s, gz.c[1] + AX.x[1] * c + AX.y[1] * s, gz.c[2] + AX.x[2] * c + AX.y[2] * s])); }
+    return pts;
+  }
+  function ringDist(pts, p) {                                                        // how far (px) a screen point is from the ring
+    let best = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
+      best = Math.min(best, Math.hypot(p.x - a.x - vx * t, p.y - a.y - vy * t));
+    }
+    return best;
+  }
+  function strokeRing(g, pts) { g.beginPath(); pts.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); g.closePath(); }
+  // the angle of a screen point round the middle of the selection, measured in the turning plane (so dragging along the ellipse turns evenly)
+  function turnAngle(c, O, p) {
+    const ex = viewer.toScreen(add3(c, AX.x, .05)), ey = viewer.toScreen(add3(c, AX.y, .05)), a = (ex.x - O.x) / .05, b = (ey.x - O.x) / .05, cc = (ex.y - O.y) / .05, d = (ey.y - O.y) / .05, det = a * d - b * cc;
+    const dx = p.x - O.x, dy = p.y - O.y;
+    if (Math.abs(det) < 1e-3 * (a * a + b * b + cc * cc + d * d)) return Math.atan2(dy, dx);              // the plane is seen edge-on: the screen angle is all there is
+    const u = (d * dx - b * dy) / det, v = (-cc * dx + a * dy) / det;
+    return Math.atan2(v, u) * (det > 0 ? 1 : -1);
+  }
   // the three axes in the view: faint lines through the middle of the ship (X red, Y green, Z blue, as in Blender) and a small compass in the corner
   // active axes of a G / R / S in progress: one axis (X / Y / Z) or two (Shift+X / Y / Z)
   const activeAxes = () => (!op ? [] : op.axis ? [op.axis] : op.plane ? ['x', 'y', 'z'].filter(q => q !== op.plane) : []);
@@ -1178,6 +1202,9 @@ const Workspace = (() => {
       const q = sc.v.map(i => P[i]); g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
       g.strokeStyle = '#b9cdff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#b9cdff'; for (const a of q) { g.beginPath(); g.arc(a.x, a.y, 3, 0, 7); g.fill(); }
     }
+    if (op && op.type === 'rotate' && op.c) {                    // an R in progress: show the plane it turns in
+      const rp = ringPts(gizmoAt(op.c)); g.save(); strokeRing(g, rp); g.strokeStyle = COL.z; g.globalAlpha = .85; g.lineWidth = 2.5; g.stroke(); g.restore();
+    }
     const gz = gizmo(); if (!gz) return;
     const { O } = gz; g.lineCap = 'round';
     const hot = k => !!(gHover && gHover.k === k);
@@ -1187,8 +1214,8 @@ const Workspace = (() => {
       g.globalAlpha = 1; g.lineWidth = 2; longLine(g, O.x, O.y, a.dx, a.dy); g.restore();
     }
     if (tool === 'rotate') {
-      g.beginPath(); g.arc(O.x, O.y, GLEN, 0, 7);
-      if (hot('z')) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 12; g.stroke(); g.beginPath(); g.arc(O.x, O.y, GLEN, 0, 7); g.strokeStyle = '#fff'; g.lineWidth = 4; } else { g.strokeStyle = COL.z; g.lineWidth = 2.5; }
+      const rp = ringPts(gz); strokeRing(g, rp);
+      if (hot('z')) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 12; g.stroke(); strokeRing(g, rp); g.strokeStyle = '#fff'; g.lineWidth = 4; } else { g.strokeStyle = COL.z; g.lineWidth = 2.5; }
       g.stroke();
     } else for (const k of ['x', 'y', 'z']) {
       const a = gz.axes[k]; if (!a.len && !a.dx && !a.dy) continue;
@@ -1204,7 +1231,7 @@ const Workspace = (() => {
   }
   function gizmoHit(p) {
     const gz = gizmo(); if (!gz) return null; const { O } = gz;
-    if (tool === 'rotate') { const r = Math.hypot(p.x - O.x, p.y - O.y); return Math.abs(r - GLEN) < 9 ? { type: 'rotate', k: 'z' } : null; }
+    if (tool === 'rotate') return ringDist(ringPts(gz), p) < 9 ? { type: 'rotate', k: 'z' } : null;
     if (tool === 'scale' && Math.hypot(p.x - O.x, p.y - O.y) < 10) return { type: 'scale', axis: null, k: 'c' };
     for (const k of ['x', 'y', 'z']) {
       const a = gz.axes[k], ex = O.x + a.dx * GLEN, ey = O.y + a.dy * GLEN, vx = ex - O.x, vy = ey - O.y, l2 = vx * vx + vy * vy || 1;
@@ -1306,7 +1333,7 @@ const Workspace = (() => {
       let deg;
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) deg = parseFloat(op.num);
       else {
-        const a0 = Math.atan2(op.m0.y - O.y, op.m0.x - O.x), a1 = Math.atan2(m.y - O.y, m.x - O.x); let d = (a1 - a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180;
+        const a0 = turnAngle(op.c, O, op.m0), a1 = turnAngle(op.c, O, m); let d = (a1 - a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180;
         deg = d * ROT_SIGN(); if (snapNow()) deg = Math.round(deg / 5) * 5;
       }
       deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg);
