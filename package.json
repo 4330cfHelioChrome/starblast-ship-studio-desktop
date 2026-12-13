@@ -49,13 +49,13 @@
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.png",
-      "artifactName": "Starblast-Ship-Studio-${version}-${os}-${arch}.${ext}"
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Starblast-Ship-Studio-Setup-${version}.${ext}"
     },
     "linux": {
       "target": [
@@ -71,6 +71,9 @@
         "owner": "4330cfHelioChrome",
         "repo": "starblast-ship-studio-desktop"
       }
-    ]
+    ],
+    "portable": {
+      "artifactName": "Starblast-Ship-Studio-${version}-portable.${ext}"
+    }
   }
 }
