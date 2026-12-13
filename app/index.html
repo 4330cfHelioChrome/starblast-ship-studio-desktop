@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlkbhzy"><script src="model.js?v=mxlkbhzy"></script><script src="parse.js?v=mxlkbhzy"></script><script src="textures.js?v=mxlkbhzy"></script><script src="editor.js?v=mxlkbhzy"></script><script src="ship-edit.js?v=mxlkbhzy"></script><script src="workspace.js?v=mxlkbhzy"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlkfxlr"><script src="model.js?v=mxlkfxlr"></script><script src="parse.js?v=mxlkfxlr"></script><script src="textures.js?v=mxlkfxlr"></script><script src="editor.js?v=mxlkfxlr"></script><script src="ship-edit.js?v=mxlkfxlr"></script><script src="workspace.js?v=mxlkfxlr"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -279,7 +279,7 @@ const viewer = (() => {
     draw(1, () => {                                              // double: the single pill cut in two by a thin dark line along its middle
       g.filter = 'blur(3px)'; g.fillStyle = 'rgb(80,0,0)'; rr(14, 8, 228, 112, 44); g.fill(); g.filter = 'none';
       g.fillStyle = hgrad(22, 234, [[0, 90], [.3, 200], [.5, 255], [.7, 200], [1, 90]]); rr(22, 14, 212, 100, 40); g.fill();
-      g.filter = 'blur(1px)'; g.fillStyle = '#000'; g.fillRect(10, 53, 236, 22); g.filter = 'none';
+      g.filter = 'blur(1px)'; g.fillStyle = '#000'; g.fillRect(10, 44, 236, 40); g.filter = 'none';
     });
     draw(2, () => {                                              // digital: four upright bars, the outer two more of the ship colour
       [[41, 70], [89, 190], [137, 230], [185, 80]].forEach(([x, v], k) => { g.fillStyle = k === 1 || k === 2 ? hgrad(x, x + 30, [[0, 255], [1, v]]) : `rgb(255,${v},0)`; rr(x, 21, 30, 86, 2); g.fill(); });   // four separate bars with gaps between them, as one picture
