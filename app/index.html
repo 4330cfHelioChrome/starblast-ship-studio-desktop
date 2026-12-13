@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlhsmz8"><script src="model.js?v=mxlhsmz8"></script><script src="parse.js?v=mxlhsmz8"></script><script src="textures.js?v=mxlhsmz8"></script><script src="editor.js?v=mxlhsmz8"></script><script src="ship-edit.js?v=mxlhsmz8"></script><script src="workspace.js?v=mxlhsmz8"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlhtp4y"><script src="model.js?v=mxlhtp4y"></script><script src="parse.js?v=mxlhtp4y"></script><script src="textures.js?v=mxlhtp4y"></script><script src="editor.js?v=mxlhtp4y"></script><script src="ship-edit.js?v=mxlhtp4y"></script><script src="workspace.js?v=mxlhtp4y"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -397,8 +397,8 @@ const viewer = (() => {
           col = ramp(clamp(lum * 1.15, 0.0, 1.0)) * mix(vec3(1.0), clamp(col / max(lum, 0.02), 0.4, 1.6), 0.85);   // texture 6 is a plain hull plate: it follows the material but keeps part of its own colour
         } else if (col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
           col = uGlass * clamp(lum / 0.28, 0.55, 1.6);
-          float dy = abs(local.y - 0.5);                                                          // the cockpit frame: a dark cross bar between the upright struts, with a pale edge on both sides
-          col = mix(col, vec3(0.025), (1.0 - smoothstep(0.022, 0.04, dy)) * 0.9) + (1.0 - smoothstep(0.0, 0.012, abs(dy - 0.055))) * 0.1;                                          // cockpit glass: its colour is part of the material
+          float bars = max(1.0 - smoothstep(0.008, 0.022, abs(local.y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(local.y - 0.62)));   // the cockpit frame: two thin pale cross bars between the upright struts
+          col = mix(col, vec3(0.72, 0.75, 0.8), bars * 0.85);
         } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
           col = ramp(lum);
         }
