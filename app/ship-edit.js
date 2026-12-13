@@ -384,6 +384,7 @@ function bodyToWing(ship, id) {
   return { id: 'wings.' + wk, removed: [...gone], turned };
 }
 // mirror on / off for a part (off: a single free part)
+const MIRROR_STEP = 10;                                                                        // data units a body on the middle line moves sideways when Mirror is switched on
 function setMirror(ship, id, on) {
   const p = partOf(ship, id); if (!p) return false; const [g] = split(id); if (!canMirror(g, p)) return false;
   if (g === 'wings') { if (on) { delete p.mirror; delete p.flip; } else p.mirror = false; return true; }
@@ -391,7 +392,7 @@ function setMirror(ship, id, on) {
   if (!on) { if (!isMirrored(g, p)) return false; bakeBody(p); return true; }                // off: only the right half stays, as a single body
   if (isMirrored(g, p)) return false;
   const xs = listOf(p.position && p.position.x).map(Number).filter(Number.isFinite), X = xs.length ? r2(xs.reduce((a, b) => a + b, 0) / xs.length) : 0;
-  if (!X) return false;                                                                      // on the middle line there is nothing to mirror
+  if (!X) { p.offset.x = MIRROR_STEP; return 'moved'; }                                      // on the middle line there is nothing to mirror: it steps a little to the side first, so the two halves can be told apart
   shiftBodyX(p, -X); p.offset.x = X; return true;
 }
 // Array: `count` copies in all (the original included), each one moved by `off` (data units) from the one before. Returns the ids of the new parts.
@@ -764,5 +765,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { wingToBody, bodyToWing, wingBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
