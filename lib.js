@@ -43,4 +43,27 @@ function fileFromArgv(argv, exists = fs.existsSync, isFile = p => fs.statSync(p)
 // The recent-files list: newest first, no repeats, at most `max`.
 function pushRecent(list, file, max = 10) { return [file, ...(list || []).filter(x => x !== file)].slice(0, max); }
 
-module.exports = { resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
+// A path inside the ship library folder: `rel` (like "Clan ships/fighters") joined to `root`, or null when it would leave the library.
+function resolveInside(root, rel) {
+  if (typeof rel !== 'string' || rel.includes('\0')) return null;
+  const full = path.resolve(root, rel === '' ? '.' : rel), back = path.relative(root, full);
+  if (back.startsWith('..') || path.isAbsolute(back)) return null;
+  return full;
+}
+
+// The name for a new folder, or null if it is not a plain, usable name.
+function safeFolderName(name) {
+  const n = String(name || '').trim();
+  if (!n || n.length > 80 || /[<>:"/\\|?*\x00-\x1f]/.test(n) || /^\.+$/.test(n) || /[. ]$/.test(n)) return null;
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(n)) return null;
+  return n;
+}
+
+// Entries of one library folder: sub folders first (A to Z), then ship files (newest first or by name). Hidden entries (.name) are left out.
+function sortEntries(list, by) {
+  const dirs = list.filter(e => e.type === 'dir').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+  const files = list.filter(e => e.type === 'file').sort(by === 'name' ? (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) : (a, b) => b.mtime - a.mtime || a.name.localeCompare(b.name));
+  return dirs.concat(files);
+}
+
+module.exports = { resolveInside, safeFolderName, sortEntries, resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
