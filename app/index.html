@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxllxxba"><script src="model.js?v=mxllxxba"></script><script src="parse.js?v=mxllxxba"></script><script src="textures.js?v=mxllxxba"></script><script src="editor.js?v=mxllxxba"></script><script src="ship-edit.js?v=mxllxxba"></script><script src="workspace.js?v=mxllxxba"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxllzzcn"><script src="model.js?v=mxllzzcn"></script><script src="parse.js?v=mxllzzcn"></script><script src="textures.js?v=mxllzzcn"></script><script src="editor.js?v=mxllzzcn"></script><script src="ship-edit.js?v=mxllzzcn"></script><script src="workspace.js?v=mxllzzcn"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -467,7 +467,7 @@ const viewer = (() => {
         vec3 c = laserTex(vec2(vUv.x / ((uShotAsp > 0.0 ? uShotAsp : vG) * 1.1), vUv.y / 1.1));                          // the body: the laser picture laid over it
         float bl = vG; vec2 p = vUv;                                                       // the highlight: a small bright spot near the rear with a soft bloom round it
         float e = length(vec2((p.x + 0.2 * bl) / 1.5, p.y / 1.3)), hot = smoothstep(1.8, 3.2, vS);
-        c += vec3(1.0) * (1.0 - smoothstep(0.3, 0.9, e)) * (0.5 + 0.6 * hot) + mix(uCol, vec3(1.0), 0.3) * pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.75;
+        c += vec3(1.0) * (1.0 - smoothstep(0.3, 0.9, e)) * (0.25 + 0.3 * hot) + mix(uCol, vec3(1.0), 0.3) * pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.4;
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
   let ghostKey = null, nSolid = 0, atlasTex = null, atlasObj = null; const atlasListeners = [];
