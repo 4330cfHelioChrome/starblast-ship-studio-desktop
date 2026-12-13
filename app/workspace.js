@@ -645,6 +645,12 @@ const Workspace = (() => {
     const made = []; mutate(s => { for (const id of sel) if (E.split(id)[0] === 'wings') { const r = E.wingToBody(s, id); if (r) made.push(...r); } if (!made.length) { api.status('Select a wing first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
     if (made.length) viewer.toast(`${made.length} wing${made.length > 1 ? 's' : ''} turned into bodies (a right and a left one, _L)`);
   }
+  function bodyToWingSel() {                                                                      // bodies that lie sideways become wings (the game then mirrors them)
+    const made = []; let why = '';
+    mutate(s => { for (const id of sel) if (E.split(id)[0] === 'bodies') { const r = E.bodyToWing(s, id); if (r.id) made.push(r.id); else why = r.fail; } if (!made.length) { api.status(why || 'Select a body first.'); return false; } }, () => made.filter(i => E.partOf(ship, i)));
+    if (made.length) viewer.toast(`${made.length} bod${made.length > 1 ? 'ies' : 'y'} turned into ${made.length > 1 ? 'wings' : 'a wing'} (the game builds both sides; the left half _L went away)`);
+    else if (why) viewer.toast(why);
+  }
   function openArray() {
     if (!sel.length) { api.status('Select the parts to repeat first.'); return; }
     const d = $('arrayDlg'); d.showModal(); $('arrN').focus(); $('arrN').select();
@@ -683,7 +689,7 @@ const Workspace = (() => {
     return [['Move', 'G', () => startOp('move', null, mouse), false], ['Rotate', 'R', () => startOp('rotate', null, mouse), false], ['Scale', 'S', () => startOp('scale', null, mouse), false], '-',
       ['Copy', 'Shift+D', duplicate, false], ['Array…', 'Alt+D', openArray, false], ['Delete', 'X', del, false], '-',
       ['Join', 'Ctrl+J', joinSel, bodies < 2], ['Group', 'Ctrl+G', groupSel, n < 2], ['Ungroup', 'Ctrl+Shift+G', ungroupSel, false], ['Parent', 'Ctrl+P', parentSel, n < 2], ['Unparent', 'Alt+P', unparentSel, false], '-',
-      ['Separate mirror', 'P', separateSel, false], ['Wing to body', '', wingToBodySel, !sel.some(i => E.split(i)[0] === 'wings')], ['Mirror copy', 'Ctrl+M', mirrorCopy, !bodies], ['Align…', 'Shift+Alt+X', () => axisMenu(false), n < 2], ['Distribute…', 'Shift+Alt+1', () => axisMenu(true), n < 3], '-',
+      ['Separate mirror', 'P', separateSel, false], ['Wing to body', '', wingToBodySel, !sel.some(i => E.split(i)[0] === 'wings')], ['Body to wing', '', bodyToWingSel, !sel.some(i => E.split(i)[0] === 'bodies')], ['Mirror copy', 'Ctrl+M', mirrorCopy, !bodies], ['Align…', 'Shift+Alt+X', () => axisMenu(false), n < 2], ['Distribute…', 'Shift+Alt+1', () => axisMenu(true), n < 3], '-',
       ['Hide', 'H', () => toggleHide(sel.slice()), false], ['Isolate', 'Shift+H', isolate, false], ['Show all', 'Alt+H', showAll, false], '-',
       ['Select same kind', 'Shift+G', selectSimilar, false], ['Add children', '}', () => selectRelated(true), false], ['Add parent', '{', () => selectRelated(false), false], '-',
       ['Rename', 'F2', () => { $('wsTree').focus(); rename(active()); }, !one], ['Frame selection', 'F', frameSel, false], ['Edit mode', 'Tab', editOn, !one]];
@@ -754,7 +760,7 @@ const Workspace = (() => {
         if (kind === 'ship' || kind === 'torus') continue;
         const mir = E.isMirrored(E.split(id)[0], src), off = kind === 'wing' ? false : !mir, body = kind === 'body';
         html += `<h3>Mirror</h3><div class="mirrorrow"><label class="fld chk"><input type="checkbox" id="mirrorOn" ${off ? '' : 'checked'} ${kind === 'wing' ? 'disabled' : ''}><span>Mirror ${kind === 'wing' ? '(every wing is built on both sides)' : '(the game copies a body that sits off center)'}</span></label>
-          <button type="button" id="sepBtn" ${mir && kind !== 'wing' ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button>${kind === 'wing' ? '<button type="button" id="w2bBtn" title="Turn the wing into a body, which can be one-sided">Wing to body</button>' : ''}</div>
+          <button type="button" id="sepBtn" ${mir && kind !== 'wing' ? '' : 'disabled'} title="Make the part and its mirror image two separate parts you can move on their own (P)">Separate into two</button>${kind === 'wing' ? '<button type="button" id="w2bBtn" title="Turn the wing into a body, which can be one-sided">Wing to body</button>' : kind === 'body' ? '<button type="button" id="b2wBtn" title="Turn this body, which lies sideways (angle 90), into a wing: the game builds a wing on both sides">Body to wing</button>' : ''}</div>
           <p class="note dim">${body ? (off ? 'A single body: the game shows it as it is, on one side or in the middle. Move it sideways with G or the handles (its sections shift); Mirror on copies it to the other side.' : 'The game copies it to the other side. Turn Mirror off or Separate it to get single bodies you can place freely (the game shows them as they are).') : ('Starblast builds every wing on both sides and cannot make a single one, so a wing always shows on both sides here too. For a one-sided shape use a body.')}</p>`;
         continue;
       }
@@ -912,6 +918,7 @@ const Workspace = (() => {
       if (e.target.closest('.pname')) { renameInProps(active()); return; }
       if (e.target.id === 'sepBtn') { separateSel(); return; }
       if (e.target.id === 'w2bBtn') { wingToBodySel(); return; }
+      if (e.target.id === 'b2wBtn') { bodyToWingSel(); return; }
       if (e.target.id === 'ungrpBtn') { ungroupSel(); return; }
       if (e.target.id === 'unparBtn') { unparentSel(); return; }
       const mode = e.target.closest('[data-mode]');
@@ -1922,7 +1929,7 @@ const Workspace = (() => {
     $('snapBtn').setAttribute('aria-pressed', String(snapOn)); $('snapStep').value = String(snapStep);
     $('parWs').onclick = parentSel; $('unparWs').onclick = unparentSel;
     $('grpWs').onclick = groupSel; $('ungrpWs').onclick = ungroupSel;
-    $('joinWs').onclick = joinSel; $('alignWs').onclick = () => setTimeout(() => axisMenu(false), 0); $('distWs').onclick = () => setTimeout(() => axisMenu(true), 0); $('sepWs').onclick = separateSel; $('wingBodyWs').onclick = wingToBodySel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
+    $('joinWs').onclick = joinSel; $('alignWs').onclick = () => setTimeout(() => axisMenu(false), 0); $('distWs').onclick = () => setTimeout(() => axisMenu(true), 0); $('sepWs').onclick = separateSel; $('wingBodyWs').onclick = wingToBodySel; $('bodyWingWs').onclick = bodyToWingSel; $('arrWs').onclick = openArray; $('arrGo').onclick = applyArray; $('arrCancel').onclick = () => $('arrayDlg').close();
     $('arrayDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); applyArray(); } });
     $('isoBtn').onclick = isolate; $('showAllWs').onclick = showAll; $('showAll').onclick = showAll;
     const sb = $('showBtn'), sm = $('showMenu'), closeShow = () => { sm.hidden = true; sb.setAttribute('aria-expanded', 'false'); };
