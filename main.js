@@ -4,17 +4,12 @@ const { app, BrowserWindow, Menu, protocol, net, shell, dialog, session, screen 
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const { resolveAppPath, uniquePath, usableBounds } = require('./lib.js');
+const { ipcMain } = require('electron');
+const { resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE } = require('./lib.js');
 
 const APP_DIR = path.join(__dirname, 'app');
 const SCHEME = 'studio';
 const HOME = `${SCHEME}://app/index.html`;
-const SITES = {
-  'Ship Index': 'https://4330cfheliochrome.github.io/starblast-ship-index/',
-  'Sector Index': 'https://4330cfheliochrome.github.io/starblast-sector-index/',
-  'Web version': 'https://4330cfheliochrome.github.io/starblast-ship-studio/',
-  'GitHub': 'https://github.com/4330cfHelioChrome/starblast-ship-studio-desktop',
-};
 
 // the studio:// address gets its own origin, so storage (autosave, reference pictures) and fetch work like on a website
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -48,7 +43,7 @@ function createWindow() {
     width: 1440, height: 900, minWidth: 700, minHeight: 500, ...(b || {}),
     show: false, autoHideMenuBar: true, backgroundColor: '#0e1014', title: 'Starblast Ship Studio',
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, preload: path.join(__dirname, 'preload.js') },
   });
   if (settings.maximized) main.maximize();
   main.once('ready-to-show', () => main.show());
@@ -57,6 +52,8 @@ function createWindow() {
   guard(main);
   main.webContents.on('page-title-updated', e => e.preventDefault());       // keep one fixed title
   main.loadURL(HOME);
+  const f = fileFromArgv(process.argv);                                     // started with a ship file (Open with ...)
+  if (f) main.webContents.once('did-finish-load', () => setTimeout(() => openPath(f), 600));
 }
 
 /* ---------- saving: the page "downloads" files; show a real Save dialog instead ---------- */
@@ -95,8 +92,18 @@ function openGuide() {
 }
 function buildMenu() {
   // Only a few entries and no Edit menu: the Studio has its own Ctrl+Z, Ctrl+R, Ctrl+D ... and menu accelerators would take them away.
+  const recent = (settings.recent || []).filter(f => fs.existsSync(f));
   const tpl = [
-    { label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] },
+    { label: 'File', submenu: [
+      { label: 'Open file…', accelerator: 'CommandOrControl+O', click: () => openDialog() },
+      { label: 'Open recent', enabled: recent.length > 0, submenu: [
+        ...recent.map(f => ({ label: path.basename(f), sublabel: path.dirname(f), click: () => openPath(f) })),
+        { type: 'separator' }, { label: 'Clear the list', click: () => { settings.recent = []; saveSettings(); buildMenu(); } },
+      ] },
+      { label: 'Find ship…', accelerator: 'CommandOrControl+K', click: () => run("document.getElementById('findShipBtn').click()") },
+      { type: 'separator' },
+      { role: 'quit', label: 'Exit' },
+    ] },
     { label: 'View', submenu: [
       { label: 'Reload', accelerator: 'F5', click: () => main && main.webContents.reload() },
       { role: 'togglefullscreen' },
@@ -109,14 +116,33 @@ function buildMenu() {
     { label: 'Help', submenu: [
       { label: 'Guide', accelerator: 'F1', click: openGuide },
       { type: 'separator' },
-      ...['Ship Index', 'Sector Index', 'Web version', 'GitHub'].map(k => ({ label: k, click: () => shell.openExternal(SITES[k]) })),
-      { type: 'separator' },
       { label: 'Check for updates…', click: () => checkUpdates(true) },
-      { label: `About (version ${app.getVersion()})`, click: () => dialog.showMessageBox({ type: 'info', title: 'About', message: 'Starblast Ship Studio', detail: `Desktop edition, version ${app.getVersion()}.\nUnofficial Starblast.io tool. Made by 4330cfHelioChrome.\n${webVersion()}` }) },
+      { label: `About (version ${app.getVersion()})`, click: () => dialog.showMessageBox({ type: 'info', title: 'About', message: 'Starblast Ship Studio', detail: `Desktop edition, version ${app.getVersion()}.\nUnofficial Starblast.io tool.\n${webVersion()}` }) },
     ] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
+const run = code => { if (main) main.webContents.executeJavaScript(code).catch(() => {}); };
+
+/* ---------- opening ship files ---------- */
+const MAX_FILE = 5 * 1024 * 1024;
+function addRecent(file) { settings.recent = pushRecent(settings.recent, file); saveSettings(); buildMenu(); }
+function openPath(file) {                                                  // read a file and hand its text to the page
+  try {
+    if (fs.statSync(file).size > MAX_FILE) { dialog.showErrorBox('Could not open the file', 'It is too big for a ship file (over 5 MB).'); return; }
+    const text = fs.readFileSync(file, 'utf8');
+    addRecent(file);
+    if (main) { main.webContents.send('open-text', { name: path.basename(file), text }); if (main.isMinimized()) main.restore(); main.focus(); }
+  } catch (e) { dialog.showErrorBox('Could not open the file', String(e && e.message || e)); settings.recent = (settings.recent || []).filter(x => x !== file); saveSettings(); buildMenu(); }
+}
+async function openDialog() {
+  const r = await dialog.showOpenDialog(main, { title: 'Open ship file', defaultPath: settings.openDir || settings.saveDir || app.getPath('documents'), properties: ['openFile'],
+    filters: [{ name: 'Ship code', extensions: ['txt', 'js', 'json', 'coffee'] }, { name: 'All files', extensions: ['*'] }] });
+  if (r.canceled || !r.filePaths[0]) return;
+  settings.openDir = path.dirname(r.filePaths[0]); openPath(r.filePaths[0]);
+}
+ipcMain.on('open-dialog', () => openDialog());
+ipcMain.on('recent-add', (e, file) => { if (typeof file === 'string' && OPENABLE.test(file) && fs.existsSync(file)) addRecent(file); });
 const zoom = d => { if (main) main.webContents.setZoomLevel(Math.max(-3, Math.min(5, main.webContents.getZoomLevel() + d))); };
 const webVersion = () => { try { return fs.readFileSync(path.join(APP_DIR, 'WEB-VERSION.txt'), 'utf8').trim(); } catch (e) { return ''; } };
 
@@ -137,7 +163,7 @@ function checkUpdates(manual) {
 }
 
 /* ---------- start ---------- */
-app.on('second-instance', () => { if (main) { if (main.isMinimized()) main.restore(); main.focus(); } });
+app.on('second-instance', (e, argv) => { const f = fileFromArgv(argv); if (f) openPath(f); else if (main) { if (main.isMinimized()) main.restore(); main.focus(); } });
 app.whenReady().then(() => {
   loadSettings();
   protocol.handle(SCHEME, req => {
