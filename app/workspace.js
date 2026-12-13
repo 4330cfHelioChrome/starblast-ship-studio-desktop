@@ -1427,7 +1427,9 @@ const Workspace = (() => {
       else setSel(grp);
       lastClick = id;
     });
-    cv.addEventListener('dblclick', () => { zoomReset(); });
+    cv.addEventListener('dblclick', e => {                                        // a double click on empty space goes back to the 3D view, but not when it is two quick clicks on the compass or a handle
+      const p = rel(e); if (compassHit(p) || (sel.length && gizmoHit(p))) return; zoomReset();
+    });
     cv.addEventListener('pointerdown', e => { if (e.button === 2) rdown = { x: e.clientX, y: e.clientY }; }, true);
     cv.addEventListener('contextmenu', e => e.preventDefault());                   // (some systems send this on press, others on release: the menu opens on release, below)
     cv.addEventListener('pointerup', e => {
