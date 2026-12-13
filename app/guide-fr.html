@@ -184,7 +184,7 @@
 <h2 id="mirror">Mirror</h2>
 <p>Le jeu construit deux fois un body décentré (offset X différent de 0), comme une moitié gauche et une moitié droite, et construit chaque wing des deux côtés. Dans Properties, <b>Mirror</b> l'affiche et vous permet de le changer :</p>
 <ul>
-<li><b>Mirror off</b> (bodies) : seule la moitié droite reste, comme un seul body. C'est exactement ce que le jeu peut afficher, donc cela fonctionne aussi dans le jeu.</li>
+<li><b>Mirror off</b> (bodies) : seule la moitié droite reste, comme un seul body. C'est exactement ce que le jeu peut afficher, donc cela fonctionne aussi dans le jeu. Ce body unique n'a pas d'offset latéral : son <b>Location X</b> dans Properties est le milieu de ses sections (<b>Pos X</b>), et le déplacer ou saisir une valeur décale les sections.</li>
 <li><b>Separate</b> (<kbd>P</kbd>, More ▾ → Separate mirror) : la pièce et son image miroir deviennent deux bodies ordinaires, <code>name</code> et <code>name_L</code>, que vous pouvez éditer un par un.</li>
 <li>Déplacer latéralement des pièces en miroir les sépare d'abord, pour que les deux moitiés voyagent ensemble (<kbd>Ctrl+A</kbd>, <kbd>Ctrl+D</kbd>, puis <kbd>G</kbd> et <kbd>X</kbd> déplace une copie entière du vaisseau sur le côté).</li>
 <li>Les wings sont toujours en miroir dans le jeu. Désactiver Mirror pour un wing ne fonctionne que dans l'aperçu du Studio ; le jeu dessine toujours les deux côtés. Utilisez un body pour une forme d'aile d'un seul côté.</li>
