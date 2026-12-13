@@ -1013,13 +1013,13 @@ const Workspace = (() => {
   function ringPts(gz) {
     const sc = Math.max(gz.axes.x.len, gz.axes.y.len, gz.axes.z.len, 1e-6), R = GLEN / sc, pts = [];
     for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, c = Math.cos(t) * R, s = Math.sin(t) * R; pts.push(viewer.toScreen([gz.c[0] + AX.x[0] * c + AX.y[0] * s, gz.c[1] + AX.x[1] * c + AX.y[1] * s, gz.c[2] + AX.x[2] * c + AX.y[2] * s])); }
-    // The ring is drawn rounder than the true view of the floor plane: the height of the ellipse is the square root of its true ratio (a plane seen at 20 degrees: 0.34 high
-    // becomes 0.58), so it still reads as a circle at a low angle; seen exactly edge-on it is still a flat line.
+    // The ring is drawn rounder than the true view of the floor plane: the height of the ellipse is the fourth root of its true ratio (a plane seen at 15 degrees: 0.26 high
+    // becomes 0.71), so it still reads as a circle at a low angle; seen exactly edge-on it is still a flat line.
     const mx = pts.reduce((q, p) => q + p.x, 0) / pts.length, my = pts.reduce((q, p) => q + p.y, 0) / pts.length;
     let sxx = 0, syy = 0, sxy = 0; for (const p of pts) { const dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
     const tr = sxx + syy, dt = Math.sqrt(Math.max(0, (sxx - syy) * (sxx - syy) / 4 + sxy * sxy)), l1 = tr / 2 + dt, l2 = Math.max(0, tr / 2 - dt);
     if (l1 > 1e-6 && l2 > 1e-9) {
-      const r = Math.sqrt(l2 / l1), th = .5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux, k = Math.sqrt(r) / r;
+      const r = Math.sqrt(l2 / l1), th = .5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux, k = Math.pow(r, .25) / r;
       return pts.map(p => { const dx = p.x - mx, dy = p.y - my, u = dx * ux + dy * uy, v = (dx * vx + dy * vy) * k; return { ...p, x: mx + u * ux + v * vx, y: my + u * uy + v * vy }; });
     }
     return pts;
