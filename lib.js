@@ -31,7 +31,7 @@ function usableBounds(b, displays) {
 }
 
 // The ship file named on the command line (double-click with "Open with", or `program file.txt`), if any.
-const OPENABLE = /\.(txt|js|json|coffee)$/i;
+const OPENABLE = /\.(txt|js|json|coffee|ship)$/i;
 function fileFromArgv(argv, exists = fs.existsSync, isFile = p => fs.statSync(p).isFile()) {
   for (const a of argv.slice(1)) {
     if (!a || a.startsWith('-') || !OPENABLE.test(a)) continue;
@@ -139,7 +139,7 @@ function resolveShortcuts(overrides) {
   return { keys, byKey, clashes };
 }
 // Keys the Studio itself uses with Ctrl (so a program key on them would take the key away from the Studio's own tool).
-const STUDIO_KEYS = new Set(['Ctrl+Z', 'Ctrl+Shift+Z', 'Ctrl+Y', 'Ctrl+A', 'Ctrl+I', 'Ctrl+R', 'Ctrl+D', 'Ctrl+J', 'Ctrl+M', 'Ctrl+P', 'Ctrl+G', 'Ctrl+Shift+G', 'Ctrl+B', 'Ctrl+F', 'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+E', 'Ctrl+Space', 'Ctrl+Tab']);
+const STUDIO_KEYS = new Set(['Ctrl+Z', 'Ctrl+Shift+Z', 'Ctrl+Y', 'Ctrl+A', 'Ctrl+I', 'Ctrl+R', 'Ctrl+D', 'Ctrl+J', 'Ctrl+M', 'Ctrl+P', 'Ctrl+G', 'Ctrl+Shift+G', 'Ctrl+B', 'Ctrl+F', 'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+E', 'Ctrl+Space', 'Ctrl+Tab', ',']);
 
 /* ---------- names ---------- */
 // A new name for a ship file: the extension of the old name is kept when the new one has none of the openable ones.
