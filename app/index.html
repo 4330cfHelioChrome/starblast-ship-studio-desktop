@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlj2isi"><script src="model.js?v=mxlj2isi"></script><script src="parse.js?v=mxlj2isi"></script><script src="textures.js?v=mxlj2isi"></script><script src="editor.js?v=mxlj2isi"></script><script src="ship-edit.js?v=mxlj2isi"></script><script src="workspace.js?v=mxlj2isi"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlj5i4z"><script src="model.js?v=mxlj5i4z"></script><script src="parse.js?v=mxlj5i4z"></script><script src="textures.js?v=mxlj5i4z"></script><script src="editor.js?v=mxlj5i4z"></script><script src="ship-edit.js?v=mxlj5i4z"></script><script src="workspace.js?v=mxlj5i4z"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -280,7 +280,7 @@ const viewer = (() => {
       for (const y of [30, 72]) { g.filter = 'blur(2px)'; g.fillStyle = 'rgb(80,0,0)'; rr(16, y - 4, 224, 34, 15); g.fill(); g.filter = 'none'; g.fillStyle = hgrad(22, 234, [[0, 90], [.35, 230], [.5, 255], [.65, 230], [1, 90]]); rr(22, y, 212, 26, 12); g.fill(); }
     });
     draw(2, () => {                                              // digital: four upright bars, the outer two more of the ship colour
-      [[29, 70], [88, 190], [147, 230], [206, 80]].forEach(([x, v], k) => { g.fillStyle = k === 1 || k === 2 ? hgrad(x, x + 21, [[0, 255], [1, v]]) : `rgb(255,${v},0)`; rr(x, 21, 21, 86, 2); g.fill(); });   // four separate bars with gaps between them, as one picture
+      [[41, 70], [89, 190], [137, 230], [185, 80]].forEach(([x, v], k) => { g.fillStyle = k === 1 || k === 2 ? hgrad(x, x + 30, [[0, 255], [1, v]]) : `rgb(255,${v},0)`; rr(x, 21, 30, 86, 2); g.fill(); });   // four separate bars with gaps between them, as one picture
     });
     draw(3, () => {                                              // lightning: a jagged bolt with a thin spike on each side
       const P = [[19, 14.5], [26, 14], [27, 12], [30, 8], [31, 7], [34, 13], [39, 7], [43, 13], [48, 8], [53, 13], [58, 14.5], [53, 15.5], [50, 22], [47, 17], [44, 21], [41, 16], [37, 22], [34, 16], [30, 21], [28, 19], [27, 16], [24, 15.5]];
