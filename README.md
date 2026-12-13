@@ -21,6 +21,8 @@ It is the same Studio as on the website, in its own window, with a few things on
 
 Your work is autosaved in the program, separately from the website's autosave (they do not share data). Use Save to keep a file.
 
+Unsaved work is also kept in a recovery file every few seconds. It is removed when you save or close the window on purpose; after a crash or power cut the program offers to recover it at the next start. `.ship` files open in the program (double-click after installing); the version is shown in Settings → About.
+
 ## Install
 
 Download from the **Releases** page:
