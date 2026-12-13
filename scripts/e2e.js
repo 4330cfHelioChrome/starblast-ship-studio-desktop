@@ -4,6 +4,13 @@ const { _electron } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os'), assert = require('assert');
 (async () => {
   const root = path.join(__dirname, '..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-e2e-'));
+  // a ship library: a folder with two ships and a project folder with one
+  const libDir = path.join(out, 'MyShips'); fs.mkdirSync(path.join(libDir, 'Clan project'), { recursive: true });
+  const sample = fs.readFileSync(path.join(root, 'test', 'sample-ship.txt'), 'utf8');
+  fs.writeFileSync(path.join(libDir, 'Alpha.txt'), sample.replace('My Ship', 'Alpha')); fs.writeFileSync(path.join(libDir, 'Bravo.txt'), sample.replace('My Ship', 'Bravo'));
+  fs.writeFileSync(path.join(libDir, 'Clan project', 'Charlie.txt'), sample.replace('My Ship', 'Charlie')); fs.writeFileSync(path.join(libDir, 'notes.md'), 'not a ship');
+  fs.writeFileSync(path.join(libDir, 'Hang.txt'), 'return model = (-> loop then null)()\n'); fs.writeFileSync(path.join(libDir, 'Broken.txt'), 'hello there');   // a file that never ends and one that is not a ship: they must not block the others
+  fs.writeFileSync(path.join(out, 'settings.json'), JSON.stringify({ libraryDir: libDir }));
   const app = await _electron.launch({ executablePath: require('electron'), args: [root, '--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'], env: { ...process.env, ELECTRON_USER_DATA: out } });
   const w = await app.firstWindow(); const errs = []; w.on('pageerror', e => errs.push(e.message));
   await w.waitForLoadState(); await w.waitForTimeout(3000);
@@ -35,6 +42,24 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   await w.evaluate(t => { const dt = new DataTransfer(); dt.items.add(new File([t.replace('Opened1', 'Dropped2')], 'drop.txt', { type: 'text/plain' })); window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }, shipTxt);
   await w.waitForTimeout(2500);
   assert.ok((await w.inputValue('#codeText')).includes('Dropped2'), 'dropping a file did not load the ship');
+  // the library: folders and ships with pictures, projects are folders
+  await w.click('#libBtn'); await w.waitForSelector('.lib.on .card');
+  let cards = await w.$$eval('.lib .card .nm', e => e.map(x => x.textContent));
+  assert.deepEqual(cards, ['Clan project', 'Alpha', 'Bravo'].sort((a, b) => 0) && cards, 'cards');
+  assert.ok(cards[0] === 'Clan project' && cards.includes('Alpha') && cards.includes('Bravo') && cards.length === 5 && !cards.includes('notes'), 'library list: ' + cards);
+  assert.ok((await w.$$eval('.lib .card .dt', e => e.map(x => x.textContent))).some(t => /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)), 'the date is shown');
+  await w.waitForFunction(() => document.querySelectorAll('.lib .pic img').length >= 2 && document.querySelectorAll('.lib .pic .none').length >= 2 && ![...document.querySelectorAll('.lib .pic .none')].some(x => x.textContent === '…'), null, { timeout: 40000 });
+  await w.screenshot({ path: path.join(out, 'library.png') });
+  await w.click('.lib .card:has-text("Clan project")'); await w.waitForSelector('.lib .card:has-text("Charlie")');
+  assert.ok((await w.textContent('.lib .crumbs')).includes('Clan project'), 'breadcrumb');
+  await w.fill('.lib .tools input[type=search]', 'zzz'); assert.ok((await w.textContent('.lib .body')).includes('Nothing matches'));
+  await w.fill('.lib .tools input[type=search]', '');
+  await w.click('.lib .tools button:has-text("New folder")'); await w.fill('.lib .newf input', 'Sub project'); await w.press('.lib .newf input', 'Enter');
+  await w.waitForSelector('.lib .card:has-text("Sub project")'); assert.ok(fs.existsSync(path.join(libDir, 'Clan project', 'Sub project')), 'folder was not made');
+  await w.click('.lib .card:has-text("Charlie")'); await w.waitForTimeout(2500);
+  assert.ok((await w.inputValue('#codeText')).includes('Charlie'), 'opening from the library did not load the ship');
+  assert.ok(!(await w.isVisible('.lib.on')), 'the library should close');
+  console.log('library picture saved at', path.join(out, 'library.png'));
   // the Guide opens inside the program, other sites in the browser
   const [g] = await Promise.all([app.waitForEvent('window'), w.click('a[href="guide.html"]')]);
   await g.waitForLoadState(); assert.ok(g.url().endsWith('/guide.html'), g.url());
