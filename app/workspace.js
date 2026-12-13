@@ -379,10 +379,47 @@ const Workspace = (() => {
     const keys = new Set(); for (const f of m.faces) { if (hidden.has(f.key)) continue; const a = P[f.i[0]], c = P[f.i[1]], d = P[f.i[2]]; if (inside({ w: Math.min(a.w, c.w, d.w), x: (a.x + c.x + d.x) / 3, y: (a.y + c.y + d.y) / 3 })) keys.add(f.key); }
     const grp = E.expand(ship, [...keys]); setSel(b.add ? [...new Set([...sel, ...grp])] : grp);
   }
+  // A face is the strip between two neighbouring rings: its texture is entry `seg` of the part's texture list. Selecting two neighbouring rings selects that face;
+  // clicking inside the strip (away from the points) selects both of its rings. The Properties panel then shows the face texture.
+  const facesOf = () => {
+    if (!edit) return []; const have = new Set(edit.secs.map(x => x.sec)); return [...have].filter(c => have.has(c + 1)).sort((a, b) => a - b);
+  };
+  const faceTexAt = (o, seg) => { const l = texList(o && o.texture); return l.length ? (seg < l.length ? l[seg] : l[l.length - 1]) : 0; };
+  function setFaceTexture(segs, n) {
+    const id = edit && edit.id; if (!id || !segs.length) return;
+    mutate(s => { const o = E.partOf(s, id); if (!o) return false; const l = texList(o.texture), last = l.length ? l[l.length - 1] : 0, top = Math.max(...segs) + 1;
+      while (l.length < top) l.push(last); for (const q of segs) l[q] = n; o.texture = l; });
+  }
+  function faceHtml(id, src) {
+    const segs = facesOf();
+    let h = '<div class="facebox"><h3>Face texture</h3>';
+    if (!segs.length) return h + '<p class="note dim">A face is the strip between two neighbouring rings. Click inside a strip (away from the points) or select two neighbouring rings, then pick its texture here.</p></div>';
+    h += segs.slice(0, 12).map(q => { const n = faceTexAt(src, q); return `<div class="facerow"><span class="dim">rings ${q} – ${q + 1}</span><span class="tex" data-face="${q}" role="button" tabindex="0" title="Texture ${n}: click to change the face"><span class="sw" style="${swStyle(n, 64, 16)}"></span><b>${n}</b></span></div>`; }).join('');
+    if (segs.length > 1) h += `<div class="facerow"><span class="dim">all ${segs.length} faces</span><span class="tex" data-face="all" role="button" tabindex="0" title="Set one texture on all of them"><b>set all…</b></span></div>`;
+    return h + '</div>';
+  }
+  function faceAt(m, P, p) {                                                  // the face of the edited part under a screen point (the nearest one)
+    let best = null, bd = Infinity;
+    const side = (a, b, c) => (a.x - c.x) * (b.y - c.y) - (b.x - c.x) * (a.y - c.y);
+    for (const f of m.faces) {
+      if (f.key !== edit.id) continue; const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; if (!a || !b || !c || a.w <= 0 || b.w <= 0 || c.w <= 0) continue;
+      const d1 = side(p, a, b), d2 = side(p, b, c), d3 = side(p, c, a);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) { const d = (a.d + b.d + c.d) / 3; if (d < bd) { bd = d; best = f; } }
+    }
+    return best;
+  }
   function editClick(d) {                                                    // a click in edit mode: the nearest point of the part is a ring (all its points), or with Alt one point
     const m = viewer.model(); if (!m) return; const P = projected(m); let best = null, bd = 14;
     for (const sc of m.sections) if (sc.key === edit.id) sc.v.forEach((vi, u) => { const q = P[vi]; if (q.w <= 0) return; const dd = Math.hypot(q.x - d.p.x, q.y - d.p.y); if (dd < bd) { bd = dd; best = { sec: sc.sec, side: sc.side, u }; } });
     const add = d.shift || d.ctrl || multiOn;
+    if (!best && !d.alt) {                                                    // not near a point: the face under the mouse (both of its rings)
+      const f = faceAt(m, P, d.p);
+      if (f && f.part !== 'ring') {
+        const pair = [{ sec: f.seg, side: f.side }, { sec: f.seg + 1, side: f.side }];
+        edit.pt = null; edit.secs = add ? [...edit.secs, ...pair.filter(s => !edit.secs.some(x => sameSec(x, s)))] : pair;
+        viewer.toast(`Face between rings ${f.seg} and ${f.seg + 1}: pick its texture in Properties`); lastKey = ''; changed(); return;
+      }
+    }
     if (!best) { if (!add) { edit.secs = []; edit.pt = null; changed(); } return; }
     if (d.alt) { edit.secs = []; edit.pt = edit.pt && edit.pt.sec === best.sec && edit.pt.side === best.side && edit.pt.u === best.u ? null : best; if (edit.pt) viewer.toast(`Point ${best.u} of section ${best.sec}`); }
     else {
@@ -393,6 +430,8 @@ const Workspace = (() => {
   }
   function drawEdit(g, m, P) {
     const secs = m.sections.filter(x => x.key === edit.id); g.save(); g.lineJoin = 'round';
+    const fs = new Set(facesOf());
+    if (fs.size) { g.fillStyle = 'rgba(255,210,122,.22)'; for (const f of m.faces) { if (f.key !== edit.id || !fs.has(f.seg) || f.part === 'ring') continue; const a = P[f.i[0]], b = P[f.i[1]], c = P[f.i[2]]; if (a.w <= 0 || b.w <= 0 || c.w <= 0) continue; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.closePath(); g.fill(); } }
     for (const sc of secs) {
       const on = edit.secs.some(x => sameSec(x, sc)), q = sc.v.map(i => P[i]); if (q.some(a => a.w <= 0)) continue;
       g.beginPath(); q.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); if (q.length > 2) g.closePath();
@@ -690,7 +729,7 @@ const Workspace = (() => {
   function renderProps() {
     const box = $('props'); if (!box || !ship) return;
     if (refSel) { refProps(box); if (refSel) return; }
-    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '');
+    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '') + '|' + (edit && edit.id === id ? facesOf().join(',') : '');
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
       if (subSel) box.querySelectorAll('input[data-sk]').forEach(i => { if (i !== document.activeElement) i.value = E.fmtField('num', E.getAt(src, i.dataset.sk, subSel.sec)); });
@@ -701,6 +740,7 @@ const Workspace = (() => {
     const fa = document.activeElement, desc = fa && box.contains(fa) && fa.dataset ? { k: fa.dataset.k, sk: fa.dataset.sk, pair: fa.dataset.pair, i: fa.dataset.i } : null;
     let html = '';
     if (id) html += `<div class="who"><button type="button" class="pname" title="Click to rename (F2)">${esc(E.split(id)[1])}</button>${E.parentOf(ship, id) ? `<span class="dim">child of <b>${esc(E.split(E.parentOf(ship, id))[1])}</b></span><button type="button" class="linkbtn" id="unparBtn" title="Make it a free part again (Alt+P)">Unparent</button>` : ''}${E.childrenOf(ship, id).length ? `<span class="dim">${E.childrenOf(ship, id).length} child${E.childrenOf(ship, id).length > 1 ? 'ren' : ''} follow${E.childrenOf(ship, id).length > 1 ? '' : 's'} it</span>` : ''}${(E.partOf(ship, id) || {}).group ? `<span class="dim">in group <b>${esc(E.partOf(ship, id).group)}</b></span><button type="button" class="linkbtn" id="ungrpBtn" title="Take the selected parts out of their group (Ctrl+Shift+G)">Ungroup</button>` : ''}<span class="dim">${kind}${sel.length > 1 ? ` · ${sel.length} selected (edits apply to all ${kind}s among them)` : ''}</span></div>`;
+    if (id && edit && edit.id === id && kind !== 'torus') html += faceHtml(id, src);
     const secOn = !!(id && subSel && subSel.id === id), hasSec = secOn || !!(id && lastSub && lastSub.id === id);
     if (hasSec) html += `<div class="modebar" role="tablist" aria-label="What you are editing"><button type="button" role="tab" data-mode="part" aria-selected="${!secOn}">Whole part</button><button type="button" role="tab" class="sec" data-mode="sec" aria-selected="${secOn}">Section ${(secOn ? subSel : lastSub).sec}</button></div>`;
     if (secOn) {
@@ -853,6 +893,11 @@ const Workspace = (() => {
       const id = active(), kind = id ? kindOf(id) : 'ship', targets = id ? sel.filter(i => kindOf(i) === kind) : [null];
       mutate(s => { for (const i of targets) { const o = i ? E.partOf(s, i) : s; if (k === 'offset.x' && i) E.setField(o, kindOf(i), k, v); else if (v === undefined || (t.dataset.t === 'bool' && !v && k !== 'doubleside' && k !== 'vertical' && k !== 'propeller')) E.delIn(o, k); else E.setIn(o, k, v); } });
     });
+    const faceAct = e => {
+      const c = e.target.closest('[data-face]'); if (!c || !edit) return false;
+      const segs = facesOf(), one = c.dataset.face === 'all' ? null : +c.dataset.face, list = one === null ? segs : [one];
+      openPick(c, faceTexAt(partNow(), list[0]), n => setFaceTexture(list, n)); return true;
+    };
     const texAct = e => {
       const del = e.target.closest('[data-del]'), chip = e.target.closest('.tex[data-i]'), add = e.target.closest('[data-add]');
       if (del) { const i = +del.dataset.del; setTexture(l => l.filter((_, k) => k !== i)); return true; }
@@ -861,9 +906,9 @@ const Workspace = (() => {
       return false;
     };
     const partNow = () => (active() ? E.partOf(ship, active()) : ship);
-    box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
+    box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-face]')) { e.preventDefault(); faceAct(e); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
     box.addEventListener('click', e => {
-      if (texAct(e)) return;
+      if (faceAct(e) || texAct(e)) return;
       if (e.target.closest('.pname')) { renameInProps(active()); return; }
       if (e.target.id === 'sepBtn') { separateSel(); return; }
       if (e.target.id === 'w2bBtn') { wingToBodySel(); return; }
