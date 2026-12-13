@@ -966,7 +966,7 @@ const Workspace = (() => {
   function updateGizmoHover() {
     const h = sel.length && tool !== 'select' && mouse && !op ? gizmoHit(mouse) : null, same = (!h && !gHover) || (h && gHover && h.k === gHover.k && h.type === gHover.type);
     if (same) return; gHover = h; viewer.canvas.classList.toggle('tool-handle', !!h); viewer.redraw();
-    if (h) viewer.toast(({ move: 'Move', rotate: 'Turn', scale: 'Scale' })[h.type] + ' · ' + (h.type === 'rotate' ? 'around the vertical axis' : HANDLE[h.k]));
+    if (h) viewer.toast(({ move: 'Move', rotate: 'Turn', scale: 'Scale' })[h.type] + ' · ' + (h.type === 'rotate' ? (wingTurn(sel) ? 'tips up and down' : 'around the vertical axis') : HANDLE[h.k]));
   }
   function sectionAt(p) {                                                    // the section under the cursor: the nearest one of the part there
     const id = pick(p.x, p.y), m = viewer.model(); if (!id || !m) return null;
@@ -1010,9 +1010,13 @@ const Workspace = (() => {
   const GLEN = 64;
   // The turning ring lies in the plane a part turns in (the floor plane: X and Y; the turn is about the vertical axis), so it is seen as an ellipse
   // that follows the camera: round from above, a thin line from the side.
+  // A body turns about the vertical axis (its ring lies on the floor); a wing's `angle` tips it up and down about the ship's length axis, so with only wings
+  // selected the ring stands upright across the ship (the plane of sideways and up).
+  const wingTurn = ids => { const l = (ids || []).filter(i => kindOf(i) !== 'torus'); return l.length > 0 && l.every(i => kindOf(i) === 'wing'); };
+  const turnWing = () => wingTurn(op && op.ids && op.ids.length ? op.ids : sel);
   function ringPts(gz) {
-    const sc = Math.max(gz.axes.x.len, gz.axes.y.len, gz.axes.z.len, 1e-6), R = GLEN / sc, pts = [];
-    for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, c = Math.cos(t) * R, s = Math.sin(t) * R; pts.push(viewer.toScreen([gz.c[0] + AX.x[0] * c + AX.y[0] * s, gz.c[1] + AX.x[1] * c + AX.y[1] * s, gz.c[2] + AX.x[2] * c + AX.y[2] * s])); }
+    const sc = Math.max(gz.axes.x.len, gz.axes.y.len, gz.axes.z.len, 1e-6), R = GLEN / sc, pts = [], PA = AX.x, PB = turnWing() ? AX.z : AX.y;
+    for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, c = Math.cos(t) * R, s = Math.sin(t) * R; pts.push(viewer.toScreen([gz.c[0] + PA[0] * c + PB[0] * s, gz.c[1] + PA[1] * c + PB[1] * s, gz.c[2] + PA[2] * c + PB[2] * s])); }
     // The ring is drawn rounder than the true view of the floor plane: the height of the ellipse is the fourth root of its true ratio (a plane seen at 15 degrees: 0.26 high
     // becomes 0.71), so it still reads as a circle at a low angle; seen exactly edge-on it is still a flat line.
     const mx = pts.reduce((q, p) => q + p.x, 0) / pts.length, my = pts.reduce((q, p) => q + p.y, 0) / pts.length;
@@ -1035,11 +1039,11 @@ const Workspace = (() => {
   function strokeRing(g, pts) { g.beginPath(); pts.forEach((a, i) => (i ? g.lineTo(a.x, a.y) : g.moveTo(a.x, a.y))); g.closePath(); }
   // the angle of a screen point round the middle of the selection, measured in the turning plane (so dragging along the ellipse turns evenly)
   function turnAngle(c, O, p) {
-    const ex = viewer.toScreen(add3(c, AX.x, .05)), ey = viewer.toScreen(add3(c, AX.y, .05)), a = (ex.x - O.x) / .05, b = (ey.x - O.x) / .05, cc = (ex.y - O.y) / .05, d = (ey.y - O.y) / .05, det = a * d - b * cc;
+    const wing = turnWing(), ex = viewer.toScreen(add3(c, AX.x, .05)), ey = viewer.toScreen(add3(c, wing ? AX.z : AX.y, .05)), a = (ex.x - O.x) / .05, b = (ey.x - O.x) / .05, cc = (ex.y - O.y) / .05, d = (ey.y - O.y) / .05, det = a * d - b * cc;
     const dx = p.x - O.x, dy = p.y - O.y;
     if (Math.abs(det) < 1e-3 * (a * a + b * b + cc * cc + d * d)) return Math.atan2(dy, dx);              // the plane is seen edge-on: the screen angle is all there is
     const u = (d * dx - b * dy) / det, v = (-cc * dx + a * dy) / det;
-    return Math.atan2(v, u) * (det > 0 ? 1 : -1);
+    return Math.atan2(v, u) * (wing || det > 0 ? 1 : -1);                                // (a wing: the angle from sideways towards up, whatever side the camera is on)
   }
   // the three axes in the view: faint lines through the middle of the ship (X red, Y green, Z blue, as in Blender) and a small compass in the corner
   // active axes of a G / R / S in progress: one axis (X / Y / Z) or two (Shift+X / Y / Z)
@@ -1343,7 +1347,7 @@ const Workspace = (() => {
       if (op.num !== '' && Number.isFinite(parseFloat(op.num))) deg = parseFloat(op.num);
       else {
         const a0 = turnAngle(op.c, O, op.m0), a1 = turnAngle(op.c, O, m); let d = (a1 - a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180;
-        deg = d * ROT_SIGN(); if (snapNow()) deg = Math.round(deg / 5) * 5;
+        deg = d * (turnWing() ? 1 : ROT_SIGN()); if (snapNow()) deg = Math.round(deg / 5) * 5;
       }
       deg = Math.round(deg * 100) / 100; for (const id of op.ids) E.rotate(next, id, deg);
       if ((op.ids.length > 1 && op.pivot !== 'individual') || op.pivot === 'origin') { const sc2 = 0.01 * (Number(ship.scale) || 1); E.rotateOffsets(next, op.ids, { x: op.c[1] / sc2, y: op.c[0] / sc2 }, deg); }      // several parts (a group, a parent and its children) turn about their middle
