@@ -68,6 +68,22 @@ function shiftBodyX(p, X) {                                          // shift th
   p.position.x = Array.from({ length: n }, (_, i) => r3((Number(px[i < px.length ? i : px.length - 1]) || 0) + r * X));
   p.position.y = Array.from({ length: n }, (_, i) => r3((Number(py[i < py.length ? i : py.length - 1]) || 0) + v * X));
 }
+// What the Location X box shows and sets. A body on one side only (offset.x = 0) sits where its sections are (position.x), so its Location X is the
+// middle of those; setting it shifts the sections. Everything else uses offset.x.
+function singleBody(kind, p) { return kind === 'body' && !(Number(p.offset && p.offset.x) || 0); }
+function fieldValue(p, kind, path) {
+  if (path === 'offset.x' && p && singleBody(kind, p)) { const l = listOf(p.position && p.position.x).map(Number).filter(Number.isFinite); return l.length ? r2(l.reduce((a, b) => a + b, 0) / l.length) : 0; }
+  return getIn(p, path);
+}
+function setField(p, kind, path, v) {
+  if (path === 'offset.x' && p && singleBody(kind, p) && v !== undefined) {
+    const d = Number(v) - Number(fieldValue(p, kind, path)); if (!d) return;
+    const px = listOf(p.position && p.position.x), n = Math.max(px.length, listOf(p.position && p.position.y).length, 1);
+    p.position = p.position || {}; p.position.x = Array.from({ length: n }, (_, i) => Math.round(((Number(px[i < px.length ? i : px.length - 1]) || 0) + d) * 1000) / 1000);
+    return;
+  }
+  if (v === undefined) delIn(p, path); else setIn(p, path, v);
+}
 function addX(p, g, dx) {
   if (!dx) return;
   if (g === 'bodies' && !(Number(p.offset && p.offset.x) || 0)) { shiftBodyX(p, dx); return; }        // a single (not mirrored) body: shift its sections
@@ -671,5 +687,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
 });
