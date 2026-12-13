@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlj7l6f"><script src="model.js?v=mxlj7l6f"></script><script src="parse.js?v=mxlj7l6f"></script><script src="textures.js?v=mxlj7l6f"></script><script src="editor.js?v=mxlj7l6f"></script><script src="ship-edit.js?v=mxlj7l6f"></script><script src="workspace.js?v=mxlj7l6f"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxljafnw"><script src="model.js?v=mxljafnw"></script><script src="parse.js?v=mxljafnw"></script><script src="textures.js?v=mxljafnw"></script><script src="editor.js?v=mxljafnw"></script><script src="ship-edit.js?v=mxljafnw"></script><script src="workspace.js?v=mxljafnw"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -461,7 +461,7 @@ const viewer = (() => {
       vec3 laserTex(vec2 q) { if (abs(q.x) > 1.0 || abs(q.y) > 1.0) return vec3(0.0); vec2 t = uShotTile + (clamp(q, -0.99, 0.99) * 0.5 + 0.5) * 0.5; vec3 k = texture2D(uShot, t).rgb; return mix(uCol * 0.85, vec3(1.0), k.g) * k.r; }   // the laser picture: red = how much of it is there, green = how white it is, the rest takes the ship colour
       void main() {
         if (vA < 0.0) { float r = length(vUv); if (r > 1.0) discard; float a = 0.5 * smoothstep(1.0, 0.4, r) * -vA; gl_FragColor = vec4(uCol * a, a); return; }   // the halo: a fairly even, faint disc of the ship color with a soft edge, as in the recording
-        if (vG < 0.0) { vec3 fc = laserTex(vec2(vUv.x / ((uShotAsp > 0.0 ? uShotAsp : -vG) * 1.1), vUv.y / 1.1)); gl_FragColor = vec4(fc * vA, clamp(max(fc.r, max(fc.g, fc.b)), 0.0, 1.0) * vA); return; }   // a trailing piece: the same laser picture, smaller
+        if (vG < 0.0) { vec3 fc = laserTex(vec2(vUv.x / (-vG * 1.1), vUv.y / 1.1)); gl_FragColor = vec4(fc * vA, clamp(max(fc.r, max(fc.g, fc.b)), 0.0, 1.0) * vA); return; }   // a trailing piece: the same laser picture, smaller
         vec3 c = laserTex(vec2(vUv.x / ((uShotAsp > 0.0 ? uShotAsp : vG) * 1.1), vUv.y / 1.1));                          // the body: the laser picture laid over it
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
@@ -615,7 +615,7 @@ const viewer = (() => {
         const n = solo ? 0 : 4 + Math.floor(seed * 2), g = 1 - Math.exp(-life / .05) + .6 * life;
         let used = l / 2 + hh * .3, gaps = 0;                                                  // where the pieces start: the rear end of the head
         for (let k = 0; k < n; k++) {
-          const sz = fh * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = laser === 'digital' ? 2 : 1.1 + .3 * hashf(seed * 17 + k);       // (a Digital piece keeps the proportions of its picture)
+          const sz = fh * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = (laser === 'digital' ? 2 : 1.1 + .3 * hashf(seed * 17 + k)) * (laser === 'single' ? 1 : 1 + 1.6 * Math.min(1, life * 1.4));       // with the new pictures the pieces grow longer as they fly out (Digital starts with the proportions of its picture)
           gaps += fh * (.35 + .2 * k + .25 * hashf(seed * 53 + k * 3));
           quad(-(used + sz * asp + g * gaps), sz, -Math.max(asp, 2.1) * 1.1, Math.max(asp, 2.1) * 1.1, -1.1, 1.1, al * Math.pow(.82, k), -asp, 1);
           used += 2 * sz * asp;
