@@ -445,7 +445,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const about = document.getElementById('aboutBtn');                                          // Settings next to Help and Guide
     if (about) {
       const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'helpbtn'; sb.id = 'settingsBtn'; sb.title = 'Settings: the keys of the program, offline use, the ship folder';
-      sb.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg> Settings';
+      sb.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M13.15 6.06 L15.06 6.57 L15.06 9.43 L13.15 9.94 L13.01 10.27 L14.00 11.98 L11.98 14.00 L10.27 13.01 L9.94 13.15 L9.43 15.06 L6.57 15.06 L6.06 13.15 L5.73 13.01 L4.02 14.00 L2.00 11.98 L2.99 10.27 L2.85 9.94 L0.94 9.43 L0.94 6.57 L2.85 6.06 L2.99 5.73 L2.00 4.02 L4.02 2.00 L5.73 2.99 L6.06 2.85 L6.57 0.94 L9.43 0.94 L9.94 2.85 L10.27 2.99 L11.98 2.00 L14.00 4.02 L13.01 5.73 Z"/><circle cx="8" cy="8" r="2.1"/></svg> Settings';
       sb.onclick = () => ipcRenderer.send('open-settings'); about.before(sb);
     }
     openCode.classList.add('ghost'); openCode.textContent = 'Paste code'; openCode.title = 'Paste ship editor code or a modding script';
