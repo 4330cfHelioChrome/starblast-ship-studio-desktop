@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent } = require('../lib.js');
+const { resolveAppPath, resolveInside, safeFolderName, sortEntries, uniquePath, usableBounds, fileFromArgv, pushRecent } = require('../lib.js');
 
 const root = path.resolve('/srv/app');
 test('resolveAppPath serves files inside the app folder only', () => {
@@ -40,4 +40,18 @@ test('pushRecent puts the newest first, without repeats, up to the limit', () =>
   assert.deepEqual(pushRecent(['a', 'b', 'c'], 'b'), ['b', 'a', 'c']);
   assert.deepEqual(pushRecent(undefined, 'x'), ['x']);
   assert.equal(pushRecent(Array.from({ length: 10 }, (_, i) => 'f' + i), 'new').length, 10);
+});
+test('resolveInside keeps library paths inside the library', () => {
+  const r = path.resolve('/lib');
+  assert.equal(resolveInside(r, ''), r); assert.equal(resolveInside(r, 'a/b'), path.join(r, 'a', 'b'));
+  for (const bad of ['..', '../x', 'a/../../x', '/etc', 'a\0b', 5, undefined]) assert.equal(resolveInside(r, bad), null, String(bad));
+});
+test('safeFolderName accepts plain names only', () => {
+  assert.equal(safeFolderName(' Clan ships '), 'Clan ships'); assert.equal(safeFolderName('T5 fighters (new)'), 'T5 fighters (new)');
+  for (const bad of ['', ' ', '..', '.', 'a/b', 'a\\b', 'x:y', 'a*b', 'what?', 'end.', 'CON', 'nul.txt', 'a'.repeat(81)]) assert.equal(safeFolderName(bad), null, bad);
+});
+test('sortEntries puts folders first, then ships newest first (or by name)', () => {
+  const l = [{ type: 'file', name: 'b.txt', mtime: 5 }, { type: 'dir', name: 'Zed' }, { type: 'file', name: 'a10.txt', mtime: 9 }, { type: 'dir', name: 'alpha' }, { type: 'file', name: 'a2.txt', mtime: 1 }];
+  assert.deepEqual(sortEntries(l, 'date').map(e => e.name), ['alpha', 'Zed', 'a10.txt', 'b.txt', 'a2.txt']);
+  assert.deepEqual(sortEntries(l, 'name').map(e => e.name), ['alpha', 'Zed', 'a2.txt', 'a10.txt', 'b.txt']);
 });
