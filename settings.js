@@ -1,5 +1,5 @@
 // The Settings window: the keys of the program (can be changed), the offline copies of ships, the ship folder.
-const { BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const ctx = require('./ctx.js');
 const { ACTIONS, accelFromEvent, normalizeAccel, resolveShortcuts, STUDIO_KEYS } = require('./lib.js');
@@ -17,7 +17,7 @@ function state() {
   const r = resolveShortcuts(ctx.settings.shortcuts), cache = require('./cache.js').info();
   return {
     actions: ACTIONS.map(a => ({ id: a.id, label: a.label, group: a.group, def: a.def, key: r.keys[a.id], custom: r.keys[a.id] !== a.def })),
-    studioKeys: [...STUDIO_KEYS], offline: { enabled: ctx.settings.offlineCache !== false, ...cache }, libraryDir: ctx.settings.libraryDir || '',
+    version: app.getVersion(), studioKeys: [...STUDIO_KEYS], offline: { enabled: ctx.settings.offlineCache !== false, ...cache }, libraryDir: ctx.settings.libraryDir || '',
   };
 }
 function init() {
