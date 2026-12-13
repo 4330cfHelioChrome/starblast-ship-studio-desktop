@@ -309,7 +309,7 @@ function separate(ship, id) {
 }
 // Wing to body: the game cannot make a one-sided wing, but it can make a body, and a body turned 90 degrees lies sideways like a wing. Every ring of the wing becomes a
 // section of the body: a flat diamond (leading edge, the bump on top and below, trailing edge), spaced along the span. The body replaces the wing (same key if free).
-// A wing on the middle line (offset.x 0) gets offset.x 0.01, because the game only mirrors a body that sits off center. Returns the new id, or null.
+// A wing on the middle line (offset.x 0) gets offset.x 0.01, because the game only mirrors a body that sits off center. Returns the new ids [right, left] (a mirrored wing becomes two single bodies, KEY and KEY_L), or null.
 function wingToBody(ship, id) {
   const [g, k] = split(id); const w = partOf(ship, id); if (g !== 'wings' || !w) return null;
   const len = listOf(w.length), wid = listOf(w.width), ang = listOf(w.angle), pos = listOf(w.position);
@@ -332,7 +332,8 @@ function wingToBody(ship, id) {
   const key = freeKey(ship, 'bodies', k); ship.bodies[key] = b;
   const out = {}; for (const kk of Object.keys(ship.wings)) if (kk !== k) out[kk] = ship.wings[kk]; ship.wings = out;
   for (const q of ['wings', 'bodies', 'tori']) for (const pk of Object.keys(ship[q] || {})) if (ship[q][pk] && ship[q][pk].parent === id) ship[q][pk].parent = 'bodies.' + key;
-  return 'bodies.' + key;
+  const two = separate(ship, 'bodies.' + key);                                     // a mirrored wing becomes the pair KEY and KEY_L at once, two single bodies the game can show
+  return two || ['bodies.' + key];
 }
 // mirror on / off for a part (off: a single free part)
 function setMirror(ship, id, on) {
