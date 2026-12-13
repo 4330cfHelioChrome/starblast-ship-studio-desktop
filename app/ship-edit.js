@@ -30,8 +30,8 @@ function parts(ship) {
 }
 // Starblast builds a body that sits off center (offset.x not 0), and every wing, twice: the part and its mirror image. `mirror: false` (this Studio's own
 // key) turns that off, so the part is a single, free object. (The game itself ignores the key and still mirrors: see the export note.)
-const isMirrored = (g, p) => p.mirror !== false && (g === 'wings' || (g === 'bodies' && !!(p.offset && Number(p.offset.x) !== 0)));
-const canMirror = (g, p) => g === 'wings' || g === 'bodies';
+const isMirrored = (g, p) => g === 'wings' || (g === 'bodies' && p.mirror !== false && !!(p.offset && Number(p.offset.x) !== 0));
+const canMirror = (g, p) => g === 'bodies';          // the game always mirrors a wing and cannot make a single one
 const split = id => { const i = id.indexOf('.'); return [id.slice(0, i), id.slice(i + 1)]; };
 const partOf = (ship, id) => { const [g, k] = split(id); return ship && ship[g] && ship[g][k]; };
 
@@ -299,7 +299,7 @@ function mirrorBody(b) {
 // Separate: one part with its mirror image becomes two independent parts, KEY_R and KEY_L. Returns [rightId, leftId] or null.
 function separate(ship, id) {
   const p = partOf(ship, id); if (!p) return null;
-  const [g, k] = split(id); if (!isMirrored(g, p)) return null;
+  const [g, k] = split(id); if (g === 'wings' || !isMirrored(g, p)) return null;          // a wing cannot be separated: the game mirrors every wing, whatever the code says
   const left = g === 'bodies' ? mirrorBody(p) : Object.assign(clone(p), { mirror: false, flip: true });
   if (g === 'wings') { left.offset = Object.assign({ x: 0, y: 0, z: 0 }, left.offset); left.offset.x = r2(-(Number(left.offset.x) || 0)); p.mirror = false; delete p.flip; }
   else { bakeBody(left); bakeBody(p); }                                   // bodies: two ordinary single bodies, as the game itself can show
@@ -462,6 +462,7 @@ function validate(ship) {
   if (!(Number(ship.mass) > 0) && !(ship.specs && ship.specs.ship && ship.specs.ship.mass)) add('', 'warn', 'The ship has no mass.');
   for (const q of P) {
     const p = partOf(ship, q.id), [g, k] = split(q.id), name = k;
+    if (g === 'wings' && p.mirror === false) add(q.id, 'warn', `Wing ${name} has "mirror": false. The game ignores it and builds the wing on both sides, as the preview now does. For a one-sided shape use a body.`);
     if (g === 'bodies') {
       const py = listOf(p.position && p.position.y), W = listOf(p.width), H = listOf(p.height), px = listOf(p.position && p.position.x);
       if (Math.min(py.length, W.length, H.length) < 2) add(q.id, 'error', `${name}: a body needs at least two sections (Pos Y, Width and Height lists).`);
