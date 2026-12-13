@@ -217,7 +217,7 @@ const lib = (() => {
     data = d; render();
   }
   function newFolder() {
-    if (!data || !data.root) return;
+    if (!data) return;
     const row = E('span', 'newf'), inp = E('input'); inp.type = 'text'; inp.placeholder = 'Folder name'; inp.setAttribute('aria-label', 'Name of the new folder'); inp.style.cssText = 'background:var(--panel,#151921);color:var(--text,#e8eaee);border:1px solid var(--line2,#2b313b);padding:5px 8px;font:inherit;font-size:13px;width:150px';
     const ok = E('button', 'dbtn', 'Create'); ok.type = 'button'; const no = E('button', 'dbtn ghost', 'Cancel'); no.type = 'button';
     row.append(inp, ok, no); const t = root.querySelector('.tools'); t.prepend(row); inp.focus();
