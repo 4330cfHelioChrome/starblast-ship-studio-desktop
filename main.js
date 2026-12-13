@@ -74,7 +74,7 @@ function createWindow(opts = {}) {
   win.on('focus', () => { lastFocused = win; });
   win.on('close', () => { if (ctx.wins.size === 1) { S().maximized = win.isMaximized(); if (!win.isMaximized() && !win.isMinimized()) S().bounds = win.getBounds(); ctx.saveSettings(); } });
   const id = win.webContents.id;
-  win.on('closed', () => { ctx.wins.delete(win); ctx.docs.delete(id); if (lastFocused === win) lastFocused = null; if (!ctx.wins.size) require('./library.js').closeThumbs(); });
+  win.on('closed', () => { ctx.wins.delete(win); ctx.docs.delete(id); autoClear(id); if (lastFocused === win) lastFocused = null; if (!ctx.wins.size) require('./library.js').closeThumbs(); });
   guard(win);
   win.webContents.on('page-title-updated', e => e.preventDefault());       // the title is made here: file name + a dot when there are unsaved changes
   // closing or reloading with changes that were not saved: the page asks (Electron needs this handler, or the window just would not close)
@@ -96,7 +96,20 @@ function createWindow(opts = {}) {
 }
 
 /* ---------- the document of a window: its file, and whether it has unsaved changes ---------- */
-ipcMain.on('doc:dirty', (e, dirty) => { const w = ctx.winOf(e.sender); if (!w) return; docOf(w).dirty = !!dirty; refreshTitle(w); });
+ipcMain.on('doc:dirty', (e, dirty) => { const w = ctx.winOf(e.sender); if (!w) return; docOf(w).dirty = !!dirty; refreshTitle(w); if (!dirty) autoClear(e.sender.id); });
+ipcMain.on('app-version', e => { e.returnValue = app.getVersion(); });
+
+/* ---------- autosave: unsaved work is kept in a recovery file; it goes away when the ship is saved or the window is closed on purpose ---------- */
+const autoDir = () => path.join(app.getPath('userData'), 'autosave');
+function autoPut(id, text) { try { fs.mkdirSync(autoDir(), { recursive: true }); fs.writeFileSync(path.join(autoDir(), `w${id}.json`), JSON.stringify({ text, t: Date.now() })); } catch (e) {} }
+function autoClear(id) { try { fs.unlinkSync(path.join(autoDir(), `w${id}.json`)); } catch (e) {} }
+function autoTake() {                                                         // what a crash or power cut left behind (and remove it)
+  const out = [];
+  try { for (const n of fs.readdirSync(autoDir())) { if (!/^w\d+\.json$/.test(n)) continue; const f = path.join(autoDir(), n); try { const o = JSON.parse(fs.readFileSync(f, 'utf8')); if (o && typeof o.text === 'string' && o.text.trim()) out.push(o); } catch (e) {} try { fs.unlinkSync(f); } catch (e) {} } } catch (e) {}
+  return out.sort((a, b) => a.t - b.t);
+}
+ipcMain.on('autosave:put', (e, text) => { if (typeof text === 'string' && text.length < MAX_FILE_AUTO) autoPut(e.sender.id, text); });
+const MAX_FILE_AUTO = 5 * 1024 * 1024;
 ipcMain.on('doc:opened', (e, same) => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.inPlace = !!same && !!d.file; refreshTitle(w); if (d.file && !same) ctx.toast(w, 'This file was converted to ship editor code: Save asks where to put it.'); });
 ipcMain.on('doc:new', e => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.file = null; d.inPlace = false; refreshTitle(w); });
 
@@ -124,7 +137,7 @@ ctx.openFile = (file, win) => {
 };
 async function openDialog(win) {
   const r = await dialog.showOpenDialog(win || undefined, { title: 'Open ship file', defaultPath: S().openDir || S().saveDir || app.getPath('documents'), properties: ['openFile'],
-    filters: [{ name: 'Ship code', extensions: ['txt', 'js', 'json', 'coffee'] }, { name: 'All files', extensions: ['*'] }] });
+    filters: [{ name: 'Ship code', extensions: ['txt', 'js', 'json', 'coffee', 'ship'] }, { name: 'All files', extensions: ['*'] }] });
   if (r.canceled || !r.filePaths[0]) return;
   S().openDir = path.dirname(r.filePaths[0]); ctx.openFile(r.filePaths[0], win);
 }
@@ -182,7 +195,7 @@ async function finishShipSave(win, p, tmp, name) {
   if (p.mode === 'inplace' && d.file) target = d.file;
   else if (p.mode === 'library' && p.dir) target = uniquePath(p.dir, name);
   else {
-    const r = await dialog.showSaveDialog(win || undefined, { title: 'Save ship', defaultPath: d.file || path.join(require('./library.js').cwd() || S().saveDir || app.getPath('documents'), name), filters: [{ name: 'Ship editor code', extensions: ['txt'] }] });
+    const r = await dialog.showSaveDialog(win || undefined, { title: 'Save ship', defaultPath: d.file || path.join(require('./library.js').cwd() || S().saveDir || app.getPath('documents'), name), filters: [{ name: 'Ship editor code', extensions: ['txt'] }, { name: 'Ship file (.ship)', extensions: ['ship'] }] });
     if (r.canceled || !r.filePath) return false;
     target = r.filePath; S().saveDir = path.dirname(target); ctx.saveSettings();
   }
@@ -327,7 +340,10 @@ app.whenReady().then(() => {
   require('./settings.js').init();
   buildMenu();
   const f = fileFromArgv(process.argv);                                     // started with a ship file (Open with ...)
-  createWindow(f ? { open: (() => { try { return { text: fs.readFileSync(f, 'utf8'), file: f }; } catch (e) { return null; } })() } : {});
+  const rec = autoTake();
+  const keep = rec.length && dialog.showMessageBoxSync({ type: 'question', buttons: ['Recover', 'Discard'], defaultId: 0, cancelId: 1, title: 'Recover unsaved work', message: rec.length === 1 ? 'The program closed with a ship that was not saved.' : `The program closed with ${rec.length} ships that were not saved.`, detail: 'Recover opens them again. Save them to keep them.' }) === 0;
+  if (keep) for (const o of rec) { const w = createWindow({ open: { text: o.text, file: null } }); setTimeout(() => { if (ctx.wins.has(w) && !docOf(w).file) { autoPut(w.webContents.id, o.text); ctx.toast(w, 'Recovered. Save it to keep it.'); } }, 4000); }
+  if (!keep || f) createWindow(f ? { open: (() => { try { return { text: fs.readFileSync(f, 'utf8'), file: f }; } catch (e) { return null; } })() } : {});
   if (f) addRecent(f);
   setTimeout(() => checkUpdates(false), 4000);
   app.on('activate', () => { if (!ctx.wins.size) createWindow(); });
