@@ -1,4 +1,5 @@
 # Builds the installers and attaches them to a GitHub release when a version tag is pushed (git tag v0.1.0 && git push --tags).
+# The release is published at once (releaseType "release"): the files are attached to it whether it was made by this build or by hand on the website first.
 # The installed programs check these releases for updates.
 name: Release
 on:
