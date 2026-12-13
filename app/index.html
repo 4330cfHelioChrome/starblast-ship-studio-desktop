@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxlhjwhe"><script src="model.js?v=mxlhjwhe"></script><script src="parse.js?v=mxlhjwhe"></script><script src="textures.js?v=mxlhjwhe"></script><script src="editor.js?v=mxlhjwhe"></script><script src="ship-edit.js?v=mxlhjwhe"></script><script src="workspace.js?v=mxlhjwhe"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxlhmyzl"><script src="model.js?v=mxlhmyzl"></script><script src="parse.js?v=mxlhmyzl"></script><script src="textures.js?v=mxlhmyzl"></script><script src="editor.js?v=mxlhmyzl"></script><script src="ship-edit.js?v=mxlhmyzl"></script><script src="workspace.js?v=mxlhmyzl"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -392,6 +392,8 @@ const viewer = (() => {
         if (tn > 0.5) {
           float base = min(col.g, col.b); glow = max(col.r - base, 0.0);
           col = (uMatOn > 0.5 ? ramp(base) : vec3(base)) + shipC * glow;                           // the grey follows the material, the ship colour stays
+        } else if (uMatOn > 0.5 && abs(vTile.y * 8.0 + vTile.x - 6.0) < 0.5) {
+          col = ramp(clamp(lum * 1.15, 0.0, 1.0));                                              // texture 6 is a plain hull plate: it follows the material
         } else if (col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
           col = uGlass * clamp(lum / 0.28, 0.55, 1.6);                                          // cockpit glass: its colour is part of the material
         } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
