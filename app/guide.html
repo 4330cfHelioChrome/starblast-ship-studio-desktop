@@ -37,23 +37,24 @@
 <figure><img src="guide-img/overview.jpg" alt="The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right." loading="lazy"><figcaption>The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right.</figcaption></figure>
 
 <ol>
-<li>Press <b>Find ship</b> (<kbd>Ctrl+K</kbd>) to load a ship that is already in the game, or <b>Open code</b> to paste your own. The Studio starts with the Fly.</li>
-<li>Click a part in the 3D view, or its name in the Workspace. Properties shows its numbers.</li>
-<li>Move it with <kbd>G</kbd>, turn it with <kbd>R</kbd>, scale it with <kbd>S</kbd>, or use the tools above the 3D view.</li>
-<li>Press <b>Save</b> (<kbd>Ctrl+S</kbd>) to download the ship as ship editor code (.txt). In the ship editor use <i>Load ship</i>.</li>
+<li>Load a ship: <b>File → Find ship</b> (<kbd>Ctrl+K</kbd>) for a ship that is already in the game, <b>File → Open code</b> to paste your own, or <b>File → New ship</b> for a starting ship. The Studio starts with the Fly.</li>
+<li>Click a part in the 3D view, or its name in the Workspace. Properties shows its numbers, and the status bar at the bottom lists the keys you can use now.</li>
+<li>Move it with <kbd>G</kbd>, turn it with <kbd>R</kbd>, scale it with <kbd>S</kbd>, or use the tools in the header of the 3D view. <kbd>Tab</kbd> (or the mode list at the left of the header) switches to Edit mode, where you shape its rings.</li>
+<li>Press <b>Save</b> (<kbd>Ctrl+S</kbd>) to download the ship as ship editor code (.txt); in the ship editor use <i>Load ship</i>. <b>File → Export</b> has modding code, pictures, 3D models and a turning picture or video.</li>
 </ol>
 <p>Every change you make rewrites the Code tab, and every change in the code shows in 3D. Comments you typed in the code are not kept when you edit with the mouse. <kbd>Ctrl+Z</kbd> undoes your mouse edits. Your work is autosaved in this browser.</p>
 
 <h2 id="screen">The screen</h2>
-<figure><img src="guide-img/topbar.jpg" alt="The top row: file buttons on the left, Help, Guide and the sister sites on the right." loading="lazy"><figcaption>The top row: file buttons on the left, Help, Guide and the sister sites on the right.</figcaption></figure>
+<figure><img src="guide-img/topbar.jpg" alt="The top row: the menus (File, Edit, Add, View, Help), Find ship and Save, the sister sites on the right." loading="lazy"><figcaption>The top row: the menus (File, Edit, Add, View, Help), Find ship and Save, the sister sites on the right.</figcaption></figure>
 
 <table class="keys">
+<tr><td>File · Edit · Add · View · Help</td><td>The menu bar, as in Blender. <b>File</b>: New ship, Open code, Find ship, Save, Export. <b>Edit</b>: Undo, Redo, Duplicate, Delete, Link, More tools, Edit mode, Proportional editing, Snap, Check, Options. <b>Add</b>: new parts and reference images. <b>View</b>: camera views, Grid, Axes, X-ray, the View and Look menus, Fire. <b>Help</b>: quick help, this guide, Report a bug. Once a menu is open, moving along the bar opens the others; the arrow keys work too.</td></tr>
 <tr><td>Find ship</td><td>Search the ships and mods of the Starblast Ship Index and load one (read live from its original source; nothing is stored here). <kbd>Esc</kbd> closes it.</td></tr>
-<tr><td>Open code</td><td>Paste or open ship editor code, a ship object (JSON) or a modding script. If the script holds several ships you pick one.</td></tr>
+<tr><td>File → Open code</td><td>Paste or open ship editor code, a ship object (JSON) or a modding script. If the script holds several ships you pick one.</td></tr>
 <tr><td>Save</td><td>Download the ship as ship editor code (<kbd>Ctrl+S</kbd>). See <a href="#save">Saving and export</a>.</td></tr>
-<tr><td>New ship</td><td>Start again from the Fly (asks first if you have unsaved changes).</td></tr>
-<tr><td>Export ▾</td><td>Modding code, pictures, 3D models and the texture map (<kbd>Ctrl+E</kbd>).</td></tr>
-<tr><td>Help / Guide</td><td>Help shows the main controls at a glance; Guide is this page.</td></tr>
+<tr><td>File → New ship</td><td>Start from the Fly, a blank ship or a template: Fighter, Interceptor, Gunship, Ramming ship (asks first if you have unsaved changes).</td></tr>
+<tr><td>File → Export</td><td>Modding code, pictures, 3D models, the texture map and a turning picture or video (<kbd>Ctrl+E</kbd>).</td></tr>
+<tr><td>Help</td><td>The Help menu: Quick help (the main controls at a glance), this guide, Report a bug.</td></tr>
 </table>
 <h3>Workspace (left)</h3>
 <p>The list of every part: bodies, wings, rings, then the reference pictures. A click selects, <kbd>Shift</kbd>+click selects a range, <kbd>F2</kbd> or a second click renames, the dot at the end of a row hides the part, and dragging a part onto another makes it a child. <b>Filter parts</b> searches by name.</p>
@@ -69,19 +70,22 @@
 </div>
 
 <h3>3D view (middle)</h3>
-<p>Above it: the tools (Select, Move, Rotate, Scale), the <b>Upgrade</b> switch (None / Full / Range: how the cannon shots are drawn; it starts on Full), <b>Fire</b>, <b>Undo</b> and <b>Redo</b>. On a touch screen <b>Multi</b> and <b>Section</b> stand in for <kbd>Shift</kbd> and <kbd>Alt</kbd>. Below it are three groups of buttons:</p>
-<figure><img src="guide-img/toolbar.jpg" alt="The buttons under the 3D view: Edit, Show and Camera." loading="lazy"><figcaption>The buttons under the 3D view: Edit, Show and Camera.</figcaption></figure>
+<p>Its header has two lines. The first: the <b>mode</b> (Object mode or Edit mode, the same as <kbd>Tab</kbd>), the tools (Select, Move, Rotate, Scale), the <b>Upgrade</b> switch (None / Full / Range: how the cannon shots are drawn; it starts on Full) and <b>Fire</b>. On a touch screen <b>Multi</b> and <b>Section</b> stand in for <kbd>Shift</kbd> and <kbd>Alt</kbd>. The second line holds editing, display, camera and look; Undo and Redo are in the Edit menu (<kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd>).</p>
+<figure><img src="guide-img/toolbar.jpg" alt="The header of the 3D view." loading="lazy"><figcaption>The header of the 3D view.</figcaption></figure>
 
 <table class="keys">
-<tr><td>EDIT</td><td><b>Prop</b> (proportional editing), <b>Edit</b> (edit mode), <b>Snap</b> and its step (1, 2, 5, 10, 25 units).</td></tr>
-<tr><td>SHOW</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> and <b>View ▾</b>.</td></tr>
-<tr><td>CAMERA</td><td><b>Invert up/down</b> swaps the direction of up / down dragging; <b>Top, Bottom, Side, Front, 3D</b> set the view.</td></tr>
-<tr><td>LOOK</td><td><b>Material</b> shows the ship in one of the materials of the Elite Commander Pass: Zinc (the standard: matte, with a light steel-blue cockpit), Alloy, Carbon, Titanium or Gold. Each has its own grey tones, its own shine and its own cockpit colour: Alloy has wide, bright white reflections; Carbon is nearly matte and black, but it makes the ship colour paler; Titanium is dark with small, hard white highlights; Gold shines in wide yellow bands and turns red parts orange and yellow where the light hits. It is a preview only: the material is not part of the ship code and is not exported (a PNG picture of the 3D view does show it), and it is approximate, made from pictures and a recording of the game. Your choice is remembered. <b>Laser</b> next to it changes the shape of the shots (Single, Double, Digital or Lightning): its picture is laid over every shot and each of its trailing pieces. Also a preview only.</td></tr>
+<tr><td>Edit</td><td><b>Prop</b> (proportional editing), <b>Snap</b> and its step (1, 2, 5, 10, 25 units), and the <b>Pivot</b> (middle of the selection, each part, ship origin).</td></tr>
+<tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> and <b>View ▾</b>.</td></tr>
+<tr><td>Camera ▾</td><td><b>Invert up/down</b> swaps the direction of up / down dragging; <b>Top, Bottom, Side, Front, 3D</b> set the view.</td></tr>
+<tr><td>Look ▾</td><td><b>Material</b> shows the ship in one of the materials of the Elite Commander Pass: Zinc (the standard: matte, with a light steel-blue cockpit), Alloy, Carbon, Titanium or Gold. Each has its own grey tones, its own shine and its own cockpit colour: Alloy has wide, bright white reflections; Carbon is nearly matte and black, but it makes the ship colour paler; Titanium is dark with small, hard white highlights; Gold shines in wide yellow bands and turns red parts orange and yellow where the light hits. It is a preview only: the material is not part of the ship code and is not exported (a PNG picture of the 3D view does show it), and it is approximate, made from pictures and a recording of the game. Your choice is remembered. <b>Laser</b> next to it changes the shape of the shots (Single, Double, Digital or Lightning): its picture is laid over every shot and each of its trailing pieces. Also a preview only.</td></tr>
 </table>
 <p>The <b>View</b> menu hides whole kinds of parts (bodies, wings, rings) or the booster flames for a moment, shows everything again, sets the selection highlight (outline, all edges, off) and the <b>field of view</b> (35° is the default; zooming moves the camera and does not change it).</p>
 <figure><img src="guide-img/viewmenu.jpg" alt="The View menu." loading="lazy"><figcaption>The View menu.</figcaption></figure>
 
-<p>Under the buttons: the cannon summary, and the <b>Ship color</b>: eight swatches and a hue slider. The color-based textures follow it, and so do exported textures.</p>
+<p>The <b>Look</b> menu also holds the <b>Ship color</b>: eight swatches and a hue slider. The color-based textures follow it, and so do exported textures.</p>
+<p><b>Status bar</b> (at the bottom): the keys for what you are doing now (selecting, Edit mode, a move in progress ...), the selection, and the cannon summary on the right. The gaps between the Workspace, the 3D view and Properties can be dragged to make a panel wider (double-click: back to the standard width). In Properties, a click on a section title (Basics, Upgrades, Location ...) folds the section; the Studio remembers which ones are folded.</p>
+<figure><img src="guide-img/statusbar.jpg" alt="The status bar: the keys for what you are doing now, the selection, the cannon summary." loading="lazy"><figcaption>The status bar: the keys for what you are doing now, the selection, the cannon summary.</figcaption></figure>
+
 <h3>Properties and Code (right)</h3>
 <p><b>Properties</b> shows the selected part's numbers; with nothing selected it shows the ship itself (see <a href="#stats">Stats</a>). <b>Code</b> is the ship's CoffeeScript (see <a href="#code">The code box</a>). Every number box calculates: type <kbd>20 + 60 * 2</kbd> and press Enter to get 140 (use commas between the entries of a list). Up / Down change a number (Shift ×10, Alt ×0.1).</p>
 
@@ -126,7 +130,7 @@
 <tr><td><kbd>Home</kbd> or <kbd>Shift+C</kbd></td><td>Fit the whole ship.</td></tr>
 <tr><td>Number pad</td><td><kbd>1</kbd> front, <kbd>3</kbd> right, <kbd>7</kbd> top; with <kbd>Ctrl</kbd> the opposite side. <kbd>5</kbd> perspective on / off, <kbd>0</kbd> the angled view, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>2</kbd> turn in steps of 15°.</td></tr>
 </table>
-<p>The <b>compass</b> at the top right of the 3D view has six balls, both ends of X, Y and Z. Click one to look along that axis; click the selected ball again to look from the opposite end (Top ↔ Bottom, Front ↔ Rear, Right ↔ Left). The hovered ball is highlighted. The camera buttons Top, Bottom, Side, Front and 3D do the same.</p>
+<p>The <b>compass</b> at the top right of the 3D view has six balls, both ends of X, Y and Z. Click one to look along that axis; click the selected ball again to look from the opposite end (Top ↔ Bottom, Front ↔ Rear, Right ↔ Left). The hovered ball is highlighted. The <b>Camera ▾</b> menu in the header of the 3D view and the <b>View</b> menu at the top have the same views (Top, Bottom, Side, Front, 3D) and <i>Invert up / down dragging</i>.</p>
 <figure><img src="guide-img/compass.jpg" alt="The compass." loading="lazy"><figcaption>The compass.</figcaption></figure>
 
 <p>A view along an axis is orthographic (flat, no perspective) and the grid is drawn on the plane you are looking at. Turning the camera by hand brings perspective and the floor grid back. Editing never moves the camera: moving or scaling a part, undo and code edits keep your zoom, position and angle.</p>
@@ -134,7 +138,7 @@
 <h2 id="edit">Edit mode (Tab)</h2>
 <figure><img src="guide-img/edit.jpg" alt="Edit mode: the other parts are see-through, the body shows its rings of points; the selected rings are yellow." loading="lazy"><figcaption>Edit mode: the other parts are see-through, the body shows its rings of points; the selected rings are yellow.</figcaption></figure>
 
-<p>Select a body, wing or ring and press <kbd>Tab</kbd> (or the <b>Edit</b> button). The other parts turn see-through and every section of the part shows as a ring of points. <kbd>Tab</kbd> again (or <kbd>Esc</kbd> with nothing selected) leaves it. Parts that are not selected are not highlighted when the mouse is over them.</p>
+<p>Select a body, wing or ring and press <kbd>Tab</kbd>, or choose <b>Edit</b> in the mode list at the left of the 3D view header (<b>Edit → Edit mode</b> in the menus does the same). The other parts turn see-through and every section of the part shows as a ring of points. <kbd>Tab</kbd> again (or <kbd>Esc</kbd> with nothing selected, or <b>Object</b> in the mode list) leaves it. Parts that are not selected are not highlighted when the mouse is over them. The status bar shows the keys of Edit mode while you are in it.</p>
 <ul>
 <li>Click a ring to select it (<kbd>Shift</kbd>+click adds, <kbd>A</kbd> selects all rings, <kbd>Esc</kbd> clears, <kbd>B</kbd> box-selects). <kbd>G</kbd> moves and <kbd>S</kbd> scales the selected rings, or use the handles. <kbd>Numpad +</kbd> / <kbd>Numpad -</kbd> select more / fewer rings.</li>
 <li><kbd>Alt</kbd>+click selects <b>one point</b> of a ring. <kbd>G</kbd> pulls that point: the ring stretches towards it and the opposite side stays put (the game stores a body as sections with a width and a height, so a point cannot leave its ring). Moving along the ship moves the whole section.</li>
@@ -142,7 +146,7 @@
 <li><kbd>F</kbd> <b>fills</b> an open end: select the first or last ring and a flat ring of width 0 closes it. <kbd>M</kbd> <b>merges</b> the selected rings at their middle into one point.</li>
 <li><kbd>W</kbd> <b>subdivides</b>: a new ring between two selected neighbouring rings. <kbd>Ctrl+B</kbd> <b>bevels</b> the selected rings (not the end ones): each ring is replaced by two, cutting the corner of the profile; again for a finer cut.</li>
 <li><kbd>X</kbd> / <kbd>Delete</kbd> deletes the selected rings (at least two stay; with no rings selected nothing is deleted).</li>
-<li><kbd>O</kbd> turns <b>proportional editing</b> on (also the <b>Prop</b> button): moving or scaling rings also pulls the rings next to them, less and less with distance (Options sets how many).</li>
+<li><kbd>O</kbd> turns <b>proportional editing</b> on (also the <b>Prop</b> button): moving or scaling rings also pulls the rings next to them, less and less with distance within a radius, shown as a circle round the selected rings in Edit mode. Drag the edge of the circle, use the wheel during G / S, or type the radius in Options.</li>
 <li><b>Mirror editing</b> (Options): a body separated from its mirror image (names ending in <code>_L</code> or <code>_mirror</code>) follows: the same change is made, mirrored, on the other side.</li>
 </ul>
 <p>In Edit mode <kbd>W</kbd> and <kbd>E</kbd> are Subdivide and Extrude, so use <kbd>1</kbd>–<kbd>4</kbd> for the tools there.</p>
@@ -152,9 +156,9 @@
 <figure><img src="guide-img/options.jpg" alt="The Options menu." loading="lazy"><figcaption>The Options menu.</figcaption></figure>
 
 <ul>
-<li><b>Pivot</b>: what turning and scaling goes round: the middle of the selection (the gaps between parts turn and scale too), each part by itself, or the ship's origin. (<kbd>,</kbd>)</li>
+<li><b>Pivot</b>: what turning and scaling goes round: the middle of the selection (the gaps between parts turn and scale too), each part by itself, or the ship's origin. (<kbd>,</kbd>) It is in the header of the 3D view, next to Snap.</li>
 <li><b>Snap to</b>: with Snap on, moves snap to grid steps, or to the <i>points of other parts</i> (a yellow circle shows the point; with an axis key the move snaps along that axis).</li>
-<li><b>Proportional editing</b> (always off when the page opens) and its <b>Falloff</b>; <b>Mirror editing</b>.</li>
+<li><b>Proportional editing</b> (always off when the page opens) and its <b>Radius</b> (in the units of the ship code); <b>Mirror editing</b>.</li>
 <li><b>Wrap the pointer at the view edge</b>: like Blender, the pointer comes out on the other side while you drag. The browser locks the pointer for this and shows its own “press Esc” note, so it is off by default.</li>
 <li><b>Animate booster flames</b> and <b>Picture</b> quality: see <a href="#speed">If it feels slow</a>.</li>
 </ul>
@@ -230,7 +234,7 @@
 <p>While you drag a floating window, targets appear at the left and right edge of the page area and between docked windows. Move over one: a blue preview shows where the window will take its place; letting go docks it there (hold <kbd>Shift</kbd> to switch this off). The order of the windows and the layout are remembered in this browser.</p>
 <figure><img src="guide-img/phone.jpg" alt="On a phone the Workspace, 3D model, Properties and Code are four tabs." loading="lazy"><figcaption>On a phone the Workspace, 3D model, Properties and Code are four tabs.</figcaption></figure>
 
-<p>On narrower screens the four panes are tabs. Touch: tap to select, drag to turn the view, two fingers to move and pinch to zoom, <b>Multi</b> and <b>Section</b> instead of <kbd>Shift</kbd> and <kbd>Alt</kbd>, and the <b>Edit</b> button instead of <kbd>Tab</kbd>. Drag the handles on the selection to move, turn or scale.</p>
+<p>On narrower screens the four panes are tabs. Touch: tap to select, drag to turn the view, two fingers to move and pinch to zoom, <b>Multi</b> and <b>Section</b> instead of <kbd>Shift</kbd> and <kbd>Alt</kbd>, and the mode list instead of <kbd>Tab</kbd>. Drag the handles on the selection to move, turn or scale. On a phone the two header rows of the 3D view scroll sideways (swipe them), menus open where they fit on the screen, and submenus such as File → Export open inside their menu.</p>
 <p>For touch screens the small controls (the eye dots, the fold arrows in the Workspace, the footer links) get larger tap areas, and the code box has a name for screen readers. If your system asks for reduced motion, the page does not animate.</p>
 
 <h2 id="code">The code box</h2>
@@ -241,14 +245,14 @@
 
 <h2 id="save">Saving and export</h2>
 <table class="keys">
-<tr><td>Save (<kbd>Ctrl+S</kbd>)</td><td>Downloads ship editor code (.txt) for the ship editor's <i>Load ship</i>. Also <b>Download</b> and <b>Copy code</b> in the Code tab.</td></tr>
-<tr><td>Export ▾ (<kbd>Ctrl+E</kbd>)</td><td>Modding code (.js, the ship as a JSON string for a mod's <code>ships</code> list), image (PNG, also with a transparent background), 3D model with textures, texture map, OBJ, binary FBX (X sideways, Y up, Z along the ship), ship editor code.</td></tr>
+<tr><td>Save (<kbd>Ctrl+S</kbd>)</td><td>Downloads ship editor code (.txt) for the ship editor's <i>Load ship</i>. <b>File → Copy the code</b> and <b>File → Download the code</b> (also in the Code tab) do the same through the clipboard or a download.</td></tr>
+<tr><td>File → Export (<kbd>Ctrl+E</kbd>)</td><td>Modding code (.js, the ship as a JSON string for a mod's <code>ships</code> list), image (PNG, also with a transparent background), 3D model with textures, texture map, OBJ, binary FBX (X sideways, Y up, Z along the ship), turning picture (GIF), turning video (WebM), ship editor code.</td></tr>
 </table>
 <figure><img src="guide-img/export.jpg" alt="The Export menu." loading="lazy"><figcaption>The Export menu.</figcaption></figure>
 
 <h3>Textures in Blender and other tools</h3>
 <p><b>Texture map (PNG)</b> saves the 8 × 8 sheet of the game's textures as one picture (tile <i>n</i> is at column <i>n</i> mod 8, row <i>n</i> div 8). <b>3D model with textures</b> saves three files that belong together: the <code>.obj</code>, a <code>.mtl</code> that points at the PNG, and the PNG. Keep them in one folder and import the OBJ (Blender: File → Import → Wavefront). The UV coordinates already point into the sheet, so the model comes in textured. The FBX has the same UVs; load the PNG as its texture by hand. The tiles the game tints with the ship color are saved in the color the ship has when you export (change the Ship color first if you want another one). One limit: a texture that repeats along a long body is mapped once per face, so set the image's extension to <i>Repeat</i> if it looks cut off.</p>
-<p><b>Turning picture (GIF)</b> and <b>Turning video (WebM)</b> save the ship turning one full circle (GIF 360 px, WebM 480 px, with the current Look and laser). <b>New ship ▾</b> in the top bar starts from a blank ship or a template (fighter, interceptor, gunship, ram). <b>Report a bug ↗</b> opens a prefilled GitHub issue. Vertical bodies show Location as Y = up, Z = sideways; <b>Wing to body</b> says why it cannot convert (for example fewer than 2 rings).</p>
+<p><b>Turning picture (GIF)</b> and <b>Turning video (WebM)</b> save the ship turning one full circle (GIF 360 px, WebM 480 px, with the current Look and laser). <b>File → New ship</b> starts from the Fly, a blank ship or a template (Fighter, Interceptor, Gunship, Ramming ship). <b>Help → Report a bug</b> opens a GitHub issue already filled in with the version and your browser. Vertical bodies show Location as Y = up, Z = sideways; <b>Wing to body</b> says why it cannot convert (for example fewer than 2 rings).</p>
 <p>Your work is also autosaved in this browser and restored on your next visit. Reloading or closing the page with changes that were not saved, copied or exported asks first.</p>
 
 <h3>Desktop program</h3><p>For Windows and Linux there is also a program with the same Studio. On top of it, it keeps a <b>ship library</b> (a folder of your ships with their name, date and picture, and folders inside it that work like projects), opens ship files by double click, saves in place, works offline and lets you change the keys. Get it from the <a href="download.html">download page</a>.</p>
@@ -258,7 +262,7 @@
 <tr><td><kbd>Ctrl+K</kbd></td><td>Find a ship</td></tr>
 <tr><td><kbd>Ctrl+O</kbd></td><td>Open code</td></tr>
 <tr><td><kbd>Ctrl+S</kbd></td><td>Save as ship editor code</td></tr>
-<tr><td><kbd>Ctrl+E</kbd></td><td>Export menu</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>File → Export menu</td></tr>
 <tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Undo, redo</td></tr>
 <tr><td><kbd>Ctrl+F</kbd></td><td>Fire (on the Code tab: Find / Replace instead)</td></tr>
 <tr><td>Right-click</td><td>Menu of the tools for the selection</td></tr>
@@ -318,6 +322,8 @@
 <h2 id="speed">If it feels slow</h2>
 <ul>
 <li>The 3D view is only redrawn when something changes. The booster flames flicker only while <b>Fire</b> is on, or with <b>Options → Animate booster flames</b> (off by default).</li>
+<li>Like Blender, the Studio only works again on what changed: each part's shape is kept, and when you move or reshape one part only that part is built again and only its share of the graphics card's data is replaced. Ships with many parts stay smooth while you drag.</li>
+<li>The coloured code shows only the lines in sight (plus a margin), so typing in a long ship code stays quick.</li>
 <li><b>Options → Picture</b>: <i>Auto</i> uses at most 1.5 pixels per screen pixel and draws with fewer pixels while the page is slow; <i>Fast</i> uses the fewest; <i>Always sharp</i> uses every pixel of the screen. It starts on Fast; choose <i>Auto</i> or <i>Always sharp</i> for a crisper picture (your choice is remembered).</li>
 <li>The code text is written when the Code tab is on screen or the browser is idle, so editing with the Code tab hidden is lighter. Very large ships take a moment longer to write.</li>
 <li>Reference pictures stay in the browser; very large images slow drawing down a little. Hide them with their eye when you do not need them.</li>
