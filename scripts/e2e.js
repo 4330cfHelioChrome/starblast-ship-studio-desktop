@@ -26,7 +26,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   // an export of several files (OBJ + MTL + PNG) asks once and puts all three in the same folder
   let asked = 0; const dir2 = path.join(out, 'obj'); fs.mkdirSync(dir2);
   await app.evaluate(({ dialog }, d) => { global.__asked = 0; dialog.showSaveDialog = async () => { global.__asked++; return { canceled: false, filePath: d + '/ship.obj' }; }; }, dir2);
-  await w.click('#exportBtn'); await w.click('[data-export=objtex]'); await w.waitForTimeout(2500);
+  await w.click('.mbar[data-mb=file]'); await w.hover('#mbFile .mbitem:has-text("Export")'); await w.click('#mbFile .mbsub .mbitem:has-text("3D model with textures")'); await w.waitForTimeout(2500);
   asked = await app.evaluate(() => global.__asked);
   assert.equal(asked, 1, 'the save dialog should open once, not ' + asked + ' times');
   assert.deepEqual(fs.readdirSync(dir2).map(n => path.extname(n)).sort(), ['.mtl', '.obj', '.png'], 'OBJ + MTL + PNG expected, got ' + fs.readdirSync(dir2));
@@ -85,7 +85,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   assert.ok(!(await w.isVisible('.lib.on')), 'the library should close');
   console.log('library picture saved at', path.join(out, 'library.png'));
   // the Guide opens inside the program, other sites in the browser
-  const [g] = await Promise.all([app.waitForEvent('window'), w.click('a[href="guide.html"]')]);
+  const [g] = await Promise.all([app.waitForEvent('window'), (async () => { await w.click('.mbar[data-mb=help]'); await w.click('#mbHelp .mbitem:has-text("Guide")'); })()]);
   await g.waitForLoadState(); assert.ok(g.url().endsWith('/guide.html'), g.url());
   const dl = await w.evaluate(() => window.__dlg); console.log('page dialogs:', dl);
   assert.equal(errs.length, 0, errs.join('\n'));
