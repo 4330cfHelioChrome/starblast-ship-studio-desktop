@@ -164,24 +164,32 @@
 
   const PART_CACHE = new Map();
   function build(ship) {
-    const m = { vertices: [], faces: [], lasers: [], flames: [], sections: [] };
+    const m = { vertices: [], faces: [], lasers: [], flames: [], sections: [], parts: [] };
     const sc = num(ship.scale, 1);
+    const cap = 2 * (Object.keys(ship.bodies || {}).length + Object.keys(ship.wings || {}).length + Object.keys(ship.tori || {}).length) + 60;
     // Every face remembers its part ("bodies.main"), so the Studio can select parts by clicking the model.
     // The geometry of each part is remembered while its data (and the ship's scale) stays the same: when one part is edited, only that part is built again.
     const addPart = (id, part, make) => {
       const ck = id + '|' + sc + '|' + JSON.stringify(part);
       let c = PART_CACHE.get(ck);
+      if (c) { PART_CACHE.delete(ck); PART_CACHE.set(ck, c); }                   // most recently used last
       if (!c) {
         const pm = { vertices: [], faces: [], lasers: [], flames: [], sections: [] };
         make(pm);
         if (sc !== 1) { for (const p of pm.vertices) { p[0] *= sc; p[1] *= sc; p[2] *= sc; } for (const q of pm.flames) for (const p of q) { p[0] *= sc; p[1] *= sc; p[2] *= sc; } }
         c = pm; PART_CACHE.set(ck, c);
-        if (PART_CACHE.size > 800) PART_CACHE.delete(PART_CACHE.keys().next().value);
+        while (PART_CACHE.size > cap) PART_CACHE.delete(PART_CACHE.keys().next().value);   // the oldest go: the parts of this ship stay, old shapes of an edited part do not pile up
       }
       const off = m.vertices.length;
       for (const v of c.vertices) m.vertices.push(v);                          // the points are shared, never changed
-      for (const f of c.faces) { const i = f.i; m.faces.push({ i: [i[0] + off, i[1] + off, i[2] + off], tex: f.tex, part: f.part, seg: f.seg, side: f.side, uv: f.uv, key: id }); }
-      for (const q of c.sections) m.sections.push({ sec: q.sec, side: q.side, v: q.v.map(x => x + off), key: id });
+      // the faces and sections placed at this offset are kept too (nothing changes them): an unchanged part costs no new objects
+      if (!c.placed || c.placed.off !== off) {
+        c.placed = { off, faces: c.faces.map(f => { const i = f.i; return { i: [i[0] + off, i[1] + off, i[2] + off], tex: f.tex, part: f.part, seg: f.seg, side: f.side, uv: f.uv, key: id }; }),
+          sections: c.sections.map(q => ({ sec: q.sec, side: q.side, v: q.v.map(x => x + off), key: id })) };
+      }
+      m.parts.push({ key: id, geo: c, f0: m.faces.length, nf: c.faces.length });          // where each part's faces are (the 3D view refreshes only the parts that changed)
+      for (const f of c.placed.faces) m.faces.push(f);
+      for (const q of c.placed.sections) m.sections.push(q);
       for (const q of c.flames) { const f2 = q.slice(); f2.key = id; m.flames.push(f2); }
     };
     for (const key in (ship.bodies || {})) {

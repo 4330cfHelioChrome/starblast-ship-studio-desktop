@@ -8,16 +8,17 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxluqxb7"><script src="model.js?v=mxluqxb7"></script><script src="parse.js?v=mxluqxb7"></script><script src="textures.js?v=mxluqxb7"></script><script src="editor.js?v=mxluqxb7"></script><script src="ship-edit.js?v=mxluqxb7"></script><script src="templates.js?v=mxluqxb7"></script><script src="gif.js?v=mxluqxb7"></script><script src="workspace.js?v=mxluqxb7"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxsphc3n"><script src="model.js?v=mxsphc3n"></script><script src="parse.js?v=mxsphc3n"></script><script src="textures.js?v=mxsphc3n"></script><script src="editor.js?v=mxsphc3n"></script><script src="ship-edit.js?v=mxsphc3n"></script><script src="templates.js?v=mxsphc3n"></script><script src="gif.js?v=mxsphc3n"></script><script src="workspace.js?v=mxsphc3n"></script><script src="ui.js?v=mxsphc3n"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
+    <nav class="menubar" id="menubar" aria-label="Menus"><span class="menuwrap"><button type="button" class="mbar" data-mb="file" aria-haspopup="menu" aria-expanded="false">File</button><div id="mbFile" class="menu mbmenu" role="menu" hidden></div></span><span class="menuwrap"><button type="button" class="mbar" data-mb="edit" aria-haspopup="menu" aria-expanded="false">Edit</button><div id="mbEdit" class="menu mbmenu" role="menu" hidden></div></span><span class="menuwrap"><button type="button" class="mbar" data-mb="add" aria-haspopup="menu" aria-expanded="false">Add</button><div id="mbAdd" class="menu mbmenu" role="menu" hidden></div></span><span class="menuwrap"><button type="button" class="mbar" data-mb="view" aria-haspopup="menu" aria-expanded="false">View</button><div id="mbView" class="menu mbmenu" role="menu" hidden></div></span><span class="menuwrap"><button type="button" class="mbar" data-mb="help" aria-haspopup="menu" aria-expanded="false">Help</button><div id="mbHelp" class="menu mbmenu" role="menu" hidden></div></span></nav>
     <button type="button" class="dbtn" id="findShipBtn" title="Search the ships already in the game and load their code (Ctrl+K)">Find ship</button>
-    <button type="button" class="dbtn ghost" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
+    <button type="button" class="dbtn ghost legacy" id="openBtn" title="Open ship editor code or a modding script">Open code</button>
     <button type="button" class="dbtn" id="saveBtn" title="Save the ship as ship editor code (.txt), ready for the ship editor's Load ship (Ctrl+S)">Save</button>
-    <span class="menuwrap"><button type="button" class="dbtn ghost" id="newBtn" aria-haspopup="menu" aria-expanded="false" title="Start a new ship from the example ship (Fly) or from a small starting ship">New ship ▾</button>
+    <span class="menuwrap legacy"><button type="button" class="dbtn ghost" id="newBtn" aria-haspopup="menu" aria-expanded="false" title="Start a new ship from the example ship (Fly) or from a small starting ship">New ship ▾</button>
       <div id="newMenu" class="menu newmenu" role="menu" hidden></div></span>
-    <span class="menuwrap"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
+    <span class="menuwrap legacy"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
       <div id="exportMenu" class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-export="mod">Modding code (.js)</button>
         <button type="button" role="menuitem" data-export="png">Image (PNG)</button>
@@ -32,9 +33,9 @@
       </div></span>
     <span class="grow"></span>
     <a class="installbtn" href="download.html" title="Get the Studio as a program for Windows and Linux: ship library, offline, real file windows"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span>Install the program</span></a>
-    <button type="button" class="helpbtn" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="Quick help: the main controls at a glance"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg><span>Help</span></button>
-    <button type="button" class="helpbtn" id="bugBtn" title="Report a bug or an idea: opens a GitHub page with the version and the browser already filled in">Report a bug ↗</button>
-    <a class="helpbtn" href="guide.html" target="_blank" rel="noopener" title="The full guide: every tool and shortcut">Guide ↗</a>
+    <button type="button" class="helpbtn legacy" id="aboutBtn" aria-expanded="false" aria-controls="aboutBox" title="Quick help: the main controls at a glance"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg><span>Help</span></button>
+    <button type="button" class="helpbtn legacy" id="bugBtn" title="Report a bug or an idea: opens a GitHub page with the version and the browser already filled in">Report a bug ↗</button>
+    <a class="helpbtn legacy" id="guideLink" href="guide.html" target="_blank" rel="noopener" title="The full guide: every tool and shortcut">Guide ↗</a>
   </div>
 <span class="mastr"><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-ship-index/" title="Browse and compare every ship: the Starblast Ship Index">Ship Index <span aria-hidden="true">↗</span></a><a class="sitelink" href="https://4330cfheliochrome.github.io/starblast-sector-index/" title="Which sectors are open right now: the Starblast Sector Index">Sector Index <span aria-hidden="true">↗</span></a></span></header>
   <div id="aboutBox" class="aboutbox" hidden>
@@ -86,37 +87,34 @@
     </section>
     <section id="paneModel" class="dpane" role="tabpanel" aria-label="3D model">
       <h2 class="shiptitle" id="codeTitle">Ship</h2>
-      <div class="tools" id="tools" role="toolbar" aria-label="Tools">
-        <button type="button" data-tool="select" aria-pressed="true" title="Select (Q)">Select</button><button type="button" data-tool="move" aria-pressed="false" title="Move (W). Or press G">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Rotate (E). Or press R">Rotate</button><button type="button" data-tool="scale" aria-pressed="false" title="Scale (T). Or press S">Scale</button>
-        <span class="seg" id="upgSeg" role="group" aria-label="Upgrade level of the cannons in the preview"><em>Upgrade</em><button type="button" data-u="none" aria-pressed="false" title="Shots as with no upgrades">None</button><button type="button" data-u="full" aria-pressed="true" title="Shots with full upgrades">Full</button><button type="button" data-u="range" aria-pressed="false" title="Anything between none and full">Range</button></span><span class="touchonly"><button type="button" id="multiBtn" aria-pressed="false" title="Touch: the next taps add to the selection (like Shift+click)">Multi</button><button type="button" id="secBtn" aria-pressed="false" title="Touch: the next tap picks one section of a part (like Alt+click)">Section</button></span>
-        <span class="grow"></span><button type="button" id="fireBtn" class="fire" aria-pressed="false" title="Fire the cannons (Ctrl+F)">Fire</button><button type="button" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      <div class="vhead"><div class="tools" id="tools" role="toolbar" aria-label="Tools">
+        <select id="modeSel" class="snapstep modesel" aria-label="Mode" title="Object mode: pick and move whole parts. Edit mode (Tab): the rings and points of the selected part"><option value="object">Object</option><option value="edit">Edit</option></select>        <button type="button" data-tool="select" aria-pressed="true" title="Select (Q)">Select</button><button type="button" data-tool="move" aria-pressed="false" title="Move (W). Or press G">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Rotate (E). Or press R">Rotate</button><button type="button" data-tool="scale" aria-pressed="false" title="Scale (T). Or press S">Scale</button>
+        <span class="seg" id="upgSeg" role="group" aria-label="Upgrade level of the cannons in the preview" title="Upgrade level of the cannons in the preview"><em>Upgrade</em><button type="button" data-u="none" aria-pressed="false" title="Shots as with no upgrades">None</button><button type="button" data-u="full" aria-pressed="true" title="Shots with full upgrades">Full</button><button type="button" data-u="range" aria-pressed="false" title="Anything between none and full">Range</button></span><span class="touchonly"><button type="button" id="multiBtn" aria-pressed="false" title="Touch: the next taps add to the selection (like Shift+click)">Multi</button><button type="button" id="secBtn" aria-pressed="false" title="Touch: the next tap picks one section of a part (like Alt+click)">Section</button></span>
+        <span class="grow"></span><button type="button" id="fireBtn" class="fire" aria-pressed="false" title="Fire the cannons (Ctrl+F)">Fire</button><button type="button" id="undoBtn" class="legacy" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="redoBtn" class="legacy" title="Redo (Ctrl+Shift+Z)">Redo</button>
       </div>
-      <div class="cvwrap"><canvas id="refCv" aria-hidden="true" hidden></canvas><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
-      <div class="vbar"><span class="dim vhint">Right drag: rotate · Shift+right drag: move camera · left drag: box select · wheel: zoom · Ctrl+wheel: zoom speed</span></div>
-      <div class="vtool" role="toolbar" aria-label="Editing, display and camera">
+      <div class="vtool vhead2" role="toolbar" aria-label="Editing, display and camera">
         <input type="file" id="refFile" accept="image/*" multiple hidden>
-        <div class="vgrp" role="group" aria-label="Editing"><em>Edit</em><button type="button" id="propBtn" aria-pressed="false" title="Proportional editing on / off (O): moving or scaling rings also pulls the rings next to them">Prop</button><button type="button" id="editBtn" aria-pressed="false" title="Edit mode (Tab): move or scale the sections and points of the selected part; the other parts turn see-through">Edit</button><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select></div>
+        <div class="vgrp" role="group" aria-label="Editing"><em>Edit</em><button type="button" id="propBtn" aria-pressed="false" title="Proportional editing on / off (O): moving or scaling rings also pulls the rings next to them within the radius of the circle (drag its edge, or the wheel during G / S)">Prop</button><button type="button" id="editBtn" class="legacy" aria-pressed="false" title="Edit mode (Tab): move or scale the sections and points of the selected part; the other parts turn see-through">Edit</button><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select><span class="pivlbl" aria-hidden="true">Pivot</span><select id="pivotSel" class="snapstep" aria-label="Pivot" title="What turning and scaling goes round (the , key picks the next one)"><option value="median">Middle</option><option value="individual">Each part</option><option value="origin">Origin</option></select></div>
         <div class="vgrp" role="group" aria-label="Display"><em>Show</em><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" data-menu="optMenu" aria-haspopup="true" aria-expanded="false" title="Pivot, what snapping snaps to, proportional and mirror editing">Options ▾</button><div id="optMenu" class="menu wsmenu optmenu" hidden>
-<label>Pivot <select id="pivotSel" title="What turning and scaling goes round (the , key picks the next one)"><option value="median">Middle of the selection</option><option value="individual">Each part by itself</option><option value="origin">Ship origin</option></select></label>
 <label>Snap to <select id="snapTo" title="What Snap snaps to"><option value="grid">Grid steps</option><option value="points">Points of other parts</option></select></label>
 <label class="chk"><input type="checkbox" id="propOn"> Proportional editing <kbd>O</kbd></label>
-<label>Falloff <select id="propR" title="How many rings on each side follow"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option></select> rings</label>
+<label>Radius <input type="number" id="propR" min="2" max="400" step="5" value="30" title="How far proportional editing reaches around the selected rings, in the units of the ship code. Drag the edge of the circle in the 3D view, or use the wheel during G / S"> units</label>
 <label class="chk"><input type="checkbox" id="wrapOn"> Wrap the pointer at the view edge <span class="dim">(the browser then shows its own “press Esc” note)</span></label>
 <label class="chk"><input type="checkbox" id="flameOn"> Animate booster flames <span class="dim">(keeps the graphics card busy all the time; off by default)</span></label>
 <label>Picture <select id="qualSel" title="Auto draws fewer pixels when the page is slow; Sharp always draws every pixel"><option value="auto">Auto (fast, sharpens on small screens)</option><option value="fast">Fast (lowest load)</option><option value="full">Always sharp (the screen's own pixels)</option></select></label>
 <label class="chk"><input type="checkbox" id="mirOn"> Mirror editing <span class="dim">(rings of a part and its _L / _mirror copy move together)</span></label></div></span><button type="button" id="checkBtn" title="Check the ship for things that are likely to go wrong in the game">Check</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts or the booster flames for a moment, and the field of view">View ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button><div class="hlrow"><span>Selection highlight</span><label><input type="radio" name="hl" value="edges" checked> Outline</label><label><input type="radio" name="hl" value="full"> All edges</label><label><input type="radio" name="hl" value="off"> Off</label><small>It also hides itself while you edit a texture.</small></div><div class="fovrow"><label for="fov">Field of view</label><span><input type="range" id="fov" min="10" max="120" step="1" value="35"><output id="fovOut" for="fov">35°</output><button type="button" id="fovReset" title="Back to 35°">Reset</button></span><small>Zooming moves the camera; it does not change this.</small></div></div></span></div>
-        <div class="vgrp" role="group" aria-label="Camera"><em>Camera</em><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></div>
-        <div class="vgrp" role="group" aria-label="Look"><em>Look</em><select id="matSel" class="snapstep" aria-label="Ship material" title="Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="zinc" selected>Zinc</option><option value="alloy">Alloy</option><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="gold">Gold</option></select><select id="laserSel" class="snapstep" aria-label="Laser style" title="Laser style, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="single" selected>Single</option><option value="double">Double</option><option value="digital">Digital</option><option value="lightning">Lightning</option></select></div>
-      </div>
-      <p class="dim gunnote" id="gunInfo" hidden></p>
-      <div class="huebox" role="group" aria-labelledby="hueLbl">
+        <div class="vgrp" role="group" aria-label="Camera"><em>Camera</em><span class="menuwrap"><button type="button" class="mbtn" data-menu="camMenu" aria-haspopup="true" aria-expanded="false" title="Views from the top, side, front ... and the drag direction">Camera ▾</button><div id="camMenu" class="menu wsmenu cammenu" hidden><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></div></span></div>
+        <div class="vgrp" role="group" aria-label="Look"><em>Look</em><span class="menuwrap"><button type="button" class="mbtn" data-menu="lookMenu" aria-haspopup="true" aria-expanded="false" title="Material, laser style and ship colour of the preview">Look ▾</button><div id="lookMenu" class="menu wsmenu lookmenu" hidden><label>Material <select id="matSel" class="snapstep" aria-label="Ship material" title="Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="zinc" selected>Zinc</option><option value="alloy">Alloy</option><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="gold">Gold</option></select></label><label>Laser <select id="laserSel" class="snapstep" aria-label="Laser style" title="Laser style, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="single" selected>Single</option><option value="double">Double</option><option value="digital">Digital</option><option value="lightning">Lightning</option></select></label><div class="huebox" role="group" aria-labelledby="hueLbl">
         <span class="huelbl" id="hueLbl">Ship color</span>
         <span class="swatches" id="swatches"><button type="button" data-h="0" aria-label="Red" title="Red" style="--sw:hsl(0 100% 65%)"></button><button type="button" data-h="28" aria-label="Orange" title="Orange" style="--sw:hsl(28 100% 65%)"></button><button type="button" data-h="55" aria-label="Yellow" title="Yellow" style="--sw:hsl(55 100% 65%)"></button><button type="button" data-h="130" aria-label="Green" title="Green" style="--sw:hsl(130 100% 65%)"></button><button type="button" data-h="190" aria-label="Cyan" title="Cyan" style="--sw:hsl(190 100% 65%)"></button><button type="button" data-h="225" aria-label="Blue" title="Blue" style="--sw:hsl(225 100% 65%)"></button><button type="button" data-h="275" aria-label="Purple" title="Purple" style="--sw:hsl(275 100% 65%)"></button><button type="button" data-h="325" aria-label="Pink" title="Pink" style="--sw:hsl(325 100% 65%)"></button></span>
         <input type="range" id="hue" min="0" max="359" step="1" value="190" aria-labelledby="hueLbl" aria-valuetext="190 degrees">
         <output id="hueOut" for="hue">190°</output>
+      </div><p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p></div></span></div>
       </div>
-      <p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p>
-    </section>
+      </div>
+      <div class="cvwrap"><canvas id="refCv" aria-hidden="true" hidden></canvas><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
+            
+                </section>
     <div class="sidecol">
       <div class="dtabs sidetabs" role="tablist" aria-label="Properties or code">
         <button type="button" role="tab" aria-selected="true" data-pane="props">Properties</button><button type="button" role="tab" aria-selected="false" data-pane="code">Code</button>
@@ -147,6 +145,7 @@
     </section>
     </div>
   </main>
+  <div class="statusbar" id="statusBar"><span id="sbHint" class="sbhint"></span><span class="grow"></span><span id="sbSel" class="sbsel"></span><span class="dim gunnote" id="gunInfo" hidden></span></div>
   <footer>
     <span>Unofficial Starblast.io tool · Made by <a href="https://github.com/4330cfHelioChrome" target="_blank" rel="noopener">4330cfHelioChrome</a> · <a href="download.html">Program for Windows and Linux</a> · <a href="https://4330cfheliochrome.github.io/starblast-ship-index/">Starblast Ship Index</a> · <a href="https://4330cfheliochrome.github.io/starblast-sector-index/">Starblast Sector Index</a></span>
     <a class="gh" href="https://github.com/4330cfHelioChrome/starblast-ship-studio" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub repository"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
@@ -416,8 +415,8 @@ const viewer = (() => {
   }
   function initGL() {
     prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile;
-      uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
-      void main() { vec3 p = uRot * aPos; vNor = uRot * aNor; vUv = aUv; vTile = aTile;
+      uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
+      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vUv = aUv; vTile = aTile;
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
       uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
@@ -491,32 +490,50 @@ const viewer = (() => {
     gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); return glb[name];
   };
   const tileCache = new Map();
-  let lastTex = null, lastUv = null, lastGhost = null;
-  function upload() {
-    const F0 = model.faces, V = model.vertices, nF = F0.length;
-    // edit mode: the faces of the part being edited come first (drawn solid), the rest after them (drawn see-through)
-    const F = ghostKey == null ? F0 : F0.filter(f => f.key === ghostKey).concat(F0.filter(f => f.key !== ghostKey));
-    nSolid = ghostKey == null ? nF : F0.reduce((a, f) => a + (f.key === ghostKey ? 1 : 0), 0);
-    // Only the points and the shading directions change when a part is moved or reshaped; the texture coordinates and tiles stay: when no face changed its
-    // texture or coordinates since the last upload, those two buffers are left as they are (like Blender, which only refreshes the data that changed).
-    const same = lastTex && lastTex.length === nF && lastGhost === ghostKey && glb.uv && glb.tile && F.every((f, k) => f.tex === lastTex[k] && f.uv === lastUv[k]);
-    lastTex = F.map(f => f.tex); lastUv = F.map(f => f.uv); lastGhost = ghostKey;
-    const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = same ? null : new Float32Array(nF * 6), tile = same ? null : new Float32Array(nF * 9);
-    const sx = new Float64Array(V.length), sy = new Float64Array(V.length), sz = new Float64Array(V.length);     // the points in scene axes, worked out once
-    for (let i = 0; i < V.length; i++) { const v = V[i]; sx[i] = v[1] - mid[0]; sy[i] = -v[0] - mid[1]; sz[i] = v[2] - mid[2]; }
-    for (let k = 0; k < nF; k++) {
-      const f = F[k], i0 = f.i[0], i1 = f.i[1], i2 = f.i[2];
-      const ux = sx[i1] - sx[i0], uy = sy[i1] - sy[i0], uz = sz[i1] - sz[i0], vx = sx[i2] - sx[i0], vy = sy[i2] - sy[i0], vz = sz[i2] - sz[i0];
+  // Every part's triangles are turned into graphics-card data once (positions in scene axes, without the view centre: the shader takes that off), and kept with the
+  // part's geometry. When one part is moved or reshaped, only that part's data is made again and only its stretch of the buffers is replaced (like Blender, which
+  // refreshes only the meshes that changed): on a ship with thousands of faces a drag no longer re-sends the whole ship on every step.
+  const chunkOf = new WeakMap();
+  function partChunk(geo) {
+    let c = chunkOf.get(geo); if (c) return c;
+    const V = geo.vertices, F = geo.faces, n = F.length;
+    const pos = new Float32Array(n * 9), nor = new Float32Array(n * 9), uv = new Float32Array(n * 6), tile = new Float32Array(n * 9);
+    for (let k = 0; k < n; k++) {
+      const f = F[k], a = V[f.i[0]], b = V[f.i[1]], d = V[f.i[2]];
+      const ax = a[1], ay = -a[0], az = a[2], ux = b[1] - ax, uy = -b[0] - ay, uz = b[2] - az, vx = d[1] - ax, vy = -d[0] - ay, vz = d[2] - az;
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      let t = null, tz = 0; if (!same) { t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } tz = t.tint * 4 + t.frac; }
-      const o = k * 9, o2 = k * 6, id = [i0, i1, i2];
-      for (let c = 0; c < 3; c++) {
-        const j = id[c];
-        pos[o + c * 3] = sx[j]; pos[o + c * 3 + 1] = sy[j]; pos[o + c * 3 + 2] = sz[j];
-        nor[o + c * 3] = nx; nor[o + c * 3 + 1] = ny; nor[o + c * 3 + 2] = nz;
-        if (!same) { const q = f.uv ? f.uv[c] : null; uv[o2 + c * 2] = q ? q[0] : 0; uv[o2 + c * 2 + 1] = q ? q[1] : .5; tile[o + c * 3] = t.col; tile[o + c * 3 + 1] = t.row; tile[o + c * 3 + 2] = tz; }
+      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } const tz = t.tint * 4 + t.frac;
+      const o = k * 9, o2 = k * 6, P = [a, b, d];
+      for (let c3 = 0; c3 < 3; c3++) {
+        const p = P[c3], q = f.uv ? f.uv[c3] : null;
+        pos[o + c3 * 3] = p[1]; pos[o + c3 * 3 + 1] = -p[0]; pos[o + c3 * 3 + 2] = p[2];
+        nor[o + c3 * 3] = nx; nor[o + c3 * 3 + 1] = ny; nor[o + c3 * 3 + 2] = nz;
+        uv[o2 + c3 * 2] = q ? q[0] : 0; uv[o2 + c3 * 2 + 1] = q ? q[1] : .5; tile[o + c3 * 3] = t.col; tile[o + c3 * 3 + 1] = t.row; tile[o + c3 * 3 + 2] = tz;
       }
     }
+    c = { pos, nor, uv, tile, n }; chunkOf.set(geo, c); return c;
+  }
+  let lastList = null;                                           // the part data now in the buffers, in order
+  function upload() {
+    const parts = model.parts || [{ key: null, geo: { vertices: model.vertices, faces: model.faces }, nf: model.faces.length }];
+    // edit mode: the part being edited comes first (drawn solid), the rest after it (drawn see-through)
+    const order = ghostKey == null ? parts : parts.filter(p => p.key === ghostKey).concat(parts.filter(p => p.key !== ghostKey));
+    const list = order.map(p => partChunk(p.geo)), nF = list.reduce((a, c) => a + c.n, 0);
+    nSolid = ghostKey == null ? nF : order.reduce((a, p, k) => a + (p.key === ghostKey ? list[k].n : 0), 0);
+    const sameLayout = lastList && glb.pos && lastList.length === list.length && list.every((c, k) => c.n === lastList[k].n);
+    if (sameLayout) {                                            // the same parts in the same order: replace only the ones that changed
+      let off = 0;
+      for (let k = 0; k < list.length; k++) {
+        const c = list[k];
+        if (c !== lastList[k]) for (const [name, arr, w] of [['pos', c.pos, 9], ['nor', c.nor, 9], ['uv', c.uv, 6], ['tile', c.tile, 9]]) { gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferSubData(gl.ARRAY_BUFFER, off * w * 4, arr); }
+        off += c.n;
+      }
+    } else {
+      const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = new Float32Array(nF * 6), tile = new Float32Array(nF * 9);
+      let off = 0; for (const c of list) { pos.set(c.pos, off * 9); nor.set(c.nor, off * 9); uv.set(c.uv, off * 6); tile.set(c.tile, off * 9); off += c.n; }
+      fill('pos', pos); fill('nor', nor); fill('uv', uv); fill('tile', tile);
+    }
+    lastList = list;
     const lp = []; for (const l of model.lasers) lp.push(...scene(l));
     // booster flames: two triangles per quad, with texture coordinates (across, along)
     const fp = [], fu = [];
@@ -524,7 +541,7 @@ const viewer = (() => {
       const P = q.map(scene), U = [[0, 0], [0, 1], [1, 1], [1, 0]];
       for (const k of [0, 1, 2, 2, 3, 0]) { fp.push(...P[k]); fu.push(...U[k]); }
     }
-    buf = { pos: fill('pos', pos), nor: fill('nor', nor), uv: same ? glb.uv : fill('uv', uv), tile: same ? glb.tile : fill('tile', tile), n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
+    buf = { pos: glb.pos, nor: glb.nor, uv: glb.uv, tile: glb.tile, n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
       flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
     if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
       atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
@@ -563,7 +580,7 @@ const viewer = (() => {
     const sc = Math.min(w, h) * 0.5 / radius * zoom, uScale = [sc / (w / 2), sc / (h / 2)], uPan = [2 * pan[0] * d / w, -2 * pan[1] * d / h], R = new Float32Array(rot());
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
     gl.useProgram(prog);
-    gl.uniformMatrix3fv(loc(prog, 'uRot'), false, R);
+    gl.uniformMatrix3fv(loc(prog, 'uRot'), false, R); gl.uniform3f(loc(prog, 'uMid'), mid[0], mid[1], mid[2]);
     gl.uniform2fv(loc(prog, 'uScale'), uScale); gl.uniform2fv(loc(prog, 'uPan'), uPan); gl.uniform1f(loc(prog, 'uPers'), pers());
     gl.uniform1f(loc(prog, 'uDepth'), 0.5 / radius);
     gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
@@ -844,11 +861,13 @@ const viewer = (() => {
   // a function that projects model points to the canvas (computes the camera once: use it when projecting many points)
   const projector = () => {
     const r = crect(), W = r.width, H = r.height, sc = Math.min(W, H) * .5 / radius * zoom, M = rot(), pe = pers();
-    return v => {
-      const q = scene(v), zr = M[2] * q[0] + M[5] * q[1] + M[8] * q[2], den = 1 - pe * zr;
-      if (den <= .02) return { x: NaN, y: NaN, d: -zr, w: 0 };                              // behind the camera
+    const m0 = mid[0], m1 = mid[1], m2 = mid[2], cx = W / 2 + pan[0], cy = H / 2 + pan[1];
+    return (v, o) => {                                                                       // (scene(v) worked out in place; o: an object to fill instead of a new one)
+      const q0 = v[1] - m0, q1 = -v[0] - m1, q2 = v[2] - m2, zr = M[2] * q0 + M[5] * q1 + M[8] * q2, den = 1 - pe * zr;
+      const r = o || {};
+      if (den <= .02) { r.x = NaN; r.y = NaN; r.d = -zr; r.w = 0; return r; }                 // behind the camera
       const k = 1 / den;
-      return { x: W / 2 + pan[0] + sc * k * (M[0] * q[0] + M[3] * q[1] + M[6] * q[2]), y: H / 2 + pan[1] - sc * k * (M[1] * q[0] + M[4] * q[1] + M[7] * q[2]), d: -zr, w: 1 / k };
+      r.x = cx + sc * k * (M[0] * q0 + M[3] * q1 + M[6] * q2); r.y = cy - sc * k * (M[1] * q0 + M[4] * q1 + M[7] * q2); r.d = -zr; r.w = den; return r;
     };
   };
   const toScreen = v => projector()(v);
@@ -921,10 +940,25 @@ const markFolds = text => {
 };
 const colorize = (() => {
   const ta = $('codeText'), col = $('codeColor'), list = $('acList'), wrap = ta.parentNode;
-  const sync = () => { col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList(); };
+  // Only the lines in sight (and a margin) are written as coloured text; the others are left empty. A long ship code has thousands of lines, and putting all of
+  // them into the page on every key press made typing slow. The colours of every line are still worked out (that is quick) and kept for scrolling.
+  let lines = [], shownA = -1, shownB = -1, lineH = 0, wide = 0;
+  const MARGIN = 60;
+  const lh = () => lineH || (lineH = parseFloat(getComputedStyle(ta).lineHeight) || 18);
+  const render = () => {
+    const a = Math.max(0, Math.floor(ta.scrollTop / lh()) - MARGIN), b = Math.ceil((ta.scrollTop + ta.clientHeight) / lh()) + MARGIN;
+    shownA = a; shownB = b;
+    col.innerHTML = '\n'.repeat(Math.min(a, lines.length)) + lines.slice(a, b + 1).join('\n') + '\n'.repeat(Math.max(1, lines.length - b)) + `<span class="cwide" style="width:${wide}px"></span>`;
+    col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft;
+  };
+  let scrollRaf = 0;
+  const sync = () => {
+    col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; hideList();
+    if (lines.length && !scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; const top = Math.floor(ta.scrollTop / lh()), bot = Math.ceil((ta.scrollTop + ta.clientHeight) / lh()); if (top < shownA + 10 && shownA > 0 || bot > shownB - 10) render(); });
+  };
   const paneOff = () => { const e = $('paneCode'); return e.hidden || e.classList.contains('off'); };
   let stale = false;
-  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; col.innerHTML = markFolds(taShown(ta)) + '\n'; col.scrollTop = ta.scrollTop; col.scrollLeft = ta.scrollLeft; };
+  const paint = () => { if (paneOff()) { stale = true; return; } stale = false; lines = markFolds(taShown(ta)).split('\n'); wide = ta.scrollWidth; lineH = 0; render(); };
   ta.addEventListener('scroll', sync);
   // apply an edit as typing, so Ctrl+Z still works
   const edit = ed => {
@@ -1343,4 +1377,14 @@ Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode,
 pane('model');
 loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');                  // ready for writing code after a mouse edit
 (async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
+
+/* Only one pop-up at a time: opening a menu (New, Export, Add, Link, More, Options, Show ...) or the right-click menu closes the others */
+(function () {
+  const closeMenu = m => { m.hidden = true; const b = m.parentElement && m.parentElement.querySelector('[aria-expanded]'); if (b) b.setAttribute('aria-expanded', 'false'); };
+  const menus = [...document.querySelectorAll('.menu')];
+  const others = keep => { menus.forEach(m => { if (m !== keep && !m.hidden) closeMenu(m); }); document.querySelectorAll('.ctxmenu').forEach(c => c.remove()); };
+  const mo = new MutationObserver(list => { for (const r of list) if (r.target.hidden === false) others(r.target); });
+  menus.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['hidden'] }));
+  new MutationObserver(list => { for (const r of list) for (const n of r.addedNodes) if (n.classList && n.classList.contains('ctxmenu')) menus.forEach(m => { if (!m.hidden) closeMenu(m); }); }).observe(document.body, { childList: true });
+})();
 </script></body></html>
