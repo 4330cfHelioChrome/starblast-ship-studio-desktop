@@ -37,23 +37,24 @@
 <figure><img src="guide-img/overview.jpg" alt="Le Studio : Workspace à gauche, la vue 3D au centre, Properties et Code à droite." loading="lazy"><figcaption>Le Studio : Workspace à gauche, la vue 3D au centre, Properties et Code à droite.</figcaption></figure>
 
 <ol>
-<li>Appuyez sur <b>Find ship</b> (<kbd>Ctrl+K</kbd>) pour charger un vaisseau déjà présent dans le jeu, ou sur <b>Open code</b> pour coller le vôtre. Le Studio démarre avec le Fly.</li>
-<li>Cliquez sur une pièce dans la vue 3D, ou sur son nom dans le Workspace. Properties affiche ses valeurs.</li>
-<li>Déplacez-la avec <kbd>G</kbd>, tournez-la avec <kbd>R</kbd>, mettez-la à l'échelle avec <kbd>S</kbd>, ou utilisez les outils au-dessus de la vue 3D.</li>
-<li>Appuyez sur <b>Save</b> (<kbd>Ctrl+S</kbd>) pour télécharger le vaisseau sous forme de code du ship editor (.txt). Dans le ship editor, utilisez <i>Load ship</i>.</li>
+<li>Charger un vaisseau : <b>File → Find ship</b> (<kbd>Ctrl+K</kbd>) pour un vaisseau déjà dans le jeu, <b>File → Open code</b> pour coller le vôtre, ou <b>File → New ship</b> pour un vaisseau de départ. Le Studio démarre avec le Fly.</li>
+<li>Cliquez sur une pièce dans la vue 3D ou sur son nom dans le Workspace. Properties affiche ses nombres, et la barre d'état en bas indique les touches utilisables maintenant.</li>
+<li>Déplacez-la avec <kbd>G</kbd>, tournez-la avec <kbd>R</kbd>, mettez-la à l'échelle avec <kbd>S</kbd>, ou utilisez les outils de l'en-tête de la vue 3D. <kbd>Tab</kbd> (ou la liste des modes à gauche de l'en-tête) passe en Edit mode, où vous modelez ses anneaux.</li>
+<li>Appuyez sur <b>Save</b> (<kbd>Ctrl+S</kbd>) pour télécharger le vaisseau en code du ship editor (.txt) ; dans le ship editor, utilisez <i>Load ship</i>. <b>File → Export</b> propose le code de modding, des images, des modèles 3D et une image ou une vidéo qui tourne.</li>
 </ol>
 <p>Chaque modification réécrit l'onglet Code, et chaque modification du code se voit en 3D. Les commentaires que vous avez saisis dans le code ne sont pas conservés quand vous éditez à la souris. <kbd>Ctrl+Z</kbd> annule vos modifications à la souris. Votre travail est enregistré automatiquement dans ce navigateur.</p>
 
 <h2 id="screen">L'écran</h2>
-<figure><img src="guide-img/topbar.jpg" alt="La rangée du haut : boutons de fichier à gauche, Help, Guide et les sites frères à droite." loading="lazy"><figcaption>La rangée du haut : boutons de fichier à gauche, Help, Guide et les sites frères à droite.</figcaption></figure>
+<figure><img src="guide-img/topbar.jpg" alt="La ligne du haut : les menus (File, Edit, Add, View, Help), Find ship et Save, les sites associés à droite." loading="lazy"><figcaption>La ligne du haut : les menus (File, Edit, Add, View, Help), Find ship et Save, les sites associés à droite.</figcaption></figure>
 
 <table class="keys">
+<tr><td>File · Edit · Add · View · Help</td><td>La barre de menus, comme dans Blender. <b>File</b> : New ship, Open code, Find ship, Save, Export. <b>Edit</b> : Undo, Redo, dupliquer, supprimer, Link, More tools, Edit mode, Proportional editing, Snap, Check, Options. <b>Add</b> : nouvelles pièces et images de référence. <b>View</b> : vues de caméra, Grid, Axes, X-ray, les menus View et Look, Fire. <b>Help</b> : aide rapide, ce guide, Report a bug. Quand un menu est ouvert, glisser le long de la barre ouvre les autres ; les flèches fonctionnent aussi.</td></tr>
 <tr><td>Find ship</td><td>Recherche parmi les vaisseaux et mods du Starblast Ship Index et en charge un (lu en direct depuis sa source d'origine ; rien n'est stocké ici). <kbd>Esc</kbd> le ferme.</td></tr>
-<tr><td>Open code</td><td>Colle ou ouvre du code du ship editor, un objet vaisseau (JSON) ou un script de modding. Si le script contient plusieurs vaisseaux, vous en choisissez un.</td></tr>
+<tr><td>File → Open code</td><td>Colle ou ouvre du code du ship editor, un objet vaisseau (JSON) ou un script de modding. Si le script contient plusieurs vaisseaux, vous en choisissez un.</td></tr>
 <tr><td>Save</td><td>Télécharge le vaisseau sous forme de code du ship editor (<kbd>Ctrl+S</kbd>). Voir <a href="#save">Enregistrer et exporter</a>.</td></tr>
-<tr><td>New ship</td><td>Repartir du Fly (demande d'abord confirmation s'il y a des modifications non enregistrées).</td></tr>
-<tr><td>Export ▾</td><td>Code de modding, images, modèles 3D et la carte des textures (<kbd>Ctrl+E</kbd>).</td></tr>
-<tr><td>Help / Guide</td><td>Help montre les commandes principales en un coup d'œil ; Guide est cette page.</td></tr>
+<tr><td>File → New ship</td><td>Démarre du Fly, d'un vaisseau vide ou d'un modèle : Fighter, Interceptor, Gunship, Ramming ship (demande d'abord s'il y a des changements non enregistrés).</td></tr>
+<tr><td>File → Export</td><td>Code de modding, images, modèles 3D, la carte des textures et une image ou vidéo qui tourne (<kbd>Ctrl+E</kbd>).</td></tr>
+<tr><td>Help</td><td>Le menu Help : aide rapide (les commandes principales d'un coup d'œil), ce guide, Report a bug.</td></tr>
 </table>
 <h3>Workspace (à gauche)</h3>
 <p>La liste de toutes les pièces : bodies, wings, rings, puis les images de référence. Un clic sélectionne, <kbd>Shift</kbd>+clic sélectionne une plage, <kbd>F2</kbd> ou un second clic renomme, le point en fin de ligne masque la pièce, et glisser une pièce sur une autre en fait son enfant. <b>Filter parts</b> cherche par nom.</p>
@@ -69,19 +70,22 @@
 </div>
 
 <h3>Vue 3D (au centre)</h3>
-<p>Au-dessus : les outils (Select, Move, Rotate, Scale), le sélecteur <b>Upgrade</b> (None / Full / Range : comment sont dessinés les tirs des canons ; il démarre sur Full), <b>Fire</b>, <b>Undo</b> et <b>Redo</b>. Sur écran tactile, <b>Multi</b> et <b>Section</b> remplacent <kbd>Shift</kbd> et <kbd>Alt</kbd>. En dessous, trois groupes de boutons :</p>
-<figure><img src="guide-img/toolbar.jpg" alt="Les boutons sous la vue 3D : Edit, Show et Camera." loading="lazy"><figcaption>Les boutons sous la vue 3D : Edit, Show et Camera.</figcaption></figure>
+<p>Son en-tête a deux lignes. La première : le <b>mode</b> (Object mode ou Edit mode, comme <kbd>Tab</kbd>), les outils (Select, Move, Rotate, Scale), l'interrupteur <b>Upgrade</b> (None / Full / Range : comment les tirs sont dessinés ; il démarre sur Full) et <b>Fire</b>. Sur un écran tactile, <b>Multi</b> et <b>Section</b> remplacent <kbd>Shift</kbd> et <kbd>Alt</kbd>. La seconde ligne regroupe édition, affichage, caméra et apparence ; Undo et Redo sont dans le menu Edit (<kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd>).</p>
+<figure><img src="guide-img/toolbar.jpg" alt="L'en-tête de la vue 3D." loading="lazy"><figcaption>L'en-tête de la vue 3D.</figcaption></figure>
 
 <table class="keys">
-<tr><td>EDIT</td><td><b>Prop</b> (édition proportionnelle), <b>Edit</b> (edit mode), <b>Snap</b> et son pas (1, 2, 5, 10, 25 unités).</td></tr>
-<tr><td>SHOW</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> et <b>View ▾</b>.</td></tr>
-<tr><td>CAMERA</td><td><b>Invert up/down</b> inverse le sens du glissement vers le haut / le bas ; <b>Top, Bottom, Side, Front, 3D</b> choisissent la vue.</td></tr>
-<tr><td>LOOK</td><td><b>Material</b> montre le vaisseau dans l'un des matériaux de l'Elite Commander Pass : Zinc (le standard : mat, avec un cockpit bleu acier clair), Alloy, Carbon, Titanium ou Gold. Chacun a ses propres tons de gris, son propre éclat et sa propre couleur de cockpit : Alloy a de larges reflets blancs brillants ; Carbon est presque mat et noir, mais pâlit la couleur du vaisseau ; Titanium est sombre avec de petits reflets blancs durs ; Gold brille en larges bandes jaunes et rend les parties rouges orange et jaunes là où la lumière frappe. Ce n'est qu'un aperçu : le matériau ne fait pas partie du code du vaisseau et n'est pas exporté (une image PNG de la vue 3D le montre), et il est approximatif, fait d'après des images et un enregistrement du jeu. Votre choix est mémorisé. <b>Laser</b>, à côté, change la forme des tirs (Single, Double, Digital ou Lightning) : son image est posée sur chaque tir et sur chacun de ses morceaux de traîne. Ce n'est aussi qu'un aperçu.</td></tr>
+<tr><td>Edit</td><td><b>Prop</b> (édition proportionnelle), <b>Snap</b> et son pas (1, 2, 5, 10, 25 unités), et le <b>Pivot</b> (milieu de la sélection, chaque pièce, origine du vaisseau).</td></tr>
+<tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> et <b>View ▾</b>.</td></tr>
+<tr><td>Camera ▾</td><td><b>Invert up/down</b> inverse le sens du glissement vers le haut / le bas ; <b>Top, Bottom, Side, Front, 3D</b> choisissent la vue.</td></tr>
+<tr><td>Look ▾</td><td><b>Material</b> montre le vaisseau dans l'un des matériaux de l'Elite Commander Pass : Zinc (le standard : mat, avec un cockpit bleu acier clair), Alloy, Carbon, Titanium ou Gold. Chacun a ses propres tons de gris, son propre éclat et sa propre couleur de cockpit : Alloy a de larges reflets blancs brillants ; Carbon est presque mat et noir, mais pâlit la couleur du vaisseau ; Titanium est sombre avec de petits reflets blancs durs ; Gold brille en larges bandes jaunes et rend les parties rouges orange et jaunes là où la lumière frappe. Ce n'est qu'un aperçu : le matériau ne fait pas partie du code du vaisseau et n'est pas exporté (une image PNG de la vue 3D le montre), et il est approximatif, fait d'après des images et un enregistrement du jeu. Votre choix est mémorisé. <b>Laser</b>, à côté, change la forme des tirs (Single, Double, Digital ou Lightning) : son image est posée sur chaque tir et sur chacun de ses morceaux de traîne. Ce n'est aussi qu'un aperçu.</td></tr>
 </table>
 <p>Le menu <b>View</b> masque un instant des types entiers de pièces (bodies, wings, rings) ou les flammes des propulseurs, réaffiche tout, règle la surbrillance de la sélection (contour, toutes les arêtes, désactivée) et le <b>champ de vision</b> (35° par défaut ; le zoom déplace la caméra et ne le modifie pas).</p>
 <figure><img src="guide-img/viewmenu.jpg" alt="Le menu View." loading="lazy"><figcaption>Le menu View.</figcaption></figure>
 
-<p>Sous les boutons : le résumé des canons et le <b>Ship color</b> : huit pastilles et un curseur de teinte. Les textures qui dépendent de la couleur la suivent, tout comme les textures exportées.</p>
+<p>Le menu <b>Look</b> contient aussi le <b>Ship color</b> : huit pastilles et un curseur de teinte. Les textures qui dépendent de la couleur la suivent, tout comme les textures exportées.</p>
+<p><b>Barre d'état</b> (en bas) : les touches pour ce que vous faites (sélection, Edit mode, un déplacement en cours ...), la sélection et, à droite, le résumé des canons. Les espaces entre le Workspace, la vue 3D et Properties se font glisser pour élargir un panneau (double-clic : largeur standard). Dans Properties, un clic sur le titre d'une section (Basics, Upgrades, Location ...) la replie ; le Studio retient lesquelles sont repliées.</p>
+<figure><img src="guide-img/statusbar.jpg" alt="La barre d'état : les touches pour ce que vous faites, la sélection, le résumé des canons." loading="lazy"><figcaption>La barre d'état : les touches pour ce que vous faites, la sélection, le résumé des canons.</figcaption></figure>
+
 <h3>Properties et Code (à droite)</h3>
 <p><b>Properties</b> affiche les valeurs de la pièce sélectionnée ; sans sélection, il affiche le vaisseau lui-même (voir <a href="#stats">Stats</a>). <b>Code</b> est le CoffeeScript du vaisseau (voir <a href="#code">La zone de code</a>). Chaque champ numérique calcule : saisissez <kbd>20 + 60 * 2</kbd> et appuyez sur Entrée pour obtenir 140 (séparez les éléments d'une liste par des virgules). Haut / Bas modifient un nombre (Shift ×10, Alt ×0.1).</p>
 
@@ -126,7 +130,7 @@
 <tr><td><kbd>Home</kbd> ou <kbd>Shift+C</kbd></td><td>Ajuste tout le vaisseau à l'écran.</td></tr>
 <tr><td>Pavé numérique</td><td><kbd>1</kbd> face, <kbd>3</kbd> droite, <kbd>7</kbd> dessus ; avec <kbd>Ctrl</kbd> le côté opposé. <kbd>5</kbd> perspective activée / désactivée, <kbd>0</kbd> la vue en angle, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>2</kbd> tournent par pas de 15°.</td></tr>
 </table>
-<p>Le <b>compass</b> (boussole) en haut à droite de la vue 3D a six boules, les deux extrémités de X, Y et Z. Cliquez sur l'une pour regarder le long de cet axe ; cliquez de nouveau sur la boule sélectionnée pour regarder depuis l'extrémité opposée (Top ↔ Bottom, Front ↔ Rear, Right ↔ Left). La boule survolée est mise en évidence. Les boutons de caméra Top, Bottom, Side, Front et 3D font la même chose.</p>
+<p>La <b>boussole</b> en haut à droite de la vue 3D a six boules, les deux bouts de X, Y et Z. Cliquez sur l'une pour regarder le long de cet axe ; recliquez sur la boule sélectionnée pour regarder depuis l'autre bout (Top ↔ Bottom, Front ↔ Rear, Right ↔ Left). La boule survolée est mise en évidence. Le menu <b>Camera ▾</b> de l'en-tête de la vue 3D et le menu <b>View</b> du haut ont les mêmes vues (Top, Bottom, Side, Front, 3D) et <i>inverser le glisser haut / bas</i>.</p>
 <figure><img src="guide-img/compass.jpg" alt="La boussole." loading="lazy"><figcaption>La boussole.</figcaption></figure>
 
 <p>Une vue le long d'un axe est orthographique (à plat, sans perspective) et la grille est tracée sur le plan que vous regardez. Tourner la caméra à la main ramène la perspective et la grille du sol. Éditer ne déplace jamais la caméra : déplacer ou mettre à l'échelle une pièce, annuler et modifier le code conservent votre zoom, votre position et votre angle.</p>
@@ -134,7 +138,7 @@
 <h2 id="edit">Edit mode (Tab)</h2>
 <figure><img src="guide-img/edit.jpg" alt="Edit mode : les autres pièces sont transparentes, le body montre ses rings de points ; les rings sélectionnés sont jaunes." loading="lazy"><figcaption>Edit mode : les autres pièces sont transparentes, le body montre ses rings de points ; les rings sélectionnés sont jaunes.</figcaption></figure>
 
-<p>Sélectionnez un body, wing ou ring et appuyez sur <kbd>Tab</kbd> (ou sur le bouton <b>Edit</b>). Les autres pièces deviennent transparentes et chaque section de la pièce s'affiche comme un ring de points. <kbd>Tab</kbd> de nouveau (ou <kbd>Esc</kbd> sans sélection) pour quitter. Les pièces non sélectionnées ne sont pas mises en surbrillance au survol de la souris.</p>
+<p>Sélectionnez un body, une wing ou un ring et appuyez sur <kbd>Tab</kbd>, ou choisissez <b>Edit</b> dans la liste des modes à gauche de l'en-tête de la vue 3D (<b>Edit → Edit mode</b> dans les menus fait de même). Les autres pièces deviennent transparentes et chaque section de la pièce apparaît comme un anneau de points. <kbd>Tab</kbd> à nouveau (ou <kbd>Esc</kbd> sans sélection, ou <b>Object</b> dans la liste des modes) en sort. Les pièces non sélectionnées ne sont pas mises en évidence au survol. La barre d'état affiche les touches de l'Edit mode tant que vous y êtes.</p>
 <ul>
 <li>Cliquez sur un ring pour le sélectionner (<kbd>Shift</kbd>+clic ajoute, <kbd>A</kbd> sélectionne tous les rings, <kbd>Esc</kbd> efface, <kbd>B</kbd> sélectionne par cadre). <kbd>G</kbd> déplace et <kbd>S</kbd> met à l'échelle les rings sélectionnés, ou utilisez les poignées. <kbd>Numpad +</kbd> / <kbd>Numpad -</kbd> sélectionnent plus / moins de rings.</li>
 <li><kbd>Alt</kbd>+clic sélectionne <b>un point</b> d'un ring. <kbd>G</kbd> tire ce point : le ring s'étire vers lui et le côté opposé reste en place (le jeu stocke un body sous forme de sections avec une largeur et une hauteur, donc un point ne peut pas quitter son ring). Déplacer le long du vaisseau déplace toute la section.</li>
@@ -142,7 +146,7 @@
 <li><kbd>F</kbd> <b>remplit</b> (fill) une extrémité ouverte : sélectionnez le premier ou le dernier ring et un ring plat de largeur 0 la ferme. <kbd>M</kbd> <b>fusionne</b> (merge) les rings sélectionnés en leur milieu en un seul point.</li>
 <li><kbd>W</kbd> <b>subdivise</b> : un nouveau ring entre deux rings voisins sélectionnés. <kbd>Ctrl+B</kbd> <b>biseaute</b> (bevel) les rings sélectionnés (pas ceux d'extrémité) : chaque ring est remplacé par deux, coupant l'angle du profil ; de nouveau pour une coupe plus fine.</li>
 <li><kbd>X</kbd> / <kbd>Delete</kbd> supprime les rings sélectionnés (au moins deux restent ; sans rings sélectionnés, rien n'est supprimé).</li>
-<li><kbd>O</kbd> active l'<b>édition proportionnelle</b> (aussi le bouton <b>Prop</b>) : déplacer ou mettre à l'échelle des rings entraîne aussi les rings voisins, de moins en moins avec la distance (Options règle combien).</li>
+<li><kbd>O</kbd> active l'<b>édition proportionnelle</b> (aussi le bouton <b>Prop</b>) : déplacer ou mettre à l'échelle des rings entraîne aussi les rings voisins, de moins en moins avec la distance dans un rayon, montré par un cercle autour des rings sélectionnés en Edit mode. Faites glisser le bord du cercle, utilisez la molette pendant G / S, ou tapez le rayon dans Options.</li>
 <li><b>Mirror editing</b> (Options) : un body séparé de son image miroir (noms se terminant par <code>_L</code> ou <code>_mirror</code>) suit : la même modification est faite, en miroir, de l'autre côté.</li>
 </ul>
 <p>En Edit mode, <kbd>W</kbd> et <kbd>E</kbd> sont Subdivide et Extrude, donc utilisez <kbd>1</kbd>–<kbd>4</kbd> pour les outils à cet endroit.</p>
@@ -152,9 +156,9 @@
 <figure><img src="guide-img/options.jpg" alt="Le menu Options." loading="lazy"><figcaption>Le menu Options.</figcaption></figure>
 
 <ul>
-<li><b>Pivot</b> : autour de quoi tournent et se mettent à l'échelle les transformations : le milieu de la sélection (les espaces entre les pièces tournent et changent d'échelle aussi), chaque pièce séparément, ou l'origine du vaisseau. (<kbd>,</kbd>)</li>
+<li><b>Pivot</b> : autour de quoi tournent et se mettent à l'échelle les transformations : le milieu de la sélection (les espaces entre les pièces tournent et changent d'échelle aussi), chaque pièce séparément, ou l'origine du vaisseau. (<kbd>,</kbd>) Il se trouve dans l'en-tête de la vue 3D, à côté de Snap.</li>
 <li><b>Snap to</b> : avec Snap activé, les déplacements s'alignent sur les pas de la grille, ou sur les <i>points d'autres pièces</i> (un cercle jaune montre le point ; avec une touche d'axe, le déplacement s'aligne le long de cet axe).</li>
-<li><b>Proportional editing</b> (toujours désactivée à l'ouverture de la page) et son <b>Falloff</b> ; <b>Mirror editing</b>.</li>
+<li><b>Proportional editing</b> (toujours désactivée à l'ouverture de la page) et son <b>Radius</b> (dans les unités du code du vaisseau) ; <b>Mirror editing</b>.</li>
 <li><b>Wrap the pointer at the view edge</b> : comme dans Blender, le pointeur ressort de l'autre côté pendant que vous glissez. Le navigateur verrouille le pointeur pour cela et affiche son propre message « appuyez sur Échap », donc c'est désactivé par défaut.</li>
 <li><b>Animate booster flames</b> et la qualité de <b>Picture</b> : voir <a href="#speed">Si c'est lent</a>.</li>
 </ul>
@@ -193,7 +197,7 @@
 <li><b>Mirror on</b> (bodies) : le body unique est copié de l'autre côté. Un body sur la ligne centrale reste où il est : les deux moitiés sont l'une sur l'autre (son Location X devient 0.01, car le jeu ne reflète qu'un body qui n'est pas exactement sur la ligne centrale) ; déplacez-le ensuite sur le côté pour les séparer.</li>
 <li><b>Separate</b> (<kbd>P</kbd>, More ▾ → Separate mirror) : la pièce et son image miroir deviennent deux bodies ordinaires, <code>name</code> et <code>name_L</code>, que vous pouvez éditer un par un.</li>
 <li>Déplacer une pièce en miroir sur le côté écarte ses deux moitiés : la droite va où vous déplacez, la gauche de l'autre côté (son Location X change) et elle reste une seule pièce. Pour faire glisser de côté une copie de tout le vaisseau, rendez d'abord ses pièces simples (<b>Separate</b> ou <b>Mirror off</b>), puis <kbd>Ctrl+A</kbd>, <kbd>Ctrl+D</kbd>, <kbd>G</kbd> et <kbd>X</kbd>.</li>
-<li>Les wings sont toujours en miroir dans le jeu et ne peuvent pas être uniques, donc un wing apparaît toujours des deux côtés aussi dans le Studio : Mirror et Separate ne sont pas disponibles pour les wings, et <code>mirror: false</code> dans le code est ignoré (Check le signale). Utilisez <b>Wing to body</b> (Properties, ou More ▾) pour une forme de wing d'un seul côté : il transforme le wing en deux bodies couchés sur le côté, <code>name</code> et <code>name_L</code>, avec le même contour (sur un wing incliné les points du bump bougent un peu), que vous modifiez un par un. <b>Body to wing</b> fait l'inverse : un body couché sur le côté (angle 90) redevient un wing (la moitié gauche <code>name_L</code> disparaît, le jeu reflète le wing) ; un body avec canon ou propulseur est refusé avec la raison, et un body le long du vaisseau est couché sur le côté (sa longueur devient l'envergure).
+<li>Les wings sont toujours en miroir dans le jeu et ne peuvent pas être uniques, donc un wing apparaît toujours des deux côtés aussi dans le Studio : Mirror et Separate ne sont pas disponibles pour les wings, et <code>mirror: false</code> dans le code est ignoré (Check le signale). Utilisez <b>Wing to body</b> (Properties, ou More ▾) pour une forme de wing d'un seul côté : il transforme le wing en deux bodies couchés sur le côté, <code>name</code> et <code>name_L</code>, avec le même contour (sur un wing incliné les points du bump bougent un peu), que vous modifiez un par un. <b>Body to wing</b> fait l'inverse : un body couché sur le côté (angle 90) redevient un wing (la moitié gauche <code>name_L</code> disparaît, le jeu reflète le wing) ; un body avec canon ou propulseur est refusé avec la raison, et un body le long du vaisseau est couché sur le côté (sa longueur devient l'envergure).</li>
 </ul>
 
 <h2 id="textures">Textures</h2>
@@ -230,7 +234,7 @@
 <p>Pendant que vous glissez une fenêtre flottante, des cibles apparaissent au bord gauche et droit de la zone de la page et entre les fenêtres ancrées. Passez sur l'une : un aperçu bleu montre où la fenêtre prendra place ; la lâcher l'ancre là (maintenez <kbd>Shift</kbd> pour désactiver cela). L'ordre des fenêtres et la disposition sont mémorisés dans ce navigateur.</p>
 <figure><img src="guide-img/phone.jpg" alt="Sur un téléphone, Workspace, 3D model, Properties et Code sont quatre onglets." loading="lazy"><figcaption>Sur un téléphone, Workspace, 3D model, Properties et Code sont quatre onglets.</figcaption></figure>
 
-<p>Sur les écrans plus étroits, les quatre volets deviennent des onglets. Tactile : touchez pour sélectionner, glissez pour tourner la vue, deux doigts pour déplacer et pincer pour zoomer, <b>Multi</b> et <b>Section</b> à la place de <kbd>Shift</kbd> et <kbd>Alt</kbd>, et le bouton <b>Edit</b> à la place de <kbd>Tab</kbd>. Faites glisser les poignées de la sélection pour déplacer, tourner ou mettre à l'échelle.</p>
+<p>Sur les écrans plus étroits, les quatre panneaux sont des onglets. Tactile : touchez pour sélectionner, glissez pour tourner la vue, deux doigts pour déplacer et pincer pour zoomer, <b>Multi</b> et <b>Section</b> au lieu de <kbd>Shift</kbd> et <kbd>Alt</kbd>, et la liste des modes au lieu de <kbd>Tab</kbd>. Faites glisser les poignées de la sélection pour déplacer, tourner ou mettre à l'échelle. Sur un téléphone, les deux lignes de l'en-tête de la vue 3D défilent sur le côté (balayez-les), les menus s'ouvrent là où ils tiennent à l'écran et les sous-menus comme File → Export s'ouvrent dans leur menu.</p>
 <p>Sur les écrans tactiles, les petits contrôles (les points en forme d'œil, les flèches de repli du Workspace, les liens du pied de page) ont de plus grandes zones de toucher, et la zone de code a un nom pour les lecteurs d'écran. Si votre système demande de réduire les animations, la page n'anime rien.</p>
 
 <h2 id="code">La zone de code</h2>
@@ -241,14 +245,14 @@
 
 <h2 id="save">Enregistrer et exporter</h2>
 <table class="keys">
-<tr><td>Save (<kbd>Ctrl+S</kbd>)</td><td>Télécharge du code du ship editor (.txt) pour le <i>Load ship</i> du ship editor. Aussi <b>Download</b> et <b>Copy code</b> dans l'onglet Code.</td></tr>
-<tr><td>Export ▾ (<kbd>Ctrl+E</kbd>)</td><td>Code de modding (.js, le vaisseau sous forme de chaîne JSON pour la liste <code>ships</code> d'un mod), image (PNG, aussi avec fond transparent), modèle 3D avec textures, carte des textures, OBJ, FBX binaire (X latéral, Y vers le haut, Z le long du vaisseau), code du ship editor.</td></tr>
+<tr><td>Save (<kbd>Ctrl+S</kbd>)</td><td>Télécharge le code du ship editor (.txt) pour le <i>Load ship</i> du ship editor. <b>File → Copy the code</b> et <b>File → Download the code</b> (aussi dans l'onglet Code) font de même via le presse-papiers ou un téléchargement.</td></tr>
+<tr><td>File → Export (<kbd>Ctrl+E</kbd>)</td><td>Code de modding (.js, le vaisseau en chaîne JSON pour la liste <code>ships</code> d'un mod), image (PNG, aussi avec fond transparent), modèle 3D avec textures, carte des textures, OBJ, FBX binaire (X latéral, Y haut, Z le long du vaisseau), image qui tourne (GIF), vidéo qui tourne (WebM), code du ship editor.</td></tr>
 </table>
 <figure><img src="guide-img/export.jpg" alt="Le menu Export." loading="lazy"><figcaption>Le menu Export.</figcaption></figure>
 
 <h3>Les textures dans Blender et d'autres outils</h3>
 <p><b>Texture map (PNG)</b> enregistre la planche 8 × 8 des textures du jeu en une seule image (la case <i>n</i> est à la colonne <i>n</i> mod 8, ligne <i>n</i> div 8). <b>3D model with textures</b> enregistre trois fichiers qui vont ensemble : le <code>.obj</code>, un <code>.mtl</code> qui pointe vers le PNG, et le PNG. Gardez-les dans un même dossier et importez l'OBJ (Blender : File → Import → Wavefront). Les coordonnées UV pointent déjà dans la planche, donc le modèle arrive texturé. Le FBX a les mêmes UV ; chargez le PNG comme texture à la main. Les cases que le jeu teinte avec la couleur du vaisseau sont enregistrées dans la couleur qu'a le vaisseau au moment de l'export (changez d'abord le Ship color si vous en voulez une autre). Une limite : une texture qui se répète le long d'un long body est appliquée une fois par face, donc réglez l'extension de l'image sur <i>Repeat</i> si elle paraît coupée.</p>
-<p><b>Turning picture (GIF)</b> et <b>Turning video (WebM)</b> enregistrent le vaisseau faisant un tour complet (GIF 360 px, WebM 480 px, avec le Look et le laser actuels). <b>New ship ▾</b> dans la barre du haut démarre d'un vaisseau vide ou d'un modèle (fighter, interceptor, gunship, ram). <b>Report a bug ↗</b> ouvre un ticket GitHub prérempli. Pour les bodies verticaux, Location affiche Y = haut, Z = côté ; <b>Wing to body</b> dit pourquoi la conversion est impossible (par exemple moins de 2 anneaux).</p>
+<p><b>Turning picture (GIF)</b> et <b>Turning video (WebM)</b> enregistrent le vaisseau faisant un tour complet (GIF 360 px, WebM 480 px, avec le Look et le laser actuels). <b>File → New ship</b> démarre du Fly, d'un vaisseau vide ou d'un modèle (Fighter, Interceptor, Gunship, Ramming ship). <b>Help → Report a bug</b> ouvre un ticket GitHub prérempli avec la version et votre navigateur. Pour les bodies verticaux, Location affiche Y = haut, Z = côté ; <b>Wing to body</b> dit pourquoi la conversion est impossible (par exemple moins de 2 anneaux).</p>
 <p>Votre travail est aussi enregistré automatiquement dans ce navigateur et restauré à votre prochaine visite. Recharger ou fermer la page avec des modifications non enregistrées, copiées ou exportées demande d'abord confirmation.</p>
 
 <h3>Programme de bureau</h3><p>Pour Windows et Linux, il existe aussi un programme avec le même Studio. Il ajoute une <b>bibliothèque de vaisseaux</b> (un dossier de vos vaisseaux avec nom, date et image, et des sous-dossiers qui servent de projets), l'ouverture des fichiers de vaisseau par double clic, l'enregistrement sur place, le travail hors connexion et le changement des touches. Il se télécharge sur la <a href="download.html">page de téléchargement</a>.</p>
@@ -258,7 +262,7 @@
 <tr><td><kbd>Ctrl+K</kbd></td><td>Trouver un vaisseau</td></tr>
 <tr><td><kbd>Ctrl+O</kbd></td><td>Open code</td></tr>
 <tr><td><kbd>Ctrl+S</kbd></td><td>Enregistrer comme code du ship editor</td></tr>
-<tr><td><kbd>Ctrl+E</kbd></td><td>Menu Export</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Menu File → Export</td></tr>
 <tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Annuler, rétablir</td></tr>
 <tr><td><kbd>Ctrl+F</kbd></td><td>Fire (dans l'onglet Code : Find / Replace)</td></tr>
 <tr><td>Clic droit</td><td>Menu des outils pour la sélection</td></tr>
@@ -317,10 +321,12 @@
 
 <h2 id="speed">Si c'est lent</h2>
 <ul>
-<li>La vue 3D n'est redessinée que lorsque quelque chose change. Les flammes des propulseurs ne vacillent que tant que <b>Fire</b> est activé, ou avec <b>Options → Animate booster flames</b> (désactivé par défaut).</li>
-<li><b>Options → Picture</b> : <i>Auto</i> utilise au plus 1,5 pixel par pixel d'écran et dessine avec moins de pixels tant que la page est lente ; <i>Fast</i> en utilise le moins ; <i>Always sharp</i> utilise chaque pixel de l'écran. Il démarre sur Fast ; choisissez <i>Auto</i> ou <i>Always sharp</i> pour une image plus nette (votre choix est mémorisé).</li>
-<li>Le texte du code est écrit quand l'onglet Code est à l'écran ou que le navigateur est inactif, donc éditer avec l'onglet Code masqué est plus léger. Les très grands vaisseaux mettent un instant de plus à s'écrire.</li>
-<li>Les images de référence restent dans le navigateur ; les très grandes images ralentissent un peu le dessin. Masquez-les avec leur œil quand vous n'en avez pas besoin.</li>
+<li>La vue 3D n'est redessinée que quand quelque chose change. Les flammes des propulseurs ne scintillent que si <b>Fire</b> est actif, ou avec <b>Options → Animate booster flames</b> (désactivé par défaut).</li>
+<li>Comme Blender, le Studio ne retravaille que ce qui a changé : la forme de chaque pièce est gardée, et quand vous déplacez ou remodelez une pièce, seule cette pièce est reconstruite et seule sa part des données de la carte graphique est remplacée. Les vaisseaux à nombreuses pièces restent fluides pendant le glisser.</li>
+<li>Le code en couleurs n'affiche que les lignes visibles (plus une marge), donc taper dans un long code reste rapide.</li>
+<li><b>Options → Picture</b> : <i>Auto</i> utilise au plus 1,5 pixel par pixel d'écran et dessine avec moins de pixels quand la page est lente ; <i>Fast</i> en utilise le moins ; <i>Always sharp</i> utilise tous les pixels de l'écran. Il démarre sur Fast ; choisissez <i>Auto</i> ou <i>Always sharp</i> pour une image plus nette (votre choix est mémorisé).</li>
+<li>Le texte du code est écrit quand l'onglet Code est à l'écran ou que le navigateur est libre ; éditer avec l'onglet Code masqué est donc plus léger. Les très gros vaisseaux prennent un peu plus de temps à écrire.</li>
+<li>Les images de référence restent dans le navigateur ; les très grandes ralentissent un peu le dessin. Masquez-les avec leur œil quand vous n'en avez pas besoin.</li>
 </ul>
 
 <h2 id="tips">Astuces</h2>
