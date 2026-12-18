@@ -3,12 +3,23 @@
 # every build has succeeded is it published (with the notes from release-notes/<version>.md). The installed programs check published
 # releases for updates, and the download page reads the latest published one, so neither can find a release whose files are still missing.
 # If a build fails the draft stays hidden; delete it on the Releases page, fix the problem and push the tag again.
+#
+# From the GitHub website (no git needed): Actions -> Release -> Run workflow (branch main), type the version (e.g. 0.2.2).
+# The version must be the one in package.json. The run makes the draft, builds, and on publishing creates the tag v<version>.
+# Do not use "Draft a new release -> Publish release" on the website for this: it publishes an empty release at once.
 name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, without the v (must match package.json), e.g. 0.2.2'
+        required: true
 permissions:
   contents: write
+env:
+  TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
 jobs:
   draft:
     # one draft before the builds start (two builds making it at the same moment could make two)
@@ -19,10 +30,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "A release for $GITHUB_REF_NAME exists already: the builds attach to it."; exit 0; fi
+          V="${TAG#v}"
+          P=$(node -p "require('./package.json').version")
+          [ "$V" = "$P" ] || { echo "The version $V is not the one in package.json ($P)."; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "Run it on the main branch."; exit 1; }
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then echo "The tag $TAG exists already."; exit 1; fi
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "A release for $TAG exists already: the builds attach to it."; exit 0; fi
           if [ -f "release-notes/$V.md" ]; then NOTES="release-notes/$V.md"; else NOTES=/dev/null; fi
-          gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file "$NOTES" --verify-tag
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then gh release create "$TAG" --draft --title "$TAG" --notes-file "$NOTES" --target "$GITHUB_SHA"   # the tag is made when it is published
+          else gh release create "$TAG" --draft --title "$TAG" --notes-file "$NOTES" --verify-tag; fi
   build:
     needs: draft
     strategy:
@@ -49,7 +67,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'
-          if [ -f "release-notes/$V.md" ]; then gh release edit "$GITHUB_REF_NAME" --notes-file "release-notes/$V.md"; fi
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          V="${TAG#v}"
+          gh release view "$TAG" --json assets --jq '.assets[].name'
+          if [ -f "release-notes/$V.md" ]; then gh release edit "$TAG" --notes-file "release-notes/$V.md"; fi
+          gh release edit "$TAG" --draft=false --latest
