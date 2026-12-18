@@ -907,3 +907,4 @@ select option { background: #12151a; color: var(--text); }
 .vhead .seg em { display: none; }
 .pivlbl { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); margin: 0 6px 0 10px; align-self: center; }
 .vhead .vtool { gap: 6px 8px; }
+@media (max-width: 999px) { .statusbar .gunnote, .statusbar .sbsel { white-space: normal; min-width: 0; } .statusbar { min-width: 0; } }
