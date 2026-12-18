@@ -70,7 +70,7 @@
         "provider": "github",
         "owner": "4330cfHelioChrome",
         "repo": "starblast-ship-studio-desktop",
-        "releaseType": "release"
+        "releaseType": "draft"
       }
     ],
     "portable": {
