@@ -859,6 +859,8 @@ select option { background: #12151a; color: var(--text); }
 /* the header of the 3D view: tools and mode on the first line, editing / display / camera / look on the second */
 .vhead { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
 .vhead .tools { margin: 0; align-items: center; flex-wrap: wrap; row-gap: 4px; }
+.vhead .tools .grow { display: none; }                      /* Fire sits right after the Upgrade buttons, not at the far end of the line */
+.vhead .tools .fire { margin-left: 10px; }
 .vhead .vtool { margin-top: 0; gap: 6px 14px; }
 .vhead2 .vgrp > em { display: none; }
 .modesel { margin: 0 10px 0 0; padding: 4px 24px 4px 8px; font-size: 12px; height: 28px; box-sizing: border-box; }
