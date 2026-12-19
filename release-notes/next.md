@@ -8,3 +8,5 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 ### What is new
 
 ### Fixes
+
+- The fold arrow of the Upgrades header no longer overlaps its title, and a folded header shows only the title.
