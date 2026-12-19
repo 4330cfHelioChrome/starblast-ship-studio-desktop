@@ -8,6 +8,7 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 ### What is new
 
 - Window layout like Roblox Studio: the Workspace, 3D model, Properties and Code are four windows that can share a frame as tabs, split a frame in half side by side or above each other, or float; drag a tab to see the docking compass. Code and Properties can be pulled apart. View > Windows resets the layout.
+- The guide (all languages) explains the new window layout, with new pictures.
 
 ### Fixes
 
