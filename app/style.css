@@ -544,7 +544,8 @@ body.has-fab { padding-bottom: 96px; }
 .props .cols i { font-style: normal; text-align: left; text-indent: 0; }
 /* the fold arrow (::before) must not take a grid cell: it sits over the left padding, and the title is indented past it */
 .props h3.fold:has(> .cols) { position: relative; text-indent: 15px; }
-.props h3.fold:has(> .cols)::before { position: absolute; left: 12px; top: 50%; margin: 0; transform: translateY(-50%); }
+.props h3.fold:has(> .cols)::before { position: absolute; left: 12px; top: 50%; margin: 0; transform: translateY(-50%); text-indent: 0; }       /* (text-indent is inherited: without this the arrow lands on the title) */
+.props h3.folded > .cols { display: none; }                   /* folded: only the title is shown */
 .props .stats { padding: 6px 12px 4px; display: flex; flex-direction: column; gap: 4px; }
 .props .srow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 56px; gap: 8px; align-items: center; font-size: 13px; }
 .props .srow small { color: var(--dim); font-size: 10px; }
