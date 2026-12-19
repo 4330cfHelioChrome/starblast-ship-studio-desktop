@@ -8,3 +8,5 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 ### What is new
 
 ### Fixes
+
+- The Change column of the Upgrades list is no longer pushed onto a second line by the fold arrow of the header.
