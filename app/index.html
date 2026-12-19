@@ -8,7 +8,7 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxtqvojh"><script src="model.js?v=mxtqvojh"></script><script src="parse.js?v=mxtqvojh"></script><script src="textures.js?v=mxtqvojh"></script><script src="editor.js?v=mxtqvojh"></script><script src="ship-edit.js?v=mxtqvojh"></script><script src="templates.js?v=mxtqvojh"></script><script src="gif.js?v=mxtqvojh"></script><script src="workspace.js?v=mxtqvojh"></script><script src="ui.js?v=mxtqvojh"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxts5srg"><script src="model.js?v=mxts5srg"></script><script src="parse.js?v=mxts5srg"></script><script src="textures.js?v=mxts5srg"></script><script src="editor.js?v=mxts5srg"></script><script src="ship-edit.js?v=mxts5srg"></script><script src="templates.js?v=mxts5srg"></script><script src="gif.js?v=mxts5srg"></script><script src="dock.js?v=mxts5srg"></script><script src="workspace.js?v=mxts5srg"></script><script src="ui.js?v=mxts5srg"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -115,13 +115,9 @@
       <div class="cvwrap"><canvas id="refCv" aria-hidden="true" hidden></canvas><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
             
                 </section>
-    <div class="sidecol">
-      <div class="dtabs sidetabs" role="tablist" aria-label="Properties or code">
-        <button type="button" role="tab" aria-selected="true" data-pane="props">Properties</button><button type="button" role="tab" aria-selected="false" data-pane="code">Code</button>
-      </div>
-      <section id="paneProps" class="dpane" role="tabpanel" aria-label="Properties">
-        <div id="props" class="props"></div>
-      </section>
+    <section id="paneProps" class="dpane" role="tabpanel" aria-label="Properties">
+      <div id="props" class="props"></div>
+    </section>
     <section id="paneCode" class="dpane" role="tabpanel" aria-label="Ship code" hidden>
       <div class="codebar">
         <button type="button" id="foldBtn" class="dbtn ghost" title="Fold the parts: every part under Bodies, Wings and Rings shrinks to its name line (click the ▾ in the margin to fold one block)">Fold parts</button><button type="button" id="unfoldBtn" class="dbtn ghost" title="Open every folded block">Unfold</button><button type="button" id="findBtn" class="dbtn ghost" title="Find and replace in the code (Ctrl+F)">Find / Replace</button>
@@ -143,7 +139,6 @@
       <div class="codewrap"><pre id="codeMirror" aria-hidden="true"></pre><pre id="codeColor" aria-hidden="true"></pre><textarea id="codeText" spellcheck="false" wrap="off" aria-label="Ship editor code"></textarea><ul id="acList" class="aclist" role="listbox" hidden></ul></div>
       <p class="dim gunnote" id="codeStatus" role="status"></p>
     </section>
-    </div>
   </main>
   <div class="statusbar" id="statusBar"><span id="sbHint" class="sbhint"></span><span class="grow"></span><span id="sbSel" class="sbsel"></span><span class="dim gunnote" id="gunInfo" hidden></span></div>
   <footer>
@@ -912,22 +907,21 @@ function setGuns(m, keep = false) {
 $('fireBtn').onclick = () => { const on = $('fireBtn').getAttribute('aria-pressed') !== 'true'; $('fireBtn').setAttribute('aria-pressed', String(on)); viewer.fire(on); };
 
 $('fireBtn').onclick = () => { const on = $('fireBtn').getAttribute('aria-pressed') !== 'true'; $('fireBtn').setAttribute('aria-pressed', String(on)); viewer.fire(on); };
-// narrow screens: Workspace, 3D model, Properties and Code are four tabs; wide screens show the workspace, the model and one of Properties / Code
-let curPane = 'model', sidePane = 'props';
+// narrow screens: Workspace, 3D model, Properties and Code are four tabs; wide screens lay the four windows out with StudioDock (dock.js):
+// frames of tabs, split side by side or above each other, or floating, like Roblox Studio
+let curPane = 'model';
 const wideQ = matchMedia('(min-width: 1000px)');
+const codeShown = () => setTimeout(() => { Workspace.flush().then(() => { colorize(); }); }, 0);                 // (the code text waits while the Code window is not shown)
 function pane(name) {
-  curPane = name; if (name === 'props' || name === 'code') sidePane = name;
-  if (name === 'code') setTimeout(() => { Workspace.flush().then(() => { colorize(); Workspace.codeFocus(true); }); }, 0);                  // (the code text waits while the Code tab is not shown)
-  const wide = wideQ.matches;
-  for (const n of ['work', 'model', 'props', 'code']) {
-    const el = $('pane' + n[0].toUpperCase() + n.slice(1)), show = wide ? (n === 'work' || n === 'model' || n === sidePane) : n === name;
-    el.hidden = !show; el.classList.toggle('off', !show);
-  }
-  document.querySelectorAll('.dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pane === (b.closest('.sidetabs') ? sidePane : name))));
-  if (name === 'model' || wide) viewer.redraw();
+  curPane = name;
+  if (name === 'code') setTimeout(() => { Workspace.flush().then(() => { colorize(); Workspace.codeFocus(true); }); }, 0);
+  if (wideQ.matches) StudioDock.show(name);
+  else for (const n of ['work', 'model', 'props', 'code']) { const el = $('pane' + n[0].toUpperCase() + n.slice(1)), show = n === name; el.hidden = !show; el.classList.toggle('off', !show); }
+  document.querySelectorAll('.studiotabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pane === name)));
+  viewer.dirtyRect(); viewer.redraw();
 }
-wideQ.addEventListener('change', () => pane(curPane));
-document.querySelectorAll('.dtabs button').forEach(b => b.onclick = () => pane(b.dataset.pane));
+wideQ.addEventListener('change', () => { StudioDock.render(); pane(curPane); });
+document.querySelectorAll('.studiotabs button').forEach(b => b.onclick = () => pane(b.dataset.pane));
 
 /* colours, Tab / Enter indentation and key suggestions in the code box (helpers live in editor.js) */
 // the text the box shows (with folded blocks collapsed); ta.value itself gives the whole code, folded or not (see the folding below)
@@ -1374,6 +1368,8 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
 }
 Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
+StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
+if (window.ResizeObserver) new ResizeObserver(() => viewer.redraw()).observe(viewer.canvas);
 pane('model');
 loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');                  // ready for writing code after a mouse edit
 (async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
