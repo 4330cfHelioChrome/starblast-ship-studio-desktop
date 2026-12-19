@@ -541,7 +541,10 @@ body.has-fab { padding-bottom: 96px; }
 /* the header shares the rows' columns, so None / Full / Change line up with them and are never pushed out of a narrow panel */
 .props h3:has(> .cols) { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 56px; gap: 8px; overflow: hidden; white-space: nowrap; }
 .props .cols { display: contents; text-transform: none; letter-spacing: 0; font-size: 11px; }
-.props .cols i { font-style: normal; text-align: left; }
+.props .cols i { font-style: normal; text-align: left; text-indent: 0; }
+/* the fold arrow (::before) must not take a grid cell: it sits over the left padding, and the title is indented past it */
+.props h3.fold:has(> .cols) { position: relative; text-indent: 15px; }
+.props h3.fold:has(> .cols)::before { position: absolute; left: 12px; top: 50%; margin: 0; transform: translateY(-50%); }
 .props .stats { padding: 6px 12px 4px; display: flex; flex-direction: column; gap: 4px; }
 .props .srow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 56px; gap: 8px; align-items: center; font-size: 13px; }
 .props .srow small { color: var(--dim); font-size: 10px; }
