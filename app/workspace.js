@@ -1823,140 +1823,6 @@ const Workspace = (() => {
     });
   }
 
-  /* ---------- panel sizes: drag the gap between the Workspace, the 3D view and Properties / Code (wide screens) ---------- */
-  /* ---------- floating windows: tear the Workspace, the 3D view or the Properties / Code column off, move and resize it, dock it back ---------- */
-  function initFloat() {
-    const main = document.querySelector('main.studio'), KEY = 'ship-studio:float';
-    const UNITS = [{ k: 'work', el: $('paneWork'), title: 'Workspace', grip: '.shiptitle', col: 'var(--wcol)' }, { k: 'model', el: $('paneModel'), title: '3D model', grip: '.shiptitle', col: 'minmax(0, 1fr)' },
-      { k: 'side', el: document.querySelector('.sidecol'), title: 'Properties / Code', grip: '.sidetabs', col: 'var(--pcol, minmax(0, 0.9fr))' }];
-    const wide = () => matchMedia('(min-width: 1000px)').matches;
-    let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
-    let top = 40; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-    const clamp = (u, r) => { const w = Math.min(Math.max(260, r.w), innerWidth - 8), h = Math.min(Math.max(160, r.h), innerHeight - 8); return { w, h, x: Math.max(4 - w + 80, Math.min(innerWidth - 80, r.x)), y: Math.max(4, Math.min(innerHeight - 40, r.y)) }; };
-    const DEF_ORDER = ['work', 'model', 'side'];
-    const orderOf = () => { const o = Array.isArray(st._o) ? st._o.filter(k => DEF_ORDER.includes(k)) : []; for (const k of DEF_ORDER) if (!o.includes(k)) o.push(k); return o; };
-    const dockedList = () => orderOf().map(k => UNITS.find(u => u.k === k)).filter(u => !(st[u.k] && wide()));
-    function layout() {                                                       // the docked ones share the grid in their order; splitters rest while something floats or the order was changed
-      const any = UNITS.some(u => st[u.k] && wide()), docked = dockedList(), custom = orderOf().join() !== DEF_ORDER.join();
-      main.classList.toggle('hasfloat', any || (custom && wide())); main.classList.toggle('allfloat', any && !docked.length);
-      orderOf().forEach((k, i) => { UNITS.find(u => u.k === k).el.style.order = wide() ? i : ''; });
-      if (any || (custom && wide())) main.style.gridTemplateColumns = docked.map(u => u.col).join(' ') || '1fr'; else main.style.removeProperty('grid-template-columns');
-    }
-    function paint(u) {
-      const on = !!st[u.k] && wide(), e = u.el; e.classList.toggle('fl', on);
-      if (on) { const r = clamp(u, st[u.k]); st[u.k] = r; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); if (!e.style.zIndex) e.style.zIndex = ++top; }
-      else for (const p of ['left', 'top', 'width', 'height', 'zIndex']) e.style[p] = '';
-    }
-    const all = () => { UNITS.forEach(paint); layout(); viewer.redraw(); };
-    function undock(u, at) {
-      const r = u.el.getBoundingClientRect(); st[u.k] = clamp(u, { x: at ? at.x : r.left + 24, y: at ? at.y : r.top + 24, w: Math.min(r.width, 640), h: Math.min(r.height, 620) });
-      u.el.style.zIndex = ++top; all(); save();
-    }
-    function dock(u, at) {                                                    // at: the place among the docked windows (left to right); without it the window goes back to its own place
-      if (at !== undefined) { const D = dockedList().map(x => x.k).filter(k => k !== u.k); D.splice(Math.max(0, Math.min(D.length, at)), 0, u.k); st._o = [...D, ...orderOf().filter(k => !D.includes(k))]; }
-      st[u.k] = null; delete st[u.k]; all(); save();
-    }
-    // Docking guides, like Roblox Studio's: while a floating window is dragged, a small target shows at the left and right edge of the page area and in every gap
-    // between docked windows (a lone window area gets one in the middle). Moving over a target previews, in blue, the place the window would take; letting go docks it there.
-    const dockUi = document.createElement('div'); dockUi.className = 'dockui'; dockUi.hidden = true; document.body.appendChild(dockUi);
-    function showDockUi(self) {
-      const mr = main.getBoundingClientRect(), D = dockedList().filter(u => u !== self), rs = D.map(u => u.el.getBoundingClientRect()), cy = mr.top + Math.min(mr.height / 2, 260), pts = [];
-      if (!D.length) pts.push({ at: 0, x: mr.left + mr.width / 2, y: cy, kind: 'center' });
-      else { pts.push({ at: 0, x: mr.left + 34, y: cy, kind: 'left' }); rs.slice(0, -1).forEach((r, i) => pts.push({ at: i + 1, x: (r.right + rs[i + 1].left) / 2, y: cy, kind: 'mid' })); pts.push({ at: D.length, x: mr.right - 34, y: cy, kind: 'right' }); }
-      dockUi.innerHTML = pts.map((p, i) => `<i class="dk ${p.kind}" data-i="${i}" style="left:${p.x - 24}px;top:${p.y - 24}px"><b></b></i>`).join(''); dockUi._pts = pts; dockUi.hidden = false;
-    }
-    function dockHit(px, py, wpx) {
-      if (dockUi.hidden) return null; const mr = main.getBoundingClientRect(); let hit = null;
-      dockUi._pts.forEach((p, i) => { if (Math.abs(px - p.x) < 40 && Math.abs(py - p.y) < 40) hit = { ...p, i }; });
-      dockUi.querySelectorAll('.dk').forEach((el, i) => el.classList.toggle('on', !!hit && hit.i === i));
-      if (!hit) return null; const pw = Math.min(wpx, mr.width * .36);
-      const x = hit.kind === 'left' ? mr.left : hit.kind === 'right' ? mr.right - pw : hit.kind === 'center' ? mr.left : hit.x - pw / 2, w = hit.kind === 'center' ? mr.width : pw;
-      return { at: hit.at, x, w };
-    }
-    const zone = document.createElement('div'); zone.className = 'dockzone'; zone.hidden = true; document.body.appendChild(zone);
-    function drag(u, e, grab) {                                               // move a floating window by its title bar
-      e.preventDefault(); document.body.classList.add('resizing'); const el = u.el;
-      let spot = null; showDockUi(u);
-      const mv = ev => {
-        const r = clamp(u, { ...st[u.k], x: ev.clientX - grab.x, y: ev.clientY - grab.y }); st[u.k] = r; el.style.left = r.x + 'px'; el.style.top = r.y + 'px';
-        spot = ev.shiftKey ? null : dockHit(ev.clientX, ev.clientY, r.w);                     // (Shift while moving: no snapping)
-        if (spot) { const mr = main.getBoundingClientRect(); Object.assign(zone.style, { left: spot.x + 'px', top: mr.top + 'px', width: spot.w + 'px', height: mr.height + 'px' }); zone.hidden = false; } else zone.hidden = true;
-      };
-      const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); zone.hidden = true; dockUi.hidden = true; if (spot) dock(u, spot.at); else save(); viewer.redraw(); };
-      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
-    }
-    for (const u of UNITS) {
-      const e = u.el; e.classList.add('fu');
-      const head = document.createElement('div'); head.className = 'fhead'; head.innerHTML = `<span>${u.title}</span><button type="button" class="fdock" title="Put this window back in the page">Dock</button>`; e.prepend(head);
-      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'fbtn'; btn.title = 'Detach this window: move and resize it anywhere (or drag its title away)'; btn.setAttribute('aria-label', 'Detach ' + u.title); btn.textContent = '⧉'; e.appendChild(btn);
-      btn.onclick = () => undock(u); head.querySelector('.fdock').onclick = () => dock(u);
-      head.addEventListener('pointerdown', ev => { if (ev.button !== 0 || ev.target.closest('button')) return; const r = e.getBoundingClientRect(); e.style.zIndex = ++top; drag(u, ev, { x: ev.clientX - r.left, y: ev.clientY - r.top }); });
-      head.addEventListener('dblclick', () => dock(u));
-      e.addEventListener('pointerdown', () => { if (e.classList.contains('fl')) e.style.zIndex = ++top; }, true);
-      const grip = e.querySelector(u.grip);                                     // drag the title of a docked window away to tear it off
-      if (grip) grip.addEventListener('pointerdown', ev => {
-        if (ev.button !== 0 || !wide() || e.classList.contains('fl') || (u.k === 'side' && ev.target.closest('button'))) return; const sx = ev.clientX, sy = ev.clientY, r = e.getBoundingClientRect(); let torn = false;
-        const mv = m => { if (torn || Math.hypot(m.clientX - sx, m.clientY - sy) < 10) return; torn = true; cleanup(); undock(u, { x: r.left + (m.clientX - sx), y: r.top + (m.clientY - sy) }); drag(u, m, { x: sx - r.left, y: sy - r.top }); };
-        const cleanup = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', cleanup); };
-        document.addEventListener('pointermove', mv); document.addEventListener('pointerup', cleanup);
-      });
-      if (window.ResizeObserver) new ResizeObserver(() => { if (!e.classList.contains('fl')) return; const b = e.getBoundingClientRect(); if (st[u.k]) { st[u.k].w = Math.round(b.width); st[u.k].h = Math.round(b.height); } clearTimeout(e._sv); e._sv = setTimeout(save, 400); viewer.redraw(); }).observe(e);
-    }
-    window.addEventListener('resize', all); all();
-  }
-  function initSplitters() {
-    const main = document.querySelector('main.studio'), work = $('paneWork'), model = $('paneModel');
-    const DEF = { w: 250, p: null }, KEY = 'ship-studio:cols';
-    let sizes = { ...DEF };
-    try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); if (t && typeof t === 'object') sizes = { ...DEF, ...t }; } catch (e) {}
-    const wide = () => matchMedia('(min-width: 1000px)').matches;
-    const gap = () => parseFloat(getComputedStyle(main).columnGap) || 20;
-    const limits = () => { const tot = main.clientWidth, g = gap(); return { wMax: Math.max(160, tot - 2 * g - 300 - 300), pMax: Math.max(300, tot - 2 * g - 160 - 300) }; };
-    const apply = () => {
-      if (!wide()) { main.style.removeProperty('--wcol'); main.style.removeProperty('--pcol'); return; }
-      const lim = limits();
-      const w = Math.max(160, Math.min(lim.wMax, sizes.w)); main.style.setProperty('--wcol', w + 'px');
-      if (sizes.p) main.style.setProperty('--pcol', Math.max(300, Math.min(lim.pMax, sizes.p)) + 'px'); else main.style.removeProperty('--pcol');
-      place();
-    };
-    const mk = id => { const d = document.createElement('div'); d.className = 'split'; d.id = id; d.setAttribute('role', 'separator'); d.setAttribute('aria-orientation', 'vertical'); d.tabIndex = 0; d.title = 'Drag to resize (double-click to reset)'; main.appendChild(d); return d; };
-    const s1 = mk('split1'), s2 = mk('split2');
-    function place() {
-      if (!wide()) { s1.hidden = s2.hidden = true; return; }
-      s1.hidden = s2.hidden = false;
-      const mr = main.getBoundingClientRect(), a = work.getBoundingClientRect(), b = model.getBoundingClientRect(), g = gap();
-      s1.style.left = (a.right - mr.left + g / 2 - 5) + 'px'; s2.style.left = (b.right - mr.left + g / 2 - 5) + 'px';
-    }
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sizes)); } catch (e) {} };
-    const drag = (el, which) => {
-      let start = null;
-      el.addEventListener('pointerdown', e => {
-        if (e.button !== 0) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); document.body.classList.add('resizing');
-        const side = $('paneCode').classList.contains('off') ? $('paneProps') : $('paneCode');
-        start = { x: e.clientX, w: work.getBoundingClientRect().width, p: (side.hidden ? $('paneProps') : side).getBoundingClientRect().width };
-      });
-      el.addEventListener('pointermove', e => {
-        if (!start) return; const dx = e.clientX - start.x, lim = limits();
-        if (which === 1) sizes.w = Math.max(160, Math.min(lim.wMax, start.w + dx)); else sizes.p = Math.max(300, Math.min(lim.pMax, start.p - dx));
-        apply(); viewer.redraw();
-      });
-      const end = () => { if (!start) return; start = null; el.classList.remove('on'); document.body.classList.remove('resizing'); save(); };
-      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-      el.addEventListener('dblclick', () => { if (which === 1) sizes.w = DEF.w; else sizes.p = null; apply(); save(); viewer.redraw(); });
-      el.addEventListener('keydown', e => {                                   // keyboard: arrows resize
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
-        const step = (e.shiftKey ? 60 : 20) * (e.key === 'ArrowRight' ? 1 : -1), lim = limits();
-        if (which === 1) sizes.w = Math.max(160, Math.min(lim.wMax, (work.getBoundingClientRect().width) + step));
-        else { const cur = (sizes.p || $('paneProps').getBoundingClientRect().width || $('paneCode').getBoundingClientRect().width); sizes.p = Math.max(300, Math.min(lim.pMax, cur - step)); }
-        apply(); save(); viewer.redraw();
-      });
-    };
-    drag(s1, 1); drag(s2, 2);
-    window.addEventListener('resize', apply); matchMedia('(min-width: 1000px)').addEventListener('change', apply);
-    if (window.ResizeObserver) { new ResizeObserver(() => { place(); viewer.redraw(); }).observe(main); new ResizeObserver(() => viewer.redraw()).observe(viewer.canvas); }
-    apply();
-  }
-
   /* ---------- the Workspace button menus (Add / Link / More) ---------- */
   function placeMenu(m) {                                                          // a menu that would run off the bottom or the right of the window opens upwards / to the left
     m.classList.remove('up', 'right', 'left0'); const r = m.getBoundingClientRect(), b = m.parentElement && m.parentElement.getBoundingClientRect();
@@ -1975,7 +1841,7 @@ const Workspace = (() => {
   /* ---------- wiring ---------- */
   function init(a) {
     api = a; viewer = a.viewer;
-    bindTree(); bindProps(); bindViewport(); bindExport(); initSplitters(); initFloat(); initWsMenus();
+    bindTree(); bindProps(); bindViewport(); bindExport(); initWsMenus();
     viewer.onAtlas(() => { paintTex(); if (pop) pop.querySelectorAll('.tcell').forEach(b => { b.querySelector('.sw').style.cssText = swStyle(+b.dataset.n, 70, 18); }); });
     document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
     document.querySelectorAll('#upgSeg [data-u]').forEach(b => b.onclick = () => {
