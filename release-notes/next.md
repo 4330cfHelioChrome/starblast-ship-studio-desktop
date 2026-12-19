@@ -8,3 +8,5 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 ### What is new
 
 ### Fixes
+
+- The Change column (and its None / Full header) in the Upgrades list is no longer cut off in a narrow panel.
