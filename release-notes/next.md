@@ -8,7 +8,3 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 ### What is new
 
 ### Fixes
-
-- Fire now sits right after the Upgrade buttons (None / Full / Range) in the tool line, not at the far right.
-
-- The Change column of the Upgrades list is no longer pushed onto a second line by the fold arrow of the header.
