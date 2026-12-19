@@ -57,6 +57,12 @@
       { label: 'Look (material, laser, colour)…', run: () => setTimeout(press(document.querySelector('[data-menu="lookMenu"]')), 0) },
       { sep: true },
       { label: 'Fire the cannons', key: 'Ctrl+F', ...toggle('fireBtn') },
+      ...(window.StudioDock && StudioDock.isWide() ? [{ sep: true }, { label: 'Windows', sub: () => [
+        ...Object.entries(StudioDock.panels).map(([k, label]) => ({ label, title: 'Bring this window to the front', run: () => { const b = document.querySelector(`.studiotabs [data-pane="${k}"]`); if (b) b.click(); } })),
+        { sep: true },
+        ...Object.entries(StudioDock.panels).map(([k, label]) => ({ label: 'Float ' + label, title: 'Take this window out and let it float over the page', run: () => StudioDock.float(k) })),
+        { sep: true },
+        { label: 'Reset the window layout', title: 'Workspace, 3D model, and Properties / Code as tabs, side by side', run: () => StudioDock.reset() }] }] : []),
     ],
     help: () => [
       { label: 'Quick help', run: press('aboutBtn') },
