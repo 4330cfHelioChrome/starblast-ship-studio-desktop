@@ -544,7 +544,9 @@ body.has-fab { padding-bottom: 96px; }
 .props .pairin { display: flex; gap: 8px; }
 .props .pairin label { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .props .pairin i { font-style: normal; font-size: 10px; color: var(--dim); }
-.props .cols { margin-left: auto; display: inline-grid; grid-template-columns: 84px 84px 56px; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 11px; }
+/* the header shares the rows' columns, so None / Full / Change line up with them and are never pushed out of a narrow panel */
+.props h3:has(> .cols) { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 56px; gap: 8px; overflow: hidden; white-space: nowrap; }
+.props .cols { display: contents; text-transform: none; letter-spacing: 0; font-size: 11px; }
 .props .cols i { font-style: normal; text-align: left; }
 .props .stats { padding: 6px 12px 4px; display: flex; flex-direction: column; gap: 4px; }
 .props .srow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 56px; gap: 8px; align-items: center; font-size: 13px; }
@@ -662,7 +664,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .tagline { font-size: 12px; }
   .props .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .props .srow { grid-template-columns: minmax(0, 1fr) 74px 74px 44px; gap: 6px; }
-  .props .cols { grid-template-columns: 74px 74px 44px; gap: 6px; }
+  .props h3:has(> .cols) { grid-template-columns: minmax(0, 1fr) 74px 74px 44px; gap: 6px; }
   .menu, .showmenu, .wsmenu { max-width: calc(100vw - 24px); }
   .studiobar { gap: 6px; } .studiobar .grow { display: none; }
   .aboutgrid { grid-template-columns: 1fr; }
@@ -679,7 +681,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-width: 480px) { .studiotabs { flex-wrap: wrap; } .studiotabs button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; font-size: 13px; } }
 @media (max-width: 1279px) {
   .props .srow { grid-template-columns: minmax(0, 1fr) 74px 74px 44px; gap: 6px; }
-  .props .cols { grid-template-columns: 74px 74px 44px; gap: 6px; }
+  .props h3:has(> .cols) { grid-template-columns: minmax(0, 1fr) 74px 74px 44px; gap: 6px; }
   .props h3 { flex-wrap: wrap; }
 }
 .tex .sw, .tcell .sw { display: block; background-repeat: repeat-x; background-color: #000; }
