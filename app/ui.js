@@ -57,6 +57,10 @@
       { label: 'Look (material, laser, colour)…', run: () => setTimeout(press(document.querySelector('[data-menu="lookMenu"]')), 0) },
       { sep: true },
       { label: 'Fire the cannons', key: 'Ctrl+F', ...toggle('fireBtn') },
+      { sep: true },
+      { label: 'Real size', key: 'U', title: 'Show every ship on the same scale, with its length and width', ...toggle('realBtn') },
+      { label: 'Compare with a ship…', title: 'Put a second ship beside this one', run: press('cmpBtn') },
+      { label: 'Test flight', key: 'V', title: 'Fly the ship with the speed, turning and guns of its stats', ...toggle('flyBtn') },
       ...(window.StudioDock && StudioDock.isWide() ? [{ sep: true }, { label: 'Windows', sub: () => [
         ...Object.entries(StudioDock.panels).map(([k, label]) => ({ label, title: 'Bring this window to the front', run: () => { const b = document.querySelector(`.studiotabs [data-pane="${k}"]`); if (b) b.click(); } })),
         { sep: true },
@@ -141,6 +145,7 @@
 
   /* ---------- the status bar: the keys for what is going on now ---------- */
   const HINTS = {
+    fly: () => 'Test flight · pointer steers · right button or Up thrust · left button or Space fire · Down reverse · Ctrl RCS on / off · Esc end',
     op: s => `${{ move: 'Move', rotate: 'Rotate', scale: 'Scale', ref: 'Reference' }[s.op] || 'Edit'}: X / Y / Z one axis · Shift+X / Y / Z all but one · type a number · Ctrl snap · click or Enter apply · right click or Esc cancel` + (s.rings && s.prop ? ' · wheel: proportional radius' : ''),
     cut: () => 'Loop cut: wheel more / fewer cuts · click cut · Esc leave',
     edit: s => (s.ring ? 'Edit mode · G move · S scale · Shift+click add a ring · Alt+click one point · A all rings · O proportional' + (s.prop ? ' (drag the circle\'s edge for the radius)' : '') + ' · Ctrl+R loop cut · Ctrl+B bevel · X delete rings'
@@ -153,7 +158,7 @@
     let last = '';
     const tick = () => {
       let s; try { s = Workspace.uiState(); } catch (e) { return; }
-      const h = s.op ? HINTS.op(s) : s.cut ? HINTS.cut(s) : s.edit ? HINTS.edit(s) : HINTS.object(s), sl = s.sel ? (s.sel === 1 ? s.name : s.sel + ' parts') + ' selected' : '';
+      const h = window.StudioFlight && StudioFlight.active() ? HINTS.fly() : s.op ? HINTS.op(s) : s.cut ? HINTS.cut(s) : s.edit ? HINTS.edit(s) : HINTS.object(s), sl = s.sel ? (s.sel === 1 ? s.name : s.sel + ' parts') + ' selected' : '';
       const k = h + '|' + sl; if (k === last) return; last = k; hint.textContent = h; selOut.textContent = sl;
     };
     setInterval(tick, 200); tick();
