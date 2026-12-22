@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxyqcd4y"><script src="model.js?v=mxyqcd4y"></script><script src="parse.js?v=mxyqcd4y"></script><script src="textures.js?v=mxyqcd4y"></script><script src="editor.js?v=mxyqcd4y"></script><script src="ship-edit.js?v=mxyqcd4y"></script><script src="templates.js?v=mxyqcd4y"></script><script src="gif.js?v=mxyqcd4y"></script><script src="dock.js?v=mxyqcd4y"></script><script src="flight.js?v=mxyqcd4y"></script>
-<script src="workspace.js?v=mxyqcd4y"></script><script src="ui.js?v=mxyqcd4y"></script><script src="lang.js?v=mxyqcd4y"></script><script src="i18n.js?v=mxyqcd4y"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxyqnrgo"><script src="model.js?v=mxyqnrgo"></script><script src="parse.js?v=mxyqnrgo"></script><script src="textures.js?v=mxyqnrgo"></script><script src="editor.js?v=mxyqnrgo"></script><script src="ship-edit.js?v=mxyqnrgo"></script><script src="templates.js?v=mxyqnrgo"></script><script src="gif.js?v=mxyqnrgo"></script><script src="dock.js?v=mxyqnrgo"></script><script src="flight.js?v=mxyqnrgo"></script>
+<script src="workspace.js?v=mxyqnrgo"></script><script src="ui.js?v=mxyqnrgo"></script><script src="lang.js?v=mxyqnrgo"></script><script src="i18n.js?v=mxyqnrgo"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -1550,6 +1550,8 @@ loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');           
   const others = keep => { menus.forEach(m => { if (m !== keep && !m.hidden) closeMenu(m); }); document.querySelectorAll('.ctxmenu').forEach(c => c.remove()); };
   const mo = new MutationObserver(list => { for (const r of list) if (r.target.hidden === false) others(r.target); });
   menus.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['hidden'] }));
+  // a press outside closes them, with any mouse button; on the document and in the capture phase, so that the test flight (which keeps the presses on the 3D view) cannot swallow it
+  document.addEventListener('pointerdown', e => { menus.forEach(m => { const wrap = m.closest('.menuwrap') || m; if (!m.hidden && !wrap.contains(e.target)) closeMenu(m); }); }, true);
   new MutationObserver(list => { for (const r of list) for (const n of r.addedNodes) if (n.classList && n.classList.contains('ctxmenu')) menus.forEach(m => { if (!m.hidden) closeMenu(m); }); }).observe(document.body, { childList: true });
 })();
 </script></body></html>
