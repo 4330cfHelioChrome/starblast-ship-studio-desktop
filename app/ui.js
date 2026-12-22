@@ -165,7 +165,7 @@
     const KEY = 'ship-studio:folds'; let folded = new Set();
     try { folded = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...folded])); } catch (e) {} };
-    const keyOf = h => { const t = [...h.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); return t.replace(/\d+/g, '#').replace(/\s+/g, ' ').toLowerCase(); };
+    const keyOf = h => { const t = [...h.childNodes].filter(n => n.nodeType === 3).map(english).join('').trim(); return t.replace(/\d+/g, '#').replace(/\s+/g, ' ').toLowerCase(); };
     const bodyOf = h => { const out = []; for (let n = h.nextElementSibling; n && n.tagName !== 'H3'; n = n.nextElementSibling) out.push(n); return out; };
     const apply = h => { const k = keyOf(h); if (!k) return; const f = folded.has(k); h.classList.add('fold'); h.classList.toggle('folded', f); h.setAttribute('aria-expanded', String(!f)); bodyOf(h).forEach(n => n.classList.toggle('foldhide', f)); };
     let busy = false;
@@ -179,12 +179,15 @@
     all();
   }
 
+  // the English of a label or text node, whatever language is shown
+  const english = n => (window.I18n ? [...(n.nodeType === 3 ? [n] : n.childNodes)].map(window.I18n.source).join('') : n.textContent);
+
   // open a menu (and one of its submenus) from a key, e.g. Ctrl+E: File > Export
   window.StudioMenus = {
     open(key, subLabel) {
       if (!document.querySelector(`.mbar[data-mb="${key}"]`)) return false;
       openMenu(key); const box = document.querySelector(`.mbar[data-mb="${key}"]`).nextElementSibling;
-      const it = subLabel ? [...box.querySelectorAll(':scope > .mbitem')].find(b => b.querySelector('.mblbl').textContent === subLabel) : null;
+      const it = subLabel ? [...box.querySelectorAll(':scope > .mbitem')].find(b => english(b.querySelector('.mblbl')) === subLabel) : null;
       if (it) { it.dispatchEvent(new Event('pointermove')); const f = it.querySelector('.mbsub .mbitem'); if (f) f.focus(); }
       else { const f = box.querySelector('.mbitem:not(:disabled)'); if (f) f.focus(); }
       return true;
