@@ -55,6 +55,8 @@
 <tr><td>File → New ship</td><td>Começa da Fly, de uma nave vazia ou de um modelo: Fighter, Interceptor, Gunship, Ramming ship (pergunta antes se houver alterações não salvas).</td></tr>
 <tr><td>File → Export</td><td>Código de modding, imagens, modelos 3D, o mapa de texturas e uma imagem ou vídeo girando (<kbd>Ctrl+E</kbd>).</td></tr>
 <tr><td>Help</td><td>O menu Help: ajuda rápida (os principais controles num relance), este guia, Report a bug.</td></tr>
+<tr><td>Idioma</td><td>A lista na barra superior muda a tela entre English, 한국어, Español, Français, Português e Русский. Começa com o idioma do navegador e fica salva; os nomes de naves e peças e o código não mudam.</td></tr>
+<tr><td>Menus</td><td>Só um menu fica aberto por vez. Um clique fora o fecha, com o botão esquerdo ou direito, também durante o voo de teste.</td></tr>
 </table>
 <h3>Workspace (esquerda)</h3>
 <p>A lista de todas as peças: bodies, wings, rings e depois as imagens de referência. Um clique seleciona, <kbd>Shift</kbd>+clique seleciona um intervalo, <kbd>F2</kbd> ou um segundo clique renomeia, o ponto no fim da linha oculta a peça, e arrastar uma peça sobre outra a torna filha dela. <b>Filter parts</b> pesquisa pelo nome.</p>
@@ -208,6 +210,7 @@
 
 <h2 id="stats">Stats, melhorias e Fire</h2>
 <p>Sem nada selecionado, Properties mostra o nome, tier, model, size, scale e mass da nave, e cada stat como dois números: <b>None</b> (sem melhorias) e <b>Full</b> (todas as melhorias), com a variação em porcentagem. <b>Damage</b> e <b>DPS</b> de todos os canhões são calculados para os dois. O damage e a velocidade de um canhão também são duas caixas assim (sob o body dele, Cannon). A chave <b>Upgrade</b> acima da visão 3D (None / Full / Range) mostra a prévia dos canhões nesse nível.</p>
+<p>Naves de <b>nível 7</b> não têm melhorias. No nível 7, cada atributo (também o dash e cada canhão) é uma única caixa que grava o mesmo número duas vezes no código, não há coluna Variação e as opções Nenhuma / Máx. da vista 3D e do voo de teste ficam ocultas.</p>
 <p><b>Fire</b> (<kbd>Ctrl+F</kbd>) mostra os canhões atirando das posições que o código dá, com sua própria cadência, velocidade e damage, com as chamas dos propulsores. Fica cinza quando a nave não tem canhão. Canhões que um mod só lista em forma compilada (muitos Prototypes) são mantidos para que Fire funcione.</p>
 
 <h2 id="ram">Naves de abalroamento (dash)</h2>
