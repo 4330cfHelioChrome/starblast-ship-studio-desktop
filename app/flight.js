@@ -74,18 +74,24 @@
   // length (nose to tail) and width of a built model, in map units
   const extent = m => (m && m.bounds ? { length: (m.bounds.hi[0] - m.bounds.lo[0]) * m.unit, width: (m.bounds.hi[1] - m.bounds.lo[1]) * m.unit } : null);
 
-  // a lumpy ball of radius 1 as a model of its own, for the asteroids
+  // a jagged ball of radius 1 as a model of its own, for the asteroids
   function boulder(seed) {
     const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
     let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-    for (let n = 0; n < 2; n++) {
-      const mids = new Map(), half = (a, b) => { const k = a < b ? a + ',' + b : b + ',' + a; if (!mids.has(k)) { mids.set(k, V.length); V.push(V[a].map((x, q) => (x + V[b][q]) / 2)); } return mids.get(k); };
-      F = F.flatMap(([a, b, c]) => { const x = half(a, b), y = half(b, c), z = half(c, a); return [[a, x, z], [b, y, x], [c, z, y], [x, y, z]]; });
-    }
-    const w = [1, 2, 3].map(k => [hash(seed, k, 1) * 6, hash(seed, k, 2) * 6, hash(seed, k, 3) * 6]);
+    // each of the 20 faces is split into 5 x 5; corners on a shared edge are found again by their place
+    const S = 5, at = new Map(), W = [], put = v => { const k = v.map(x => Math.round(x * 1e4)).join(); if (!at.has(k)) { at.set(k, W.length); W.push(v); } return at.get(k); };
+    F = F.flatMap(([a, b, c]) => {
+      const p = (i, j) => put(V[a].map((x, q) => x + (V[b][q] - x) * i / S + (V[c][q] - x) * j / S)), out = [];
+      for (let i = 0; i < S; i++) for (let j = 0; i + j < S; j++) { out.push([p(i, j), p(i + 1, j), p(i, j + 1)]); if (i + j < S - 1) out.push([p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]); }
+      return out;
+    });
+    // every corner is pushed sideways and in or out at random: big and small facets, sharp ridges and dents, as on the asteroids of the game
     let big = 0;
-    const P = V.map(v => { const l = Math.hypot(...v), u = v.map(x => x / l), b = 1 + .13 * Math.sin(2.1 * u[0] + w[0][0]) * Math.sin(2.7 * u[1] + w[0][1]) + .1 * Math.sin(4.3 * u[1] + w[1][0]) * Math.sin(3.9 * u[2] + w[1][1]) + .05 * Math.sin(8 * u[0] + w[2][0]) * Math.sin(9 * u[2] + w[2][1]); big = Math.max(big, b); return u.map(x => x * b); });
-    return { vertices: P.map(v => v.map(x => x / big)), faces: F.map((i, k) => ({ i, tex: 3, uv: [[0, .3], [.2, .3], [.1, .5]].map(q => [q[0] + hash(seed, k, 7) * .3, q[1]]) })), flames: [] };
+    const P = W.map((v, k) => {
+      const l = Math.hypot(...v), u = v.map((x, q) => x / l + .17 * (hash(seed, k, q + 1) - .5)), m = Math.hypot(...u), r = 1 - .15 * hash(seed, k, 5) - .05 * (1 + Math.sin(3 * u[0] + seed) * Math.sin(3 * u[1] + 2 * seed) * Math.cos(2 * u[2])); big = Math.max(big, r);
+      return u.map(x => x / m * r);
+    });
+    return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
   return { TICK, LIFE, stat, params, start, step, figures, wrap, flown, shotAt, fire, cost, rock, extent, boulder };
 });
@@ -135,7 +141,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
 
   /* ----- Test flight ----- */
-  let F = null, up = 1, mod = 1, rocks = true;
+  let F = null, up = 1, mod = 1.2, rocks = true;
   const boulders = [];
   const ZF = d => (d > 12 ? 1 + .75 * Math.log(d / 12) : Math.max(.6, Math.sqrt(d / 12)));        // how thick a shot is for its damage, as in the editor's view
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
@@ -201,7 +207,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (F.other) items.push(F.other);
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)];
     const [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
-    if (rocks) for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const r = rockAt(i, j); if (r) items.push({ model: boulders[r.id % 4], x: r.x, y: r.y, r: r.id, k: r.r, spin: r.id + t / 9000, plain: true }); }
+    if (rocks) for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const r = rockAt(i, j); if (r) items.push({ model: boulders[r.id % 4], x: r.x, y: r.y, r: r.id, k: r.r, spin: r.id + t / 9000, rock: true }); }
     for (let i = x0; i <= x1 + 1; i++) lines.push([i * 10, (y0 - 1) * 10, i * 10, (y1 + 2) * 10, i % 5 ? .045 : .1]);
     for (let j = y0; j <= y1 + 1; j++) lines.push([(x0 - 1) * 10, j * 10, (x1 + 2) * 10, j * 10, j % 5 ? .045 : .1]);
     for (const [z, q, a] of [[-60, 16, .7], [-150, 22, .4]]) {
