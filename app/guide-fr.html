@@ -55,6 +55,8 @@
 <tr><td>File → New ship</td><td>Démarre du Fly, d'un vaisseau vide ou d'un modèle : Fighter, Interceptor, Gunship, Ramming ship (demande d'abord s'il y a des changements non enregistrés).</td></tr>
 <tr><td>File → Export</td><td>Code de modding, images, modèles 3D, la carte des textures et une image ou vidéo qui tourne (<kbd>Ctrl+E</kbd>).</td></tr>
 <tr><td>Help</td><td>Le menu Help : aide rapide (les commandes principales d'un coup d'œil), ce guide, Report a bug.</td></tr>
+<tr><td>Langue</td><td>La liste de la barre du haut change l'écran entre English, 한국어, Español, Français, Português et Русский. Elle suit d'abord la langue du navigateur et est mémorisée ; les noms des vaisseaux et des pièces et le code ne changent pas.</td></tr>
+<tr><td>Menus</td><td>Un seul menu est ouvert à la fois. Un clic à côté le ferme, avec le bouton gauche ou droit, aussi pendant le vol d'essai.</td></tr>
 </table>
 <h3>Workspace (à gauche)</h3>
 <p>La liste de toutes les pièces : bodies, wings, rings, puis les images de référence. Un clic sélectionne, <kbd>Shift</kbd>+clic sélectionne une plage, <kbd>F2</kbd> ou un second clic renomme, le point en fin de ligne masque la pièce, et glisser une pièce sur une autre en fait son enfant. <b>Filter parts</b> cherche par nom.</p>
@@ -208,6 +210,7 @@
 
 <h2 id="stats">Stats, améliorations et Fire</h2>
 <p>Sans sélection, Properties affiche le nom, le tier, le model, la size, le scale et la mass du vaisseau, et chaque stat sous forme de deux nombres : <b>None</b> (sans améliorations) et <b>Full</b> (toutes les améliorations), avec la variation en pourcentage. <b>Damage</b> et <b>DPS</b> de tous les canons sont calculés pour les deux. Le damage et la vitesse d'un canon sont aussi deux champs de ce type (sous son body, Cannon). Le sélecteur <b>Upgrade</b> au-dessus de la vue 3D (None / Full / Range) montre l'aperçu des canons à ce niveau.</p>
+<p>Les vaisseaux de <b>palier 7</b> n'ont pas d'amélioration. Au palier 7, chaque valeur (aussi le dash et chaque canon) est une seule case qui écrit deux fois le même nombre dans le code, il n'y a pas de colonne Écart et les choix Aucune / Max de la vue 3D et du vol d'essai sont masqués.</p>
 <p><b>Fire</b> (<kbd>Ctrl+F</kbd>) montre les canons en train de tirer depuis les positions données par le code, à leur propre cadence, vitesse et damage, avec les flammes des propulseurs. Il est grisé quand le vaisseau n'a pas de canon. Les canons qu'un mod ne liste que sous forme compilée (beaucoup de Prototypes) sont conservés pour que Fire fonctionne.</p>
 
 <h2 id="ram">Vaisseaux de collision (dash)</h2>
