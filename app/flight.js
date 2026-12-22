@@ -67,15 +67,15 @@
   // every shot is gone at the same moment (life); a slow one starts fading early and fades gently (a long, even fade), a fast one holds on and then fades away quickly
   const fade = (speed, age, life) => { const from = life * (.3 + .3 * Math.max(0, Math.min(1, Math.log2(speed / 100) / 2.5))); return age > from ? (life - age) / (life - from) : 1; };
 
-  // Shots of a flight: they leave with the ship's own speed added and slow down on the way. Flown after t seconds: speed x (1 - e^(-t / 2)); gone after LIFE seconds.
-  const LIFE = 2;
+  // Shots of a flight: they leave with the ship's own speed added and slow down on the way. Flown after t seconds: speed x (1 - e^(-t / 2)); gone after 63 map units, slow ones after 2 seconds.
+  const lifeOf = speed => (speed < 100 ? 2 : -2 * Math.log(1 - 63 / speed));
   const flown = (speed, t) => speed * (1 - Math.exp(-t / 2));
   const shotAt = q => { const f = flown(q.speed, q.age) * (1 - q.lag); return [q.x + q.vx * TICK * q.age + Math.cos(q.a) * f, q.y + q.vy * TICK * q.age + Math.sin(q.a) * f]; };
   // shot j of a volley v (see model.js: p = place, d = direction in model units; k = map units per model unit)
   function shot(g, v, j, s, k, up, rnd = Math.random) {
     const c = Math.cos(s.r), n = Math.sin(s.r), o = v.shots[j];
     return { x: s.x + k * (-g.p[0] * c + g.p[1] * n), y: s.y + k * (-g.p[0] * n - g.p[1] * c), z: k * g.p[2], vx: s.vx, vy: s.vy, a: s.r - Math.atan2(g.d[1], -g.d[0]) + (o.turn + (rnd() - .5) * 2 * g.error) * Math.PI / 180,
-      speed: stat(g.speed, up), damage: stat(g.damage, up) * g.number / v.units, lag: o.lag, size: v.size, body: v.body * k, dim: v.dim, age: 0, seed: v.burst && j ? -1 : rnd() };       // seed -1: a bullet of a burst (no halo and no pieces of its own)
+      speed: stat(g.speed, up), life: lifeOf(stat(g.speed, up)), damage: stat(g.damage, up) * g.number / v.units, lag: o.lag, size: v.size, body: v.body * k, dim: v.dim, age: 0, seed: v.burst && j ? -1 : rnd() };       // seed -1: a bullet of a burst (no halo and no pieces of its own)
   }
   // Recoil: every shot pushes the ship against its own direction, more for a light ship. Top speed can be passed that way, as in the game.
   // The page of the game does not show how strong the push is (its server works it out), so KICK is an estimate: recoil 100 on a ship of mass 100 gives the speed of 50 points of the speed stat.
@@ -105,6 +105,42 @@
   }
   const sparkAt = q => { const f = (1 - Math.exp(-3 * q.age)) / 3; return [q.x + q.vx * f, q.y + q.vy * f, q.z + q.vz * f]; };
   const cost = (g, up) => stat(g.damage, up) * g.number;         // one point of energy for one point of damage
+  // Which guns fire in this tick (guns: [{ g, next: the tick it is loaded again }]); takes their energy. The gun that has waited longest comes first, so when the energy is
+  // only enough for one, the two guns of a pair take turns (Trident, U-Sniper, the inner guns of the FuryStar), while light guns beside them fire on.
+  function trigger(guns, s, tick, up) {
+    return guns.slice().sort((a, b) => a.next - b.next).filter(q => {
+      const c = cost(q.g, up), T = TICK / Math.max(.1, q.g.rate);
+      if (tick < q.next || c > s.energy + 1e-6) return false;     // (the small extra: energy is a sum of many small steps, and a rounding error must not cost a shot)
+      s.energy = Math.max(0, s.energy - c); q.next = tick - q.next < 1 ? q.next + T : tick + T; return true;
+    });
+  }
+  // Pulse guns (type 2): is one loaded, with the energy for it? null: the ship has none. The game shows it with the light of the energy bar.
+  function pulse(guns, s, tick, up) { const P = guns.filter(q => q.g.type === 2); return P.length ? P.some(q => tick >= q.next && s.energy + 1e-6 >= cost(q.g, up)) : null; }
+
+  // The outline of a ship seen from above (the convex hull, counterclockwise) in map units: x ahead, y to the left
+  function outline(m) {
+    const P = m.vertices.map(v => [-v[0] * m.unit, -v[1] * m.unit]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = L => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; };
+    return half(P).concat(half(P.reverse()));
+  }
+  // A ship against an asteroid, once per tick while they touch. The rock pushes back like a spring. On a light ship it is stiff and gives the speed back: the ship bounces off.
+  // On a heavy ship it is soft and gives little back: the ship digs in, and the rock holds it in jerks. The game works this out on its server; the wiki only says that mass decides,
+  // so the numbers here are estimates. Returns the touch (place, direction off the rock, depth, speed into the rock, how much it grinds: 0 .. 1) or null.
+  const grindOf = mass => Math.max(0, Math.min(1, (mass - 120) / 280));
+  function bump(hull, s, mass, r, rnd = Math.random) {
+    const c = Math.cos(s.r), n = Math.sin(s.r), dx = r.x - s.x, dy = r.y - s.y, px = dx * c + dy * n, py = dy * c - dx * n; let best = Infinity, bx = 0, by = 0, inside = hull.length > 2;
+    hull.forEach((a, i) => {
+      const b = hull[(i + 1) % hull.length], ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1))), qx = a[0] + t * ex, qy = a[1] + t * ey, d = Math.hypot(px - qx, py - qy);
+      if (d < best) { best = d; bx = qx; by = qy; } if (ex * (py - a[1]) - ey * (px - a[0]) < 0) inside = false;
+    });
+    const R = .92 * r.r, depth = R - (inside ? -best : best); if (!(depth > 0)) return null;
+    let ux = bx - px, uy = by - py; const l = Math.hypot(ux, uy), sign = inside ? -1 : 1; if (l < 1e-9) { ux = -1; uy = 0; } else { ux *= sign / l; uy *= sign / l; }
+    const ox = ux * c - uy * n, oy = ux * n + uy * c, vn = s.vx * ox + s.vy * oy, g = grindOf(mass);     // o: from the rock towards the ship
+    const push = Math.min(.8, 2160 / (mass * mass)) * depth * (vn > 0 ? .85 - .75 * g : 1);
+    s.vx += ox * push; s.vy += oy * push;
+    const hold = 1 - g * Math.min(1, depth) * (rnd() < .3 ? .3 : .02); s.vx *= hold; s.vy *= hold;
+    return { x: r.x + ox * R, y: r.y + oy * R, out: Math.atan2(oy, ox), depth, speed: Math.max(0, -vn), grind: g };
+  }
 
   // The map: squares of 10 x 10 units, each with at most one asteroid, whose radius is at most 5. Worked out from the square's numbers, so the field has no end and is always the same.
   const hash = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
@@ -136,7 +172,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, LIFE, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, sparkAt, cost, rock, extent, boulder };
+  return { TICK, lifeOf, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, sparkAt, cost, trigger, pulse, outline, bump, rock, extent, boulder };
 });
 
 /* ---------- the page ---------- */
@@ -189,8 +225,9 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
     const ship = getShip(); if (!ship) return;
     if (F.model) viewer.dropMesh(F.model);
-    F.model = ShipModel.build(ship); F.p = C.params(ship, up, mod); F.guns = F.model.guns.map(g => ({ g, v: C.volley(g), next: 0 })); F.queue = [];
+    F.model = ShipModel.build(ship); F.p = C.params(ship, up, mod); F.guns = F.model.guns.map(g => ({ g, v: C.volley(g), next: 0 })); F.queue = []; F.hull = C.outline(F.model);
     const r = Math.max(.5, ...F.model.vertices.map(v => Math.hypot(v[0], v[1]))) * F.model.unit;
+    F.reach = r;
     F.zoomTo = Math.pow(r / 3, .3) / (Number(ship.zoom) > 0 ? Number(ship.zoom) : 1);
     F.s.energy = Math.min(F.s.energy, F.p.energy); figures();
   }
@@ -202,8 +239,9 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function figures() {
     const f = C.figures(F.p), dash = !!F.p.dash;
     $('fTop').textContent = two(f.top); $('f90').textContent = two(f.t90); $('fHalf').textContent = two(f.half);
-    $('fBurst').textContent = two(f.burst); $('fDash').textContent = two(f.dash);
+    $('fMass').textContent = two(F.p.mass); $('fBurst').textContent = two(f.burst); $('fDash').textContent = two(f.dash);
     document.querySelectorAll('#flightHud .dashrow').forEach(r => { r.hidden = !dash; });
+    $('fPulseRow').hidden = !F.guns.some(q => q.g.type === 2);
     $('tFire').textContent = dash && !F.guns.length ? 'Dash' : 'Fire';
   }
   function toggle() { F ? stop() : go(); }
@@ -212,7 +250,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], tick: 0, flame: 0, cam: { x: 0, y: 0, vx: 0, vy: 0, zoom: 0 }, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], shake: 0, touched: -99, tick: 0, flame: 0, cam: { x: 0, y: 0, vx: 0, vy: 0, zoom: 0 }, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -229,23 +267,34 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const rockAt = (ix, iy) => { const r = C.rock(ix, iy); return r && F.other && r.x > 0 && r.x - r.r < F.clear + 4 && Math.abs(r.y) < 30 ? null : r; };       // the second ship stands in the open
   const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
   function fly(q) {                                            // one tick of a shot; false: it is gone
-    const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= C.LIFE) return false;
+    const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
     const h = rocks && C.hit(a, tip(q), rockAt); if (!h) return true;
-    F.sparks.push(...C.sparks(h, q.damage));
-    // the flash of the hit: a light just above the rock. Hits close together share one, so a fast gun keeps it burning; only the 8 brightest are kept (the shader knows no more)
-    const p = C.power(q.damage), l = F.lights.find(l => Math.hypot(l.x - h.x, l.y - h.y) < 2.5);
+    flash(h, q.damage); return false;
+  }
+  function flash(h, damage) {                                  // sparks and light on an asteroid
+    F.sparks.push(...C.sparks(h, damage));
+    // the light sits just above the rock. Hits close together share one, so a fast gun keeps it burning; only the 8 brightest are kept (the shader knows no more)
+    const p = C.power(damage), l = F.lights.find(l => Math.hypot(l.x - h.x, l.y - h.y) < 2.5);
     if (l) { l.x = h.x; l.y = h.y; l.out = h.out; l.power = Math.min(5, Math.max(p, l.power + .3 * p)); } else F.lights.push({ x: h.x, y: h.y, out: h.out, power: p });
     if (F.lights.length > 8) F.lights = F.lights.sort((a, b) => b.power - a.power).slice(0, 8);
-    return false;
+  }
+  // the ship against the asteroids around it: a blow throws sparks and shakes the view, a heavy ship keeps grinding
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function crash() {
+    const { s } = F, R = F.reach, a = v => Math.floor((v - R) / 10), b = v => Math.floor((v + R) / 10);
+    for (let i = a(s.x); i <= b(s.x); i++) for (let j = a(s.y); j <= b(s.y); j++) {
+      const r = rockAt(i, j), h = r && C.bump(F.hull, s, F.p.mass, r); if (!h) continue;
+      const v = Math.hypot(s.vx, s.vy), first = F.tick - F.touched > 10, rub = h.grind * Math.min(1, (h.speed + v) * 12); F.touched = F.tick;
+      if (first && h.speed > .08) { flash(h, Math.min(120, 1.2 * F.p.mass * h.speed * h.speed)); F.shake = Math.max(F.shake, Math.min(1, .3 + h.speed)); }
+      else if (rub > .1 && F.tick % 3 === 0) { flash(h, 1 + 5 * rub); F.shake = Math.max(F.shake, .4 * rub); }
+    }
   }
   function tick() {
     const { s, u, p } = F; F.tick++;
     if (F.turn) u.aim = s.r + F.turn * Math.PI / 2;
-    C.step(p, s, u);
+    C.step(p, s, u); F.shake *= .85; if (rocks) crash();
     const kicks = [];
-    if (u.fire) for (const q of F.guns) {
-      const c = C.cost(q.g, up); if (F.tick < q.next || c > s.energy) continue;
-      s.energy -= c; q.next = F.tick + C.TICK / Math.max(.1, q.g.rate);
+    if (u.fire) for (const q of C.trigger(F.guns, s, F.tick, up)) {
       q.v.shots.forEach((o, j) => F.queue.push({ q, j, at: F.tick + Math.round(o.delay * C.TICK) })); kicks.push(q.g);
     }
     F.queue = F.queue.filter(o => { if (o.at > F.tick) return true; F.shots.push(C.shot(o.q.g, o.q.v, o.j, s, F.model.unit, up)); return false; });       // the bullets of a burst leave one after the other
@@ -262,7 +311,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function scene(t) {
     const { s, cam } = F, cv = viewer.canvas, high = 70, half = high * Math.tan(Math.min(2.6, Math.PI / 8 * cam.zoom)), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
-    const items = [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
+    const jolt = () => (calm.matches || F.shake < .02 ? 0 : (Math.random() - .5) * F.shake), items = [{ model: F.model, x: s.x + .3 * jolt(), y: s.y + .3 * jolt(), r: s.r, k: F.model.unit, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)];
     const [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
@@ -276,16 +325,19 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const shots = [];
     for (const q of F.shots) {
       const [x, y] = C.shotAt(q), [hx, hy] = tip(q);
-      shots.push(hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, C.LIFE) * q.dim, q.size, q.seed, q.age / C.LIFE);
+      shots.push(hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, q.life) * q.dim, q.size, q.seed, q.age / q.life);
     }
     const sparks = [];                                          // x, y, z, radius, red, green, blue: added light
     for (const l of F.lights) { const e = l.power, b = Math.min(1, e); sparks.push(l.x, l.y, 1, 2.5 + 1.5 * e, .3 * b, .115 * b, .02 * b, l.x, l.y, 1.5, .5 + .35 * e, b, .7 * b, .3 * b); }
     for (const q of F.sparks) { const h = 1 - q.age / q.life, [x, y, z] = C.sparkAt(q); sparks.push(x, y, z, q.size * (.5 + .5 * h), Math.min(1, 2 * h), .95 * Math.pow(h, 1.2), .55 * h * h * h); }      // white-yellow, then orange, then a dying red
-    return { x: cam.x, y: cam.y, half, high, items, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
+    return { x: cam.x + jolt(), y: cam.y + jolt(), half, high, items, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
     if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy);
     $('fNow').textContent = two(v * C.TICK); $('fEn').textContent = two(s.energy);
+    // as in the game, the energy bar is bright when the main shot (a pulse, or a dash) can go off and dull while it cannot
+    const d = p.dash, ready = d && !F.guns.length ? s.energy >= d.start && s.wait <= 0 && !s.dash : C.pulse(F.guns, s, F.tick, up);
+    $('fEnBar').className = ready === null ? '' : ready ? 'ready' : 'wait'; $('fPulse').textContent = ready ? 'Ready' : 'Charging';
     $('fNowBar').style.width = Math.min(100, 100 * v / Math.max(1e-6, p.speed, p.dash ? p.dash.burst : 0)) + '%'; $('fEnBar').style.width = Math.min(100, 100 * s.energy / Math.max(1e-6, p.energy)) + '%';
   }
   function advance(t) {                                         // as many ticks as time has passed (at most a tenth of a second: a page that was away does not catch up)
