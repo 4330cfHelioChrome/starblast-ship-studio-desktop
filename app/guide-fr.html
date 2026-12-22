@@ -31,7 +31,7 @@
 <div class="glang"><a href="guide.html" hreflang="en">English</a> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <a href="guide-ru.html" hreflang="ru">Русский</a> · <a href="guide-pt.html" hreflang="pt">Português</a> · <b>Français</b></div>
 <h1>Starblast Ship Studio · Guide</h1>
 <p class="lead">Un éditeur 3D pour le code des vaisseaux de Starblast. Ce guide passe en revue l'écran, chaque outil et chaque raccourci. Rien de ce que vous faites ne quitte votre navigateur. Les noms des boutons et des menus restent en anglais, tels qu'ils apparaissent à l'écran.</p>
-<div class="gtoc"><a href="#start">Démarrage rapide</a><a href="#screen">L'écran</a><a href="#select">Sélection</a><a href="#transform">Déplacer, tourner, mettre à l'échelle</a><a href="#camera">Caméra</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Créer et modeler des pièces</a><a href="#ctx">Menu du clic droit</a><a href="#parent">Parent et groupes</a><a href="#mirror">Mirror</a><a href="#textures">Textures</a><a href="#stats">Stats, améliorations, Fire</a><a href="#ram">Vaisseaux de collision</a><a href="#reference">Images de référence</a><a href="#check">Check</a><a href="#windows">Fenêtres et appareils</a><a href="#code">La zone de code</a><a href="#save">Enregistrer et exporter</a><a href="#keys">Tous les raccourcis</a><a href="#speed">Si c'est lent</a><a href="#tips">Astuces</a></div>
+<div class="gtoc"><a href="#start">Démarrage rapide</a><a href="#screen">L'écran</a><a href="#select">Sélection</a><a href="#transform">Déplacer, tourner, mettre à l'échelle</a><a href="#camera">Caméra</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Créer et modeler des pièces</a><a href="#ctx">Menu du clic droit</a><a href="#parent">Parent et groupes</a><a href="#mirror">Mirror</a><a href="#textures">Textures</a><a href="#stats">Stats, améliorations, Fire</a><a href="#ram">Vaisseaux de collision</a><a href="#game">Taille réelle, vol d'essai</a><a href="#reference">Images de référence</a><a href="#check">Check</a><a href="#windows">Fenêtres et appareils</a><a href="#code">La zone de code</a><a href="#save">Enregistrer et exporter</a><a href="#keys">Tous les raccourcis</a><a href="#speed">Si c'est lent</a><a href="#tips">Astuces</a></div>
 
 <h2 id="start">Démarrage rapide</h2>
 <figure><img src="guide-img/overview.jpg" alt="Le Studio : Workspace à gauche, la vue 3D au centre, Properties et Code à droite." loading="lazy"><figcaption>Le Studio : Workspace à gauche, la vue 3D au centre, Properties et Code à droite.</figcaption></figure>
@@ -75,6 +75,7 @@
 
 <table class="keys">
 <tr><td>Edit</td><td><b>Prop</b> (édition proportionnelle), <b>Snap</b> et son pas (1, 2, 5, 10, 25 unités), et le <b>Pivot</b> (milieu de la sélection, chaque pièce, origine du vaisseau).</td></tr>
+<tr><td>Game</td><td><b>Real size</b> (taille réelle) et <b>Test flight</b> (vol d'essai) ; voir <a href="#game">Taille réelle et vol d'essai</a>.</td></tr>
 <tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> et <b>View ▾</b>.</td></tr>
 <tr><td>Camera ▾</td><td><b>Invert up/down</b> inverse le sens du glissement vers le haut / le bas ; <b>Top, Bottom, Side, Front, 3D</b> choisissent la vue.</td></tr>
 <tr><td>Look ▾</td><td><b>Material</b> montre le vaisseau dans l'un des matériaux de l'Elite Commander Pass : Zinc (le standard : mat, avec un cockpit bleu acier clair), Alloy, Carbon, Titanium ou Gold. Chacun a ses propres tons de gris, son propre éclat et sa propre couleur de cockpit : Alloy a de larges reflets blancs brillants ; Carbon est presque mat et noir, mais pâlit la couleur du vaisseau ; Titanium est sombre avec de petits reflets blancs durs ; Gold brille en larges bandes jaunes et rend les parties rouges orange et jaunes là où la lumière frappe. Ce n'est qu'un aperçu : le matériau ne fait pas partie du code du vaisseau et n'est pas exporté (une image PNG de la vue 3D le montre), et il est approximatif, fait d'après des images et un enregistrement du jeu. Votre choix est mémorisé. <b>Laser</b>, à côté, change la forme des tirs (Single, Double, Digital ou Lightning) : son image est posée sur chaque tir et sur chacun de ses morceaux de traîne. Ce n'est aussi qu'un aperçu.</td></tr>
@@ -214,6 +215,23 @@
 
 <p>Un vaisseau qui combat en percutant les ennemis, comme le Barracuda, a un <b>dash</b> dans ses specs (<code>specs.ship.dash</code>). Sélectionnez le vaisseau lui-même (aucune sélection) et réglez <b>Attack</b> dans Basics sur <i>Ramming (dash)</i> : un tableau Dash apparaît avec les champs du Barracuda : Dash rate, Burst speed, Dash speed, Dash acceleration, Initial energy et Energy per dash, chacun pour sans amélioration et amélioration complète. <i>Cannons</i> retire de nouveau le dash (Undo le ramène). Les vaisseaux chargés avec un dash affichent <i>Ramming</i> aussitôt, et Check n'exige pas de canon d'un vaisseau de collision.</p>
 
+<h2 id="game">Taille réelle et vol d'essai</h2>
+<p><b>Real size</b> (<kbd>U</kbd>) montre tous les vaisseaux à la même échelle, vus de dessus, au lieu d'ajuster chacun à la fenêtre. Les lignes de cote et le cadre dans le coin donnent sa longueur et sa largeur en <b>unités de carte</b> du jeu (une case de la carte fait 10 unités, et le plus gros astéroïde qu'elle contient fait 10 unités de large). Modifier <code>size</code> dans Properties se voit désormais. <b>Compare with a ship…</b> place n'importe quel vaisseau du Ship Index à côté du vôtre à la même échelle ; votre code ne change pas.</p>
+<figure><img src="guide-img/realsize.jpg" alt="Taille réelle : le Fly à côté de l'Odyssey, longueur et largeur en unités de carte." loading="lazy"><figcaption>Taille réelle : le Fly à côté de l'Odyssey, longueur et largeur en unités de carte.</figcaption></figure>
+
+<p><b>Test flight</b> (<kbd>V</kbd>) vous fait piloter le vaisseau avec la vitesse, l'accélération et la rotation de ses statistiques, vu par une caméra à la même hauteur que dans le jeu. Les commandes sont celles du jeu :</p>
+<table class="keys">
+<tr><td>Souris, ou <kbd>←</kbd> <kbd>→</kbd></td><td>Diriger : le vaisseau tourne vers le pointeur, vu depuis le centre de la vue</td></tr>
+<tr><td>Bouton droit, ou <kbd>↑</kbd></td><td>Accélérer. <kbd>↓</kbd> recule</td></tr>
+<tr><td>Bouton gauche, ou <kbd>Space</kbd></td><td>Tirer ; sur un vaisseau bélier, dash (maintenir)</td></tr>
+<tr><td><kbd>Ctrl</kbd></td><td>RCS activé / désactivé : avec lui le vaisseau freine quand il n'accélère pas, sans lui il continue de glisser</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Retour à l'éditeur</td></tr>
+</table>
+<p>Sur un écran tactile, un doigt sur la vue dirige et accélère, et <b>Fire</b> et <b>RCS</b> sont des boutons. Le cadre montre la vitesse maximale, le temps pour en atteindre 90 %, le temps d'un demi-tour, ainsi que la vitesse et l'énergie du moment. Passez de sans amélioration à toutes les améliorations, ou changez une statistique dans Properties pendant le vol : le vaisseau suit aussitôt. Les parties Team et Survival rendent les vaisseaux 1,2 fois plus rapides ; choisissez-le sous <b>Game mode</b>.</p>
+<figure><img src="guide-img/flight.jpg" alt="Vol d'essai : le vaisseau parmi les astéroïdes, avec ses chiffres." loading="lazy"><figcaption>Vol d'essai : le vaisseau parmi les astéroïdes, avec ses chiffres.</figcaption></figure>
+
+<p>Le vol est une estimation : taille, vitesse, rotation et glisse suivent les formules du jeu, mais il n'y a pas de délai réseau, les astéroïdes et les vaisseaux ne servent qu'à juger la taille (on les traverse), et les collisions, les poussées et le recul des canons sont laissés de côté. <code>mass</code> ne compte que pour cela et ne change donc rien ici. Le départ du dash et la dépense d'énergie viennent du wiki.</p>
+
 <h2 id="reference">Images de référence</h2>
 <figure><img src="guide-img/reference.jpg" alt="Une image de référence derrière le vaisseau en vue de face ; elle est listée dans le Workspace et ses réglages sont dans Properties." loading="lazy"><figcaption>Une image de référence derrière le vaisseau en vue de face ; elle est listée dans le Workspace et ses réglages sont dans Properties.</figcaption></figure>
 
@@ -265,6 +283,8 @@
 <tr><td><kbd>Ctrl+E</kbd></td><td>Menu File → Export</td></tr>
 <tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Annuler, rétablir</td></tr>
 <tr><td><kbd>Ctrl+F</kbd></td><td>Fire (dans l'onglet Code : Find / Replace)</td></tr>
+<tr><td><kbd>U</kbd></td><td>Taille réelle activée / désactivée</td></tr>
+<tr><td><kbd>V</kbd></td><td>Vol d'essai activé / désactivé</td></tr>
 <tr><td>Clic droit</td><td>Menu des outils pour la sélection</td></tr>
 </table>
 <h3>Sélectionner et afficher</h3>
