@@ -7,8 +7,8 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
-- **Language**: the Studio screen can be shown in English, 한국어, Español, Français, Português or Русский (picker in the top bar). The program's native menus stay in English.
+- **Real size** (U, or View → Real size): every ship on the same scale, with its length and width in units of the game's map. *Compare with a ship…* puts any ship of the Ship Index beside yours. Changing `size` now shows.
+- **Test flight** (V, or View → Test flight): fly your ship with the speed, turning, guns and dash of its stats, with the game's controls, no or full upgrades, and asteroids to judge its size. An estimate: no network delay, collisions or recoil.
 
 ### Fixes
 
-- The fold arrow of the Upgrades header no longer overlaps its title, and a folded header shows only the title.
