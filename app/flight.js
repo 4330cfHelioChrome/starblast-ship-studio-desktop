@@ -290,7 +290,10 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
     const ship = getShip(); if (!ship) return;
     if (F.model) viewer.dropMesh(F.model);
-    F.model = ShipModel.build(ship); F.p = C.params(ship, up, mod); F.guns = F.model.guns.map(g => ({ g, v: C.volley(g, F.model.unit), next: 0 })); F.queue = []; F.hull = C.outline(F.model);
+    const one = Number(ship.level) >= 7, lv = one ? 0 : up;            // tier 7: no upgrades
+      document.querySelector('#flightHud .seg').hidden = one;
+      F.model = ShipModel.build(ship); F.p = C.params(ship, lv, mod);
+      if (one) for (const g of F.model.guns) { g.damage = [g.damage[0], g.damage[0]]; g.speed = [g.speed[0], g.speed[0]]; } F.guns = F.model.guns.map(g => ({ g, v: C.volley(g, F.model.unit), next: 0 })); F.queue = []; F.hull = C.outline(F.model);
     const r = Math.max(.5, ...F.model.vertices.map(v => Math.hypot(v[0], v[1]))) * F.model.unit;
     F.reach = r;
     // the game widens the view by (radius / 3) ^ 0.3; here less for large ships, so they do not look small
