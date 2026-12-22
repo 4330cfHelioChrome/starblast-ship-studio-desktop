@@ -37,7 +37,8 @@
     if (!u.rcs && !on && !u.thrust) { if (Math.hypot(s.vx, s.vy) > p.speed) { s.vx *= i; s.vy *= i; } }        // RCS off: the ship glides on
     else { s.vx = s.vx * i + push * top * c * (1 - i); s.vy = s.vy * i + push * top * n * (1 - i); }
     s.x += s.vx; s.y += s.vy;
-    if (on) { s.energy = Math.max(0, s.energy - d.cost); if (!s.energy) s.dash = false; } else s.energy = Math.min(p.energy, s.energy + p.reload);
+    // the generator runs all the time, also during a dash: else a ship that fires during a dash with a tiny energy use (U-Afterburn) would be stuck with too little energy for its next shot
+    s.energy = Math.min(p.energy, s.energy + p.reload - (on ? d.cost : 0)); if (s.energy <= 0) { s.energy = 0; s.dash = false; }
     return s;
   }
 
@@ -137,6 +138,19 @@
   // Pulse guns (type 2): is one loaded, with the energy for it? null: the ship has none. The game shows it with the light of the energy bar.
   function pulse(guns, s, tick, up) { const P = guns.filter(q => q.g.type === 2); return P.length ? P.some(q => tick >= q.next && s.energy + 1e-6 >= cost(q.g, up)) : null; }
 
+  // The camera after one tick (c, s: camera and ship). It closes a share of the gap to the ship, a larger one the faster the ship is, so the ship runs ahead of the middle by a few units only:
+  // 1.6 at 15 units per second, 2.8 at 39, never 5 (the soft spring of the game leaves a fast ship far behind). It never swings past the ship. pace: the ship's speed, evened out.
+  function follow(c, s) {
+    c.pace += (Math.hypot(s.vx, s.vy) - c.pace) * .1; const q = Math.min(1, .1 + .2 * c.pace);
+    c.x += (s.x - c.x) * q; c.y += (s.y - c.y) * q; return c;
+  }
+  // The heading towards the pointer. Pointer (px, py) and ship (ox, oy) are seen from the middle of the view. A ship turns about its own place, so the heading counts from there and not from the middle
+  // of the view, which the ship leaves at speed. Close to the middle the starting point moves there, so a ship never flies past the pointer and turns round. null: the pointer is in the very middle.
+  function headingTo(px, py, ox, oy) {
+    const d = Math.hypot(px, py), l = Math.hypot(ox, oy), f = l > 0 ? Math.min(1, d / (3 * l)) : 0;
+    return d < 1e-6 ? null : Math.atan2(py - f * oy, px - f * ox);
+  }
+
   // The outline of a ship seen from above, in map units: x ahead, y to the left. As in the game it is a radius for every direction from the middle of the ship (so the gap between
   // two claws stays open), here with 100 directions and points at most 0.35 apart. reach: the farthest point.
   function outline(m) {
@@ -152,9 +166,9 @@
     return { pts, reach: Math.max(...R) };
   }
   // A ship against an asteroid, once per tick while they touch. The rock pushes back like a spring: stiff for a light ship, soft for a heavy one, which digs in while the rock holds it in
-  // jerks. give: how much of the rock is left (1 .. 0): a worn rock yields. The game works this out on its server; the wiki only says that mass decides, so the numbers here are estimates.
+  // jerks. It gives almost nothing of the push back when the ship leaves (a spring that did made ships bounce again and again). give: how much of the rock is left (1 .. 0): a worn rock yields. The game works this out on its server; the wiki only says that mass decides, so the numbers here are estimates.
   // Returns the touch or null: ox, oy (direction off the rock), depth, speed into the rock, grind (0 .. 1: how much a ship of this mass grinds instead of bouncing), face (every point of the outline that is in the rock).
-  const grindOf = mass => Math.max(0, Math.min(1, (mass - 120) / 280));
+  const grindOf = mass => Math.max(0, Math.min(1, (mass - 60) / 340));
   function bump(hull, s, mass, r, give = 1, rnd = Math.random) {
     const c = Math.cos(s.r), n = Math.sin(s.r), dx = r.x - s.x, dy = r.y - s.y, R = .92 * r.r; if (Math.hypot(dx, dy) > hull.reach + R) return null;
     const px = dx * c + dy * n, py = dy * c - dx * n, Q = hull.pts, face = []; let best = Infinity, near = Q[0], inside = false, sx = 0, sy = 0, sum = 0;
@@ -168,15 +182,16 @@
     let ux, uy; if (inside) { ux = (px - near[0]) / best; uy = (py - near[1]) / best; } else { ux = sx / sum; uy = sy / sum; }
     if (!face.length) face.push({ x: s.x + near[0] * c - near[1] * n, y: s.y + near[0] * n + near[1] * c, out: Math.atan2(uy, ux) + s.r });
     const ox = ux * c - uy * n, oy = ux * n + uy * c, vn = s.vx * ox + s.vy * oy, g = grindOf(mass), depth = inside ? R + best : R - best;
-    const push = Math.min(.8, 2160 / (mass * mass)) * (.25 + .75 * give) * depth * (vn > 0 ? .85 - .75 * g : 1);
+    const push = Math.min(.8, 2160 / (mass * mass)) * (.25 + .75 * give) * depth * (vn > 0 ? .1 : 1);
     s.vx += ox * push; s.vy += oy * push;
     const hold = 1 - g * Math.min(1, depth) * (rnd() < .3 ? .3 : .02); s.vx *= hold; s.vy *= hold;
     return { ox, oy, depth, speed: Math.max(0, -vn), grind: g, face, rock: r };
   }
-  // A blow (h: from bump): when a ship meets the rock, and again and again as long as it presses on. It throws a light ship back and jolts a heavy one, so no ship comes to rest in a rock. Returns the damage to the rock.
+  // A blow (h: from bump): when a ship meets the rock, and again and again as long as it presses on. The first throws the ship back once, by its speed into the rock: a light ship by a third of it,
+  // a heavy one hardly. The later ones only jolt a heavy ship, so a ship that presses on stays at the rock instead of hopping. Returns the damage to the rock.
   const BEAT = 24;                                             // ticks from one blow to the next while the ship presses on
   function strike(h, s, mass, top, pressing) {
-    const g = h.grind, vn = s.vx * h.ox + s.vy * h.oy, want = Math.max(.8 * h.speed, pressing ? .6 * top : 0), dv = Math.max(0, want - vn) * (1 - g) * (1 - g) + (pressing ? .12 * top * g : 0), v = Math.max(h.speed, pressing ? .3 * top : 0);
+    const g = h.grind, vn = s.vx * h.ox + s.vy * h.oy, dv = Math.max(0, .35 * h.speed * (1 - g) * (1 - g) - Math.max(0, vn)) + (pressing ? .12 * top * g : 0), v = Math.max(h.speed, pressing ? .3 * top : 0);
     s.vx += dv * h.ox; s.vy += dv * h.oy; return 2 * mass * v * v;
   }
 
@@ -214,7 +229,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, lifeOf, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder };
+  return { TICK, lifeOf, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder };
 });
 
 /* ---------- the page ---------- */
@@ -293,7 +308,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, vx: 0, vy: 0, zoom: 0 }, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -350,9 +365,11 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     }
     if (F.tick % 60 === 0) F.contacts.forEach((t, k) => { if (F.tick - t.last > 60) F.contacts.delete(k); });
   }
+  const HIGH = 70, halfView = zoom => HIGH * Math.tan(Math.min(2.6, Math.PI / 8 * zoom));       // the camera's height, and half the height of what it sees, in map units
   function tick() {
     const { s, u, p } = F; F.tick++; F.was = { x: s.x, y: s.y, r: s.r, cx: F.cam.x, cy: F.cam.y };
     if (F.turn) u.aim = s.r + F.turn * Math.PI / 2;
+    else if (F.at) { const h = halfView(F.cam.zoom), a = C.headingTo(F.at.x * h, F.at.y * h, s.x - F.cam.x, s.y - F.cam.y); if (a != null) u.aim = a; }
     C.step(p, s, u); if (rocks) crash();
     const kicks = [];
     if (u.fire) for (const q of C.trigger(F.guns, s, F.tick, up)) {
@@ -368,15 +385,12 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     for (const l of F.lights) l.power *= .9;
     F.lights = F.lights.filter(l => l.power > .02);
     F.flame += ((u.thrust || s.dash ? 1 : 0) - F.flame) * .15;
-    // the camera is drawn after the ship by a soft spring, as in the game, but looks less far ahead (the game: 30 ticks), so the ship runs ahead of the middle and the view catches up
-    const c = F.cam; let dx = s.x + 8 * s.vx - c.x, dy = s.y + 8 * s.vy - c.y;
-    const l = Math.hypot(dx, dy); if (l > 100) { dx *= 100 / l; dy *= 100 / l; }
-    c.vx = (c.vx + .02 * dx) * .7; c.vy = (c.vy + .02 * dy) * .7; c.x += c.vx; c.y += c.vy; c.zoom += (F.zoomTo - c.zoom) * .005;
+    const c = C.follow(F.cam, s); c.zoom += (F.zoomTo - c.zoom) * .005;
   }
   function scene(t) {
     // the picture falls between two ticks: everything is drawn where it was at that moment, so it moves evenly on every screen
     const m = F.mix, o = F.was || { x: F.s.x, y: F.s.y, r: F.s.r, cx: F.cam.x, cy: F.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / C.TICK, then = q => ({ ...q, age: Math.max(0, q.age - late) });
-    const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = 70, half = high * Math.tan(Math.min(2.6, Math.PI / 8 * cam.zoom)), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
+    const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfView(cam.zoom), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
     const items = [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)];
@@ -418,7 +432,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
 
   /* ----- steering: the mouse and keys of the game ----- */
-  const aimAt = e => { const r = viewer.rect(); F.u.aim = Math.atan2(r.top + r.height / 2 - e.clientY, e.clientX - r.left - r.width / 2); F.turn = 0; };      // from the middle of the view towards the pointer
+  // where the pointer is, from the middle of the view, in halves of its height; tick() turns the ship towards it
+  const aimAt = e => { const r = viewer.rect(), h = Math.max(1, r.height / 2); F.at = { x: (e.clientX - r.left - r.width / 2) / h, y: (r.top + r.height / 2 - e.clientY) / h }; F.turn = 0; };
   const release = () => { if (F) { Object.assign(F.u, { thrust: false, back: false, fire: false }); F.turn = 0; F.touch = null; } };
   const setRcs = () => { F.u.rcs = !F.u.rcs; marks(); };
   // Mouse buttons as in the game: left fires, right thrusts. A second button pressed while the first is down only shows up as a move, so what counts is which buttons changed.
@@ -441,7 +456,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       if (!F || typing(e.target) || (document.querySelector('dialog[open]'))) return;
       if (e.key === 'Control') { if (!e.repeat) setRcs(); return; }
       if ((e.ctrlKey || e.metaKey || e.altKey) && !HELD[e.key] && !TURN[e.key]) return;                                   // Ctrl+S, Ctrl+Z ... work as always
-      if (HELD[e.key]) F.u[HELD[e.key][0]] = true; else if (TURN[e.key]) F.turn = TURN[e.key]; else if (e.key === 'Escape' || e.key.toLowerCase() === 'v') { if (!e.repeat) stop(); } else if (e.key === 'Tab') return;
+      if (HELD[e.key]) F.u[HELD[e.key][0]] = true; else if (TURN[e.key]) { F.turn = TURN[e.key]; F.at = null; } else if (e.key === 'Escape' || e.key.toLowerCase() === 'v') { if (!e.repeat) stop(); } else if (e.key === 'Tab') return;
       eat(e);                                                                                                   // the letters of the editor (G, X ...) must not change the ship during a flight
     }, true);
     document.addEventListener('keyup', e => {
