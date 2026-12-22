@@ -55,6 +55,8 @@
 <tr><td>File → New ship</td><td>Empieza desde la Fly, una nave vacía o una plantilla: Fighter, Interceptor, Gunship, Ramming ship (pregunta antes si hay cambios sin guardar).</td></tr>
 <tr><td>File → Export</td><td>Código de modding, imágenes, modelos 3D, el mapa de texturas y una imagen o vídeo girando (<kbd>Ctrl+E</kbd>).</td></tr>
 <tr><td>Help</td><td>El menú Help: ayuda rápida (los controles principales de un vistazo), esta guía, Report a bug.</td></tr>
+<tr><td>Idioma</td><td>La lista de la barra superior cambia la pantalla entre English, 한국어, Español, Français, Português y Русский. Empieza con el idioma del navegador y se recuerda; los nombres de naves y piezas y el código no cambian.</td></tr>
+<tr><td>Menús emergentes</td><td>Solo hay un menú abierto a la vez. Un clic fuera lo cierra, con el botón izquierdo o derecho, también durante el vuelo de prueba.</td></tr>
 </table>
 <h3>Workspace (izquierda)</h3>
 <p>La lista de todas las piezas: bodies, wings, rings y luego las imágenes de referencia. Un clic selecciona, <kbd>Shift</kbd>+clic selecciona un rango, <kbd>F2</kbd> o un segundo clic cambia el nombre, el punto al final de la fila oculta la pieza, y arrastrar una pieza sobre otra la convierte en su hija. <b>Filter parts</b> busca por nombre.</p>
@@ -208,6 +210,7 @@
 
 <h2 id="stats">Stats, mejoras y Fire</h2>
 <p>Sin nada seleccionado, Properties muestra el nombre, tier, model, size, scale y mass de la nave, y cada stat como dos números: <b>None</b> (sin mejoras) y <b>Full</b> (todas las mejoras), con el cambio en porcentaje. <b>Damage</b> y <b>DPS</b> de todos los cañones se calculan para ambos. El damage y la velocidad de un cañón son también dos casillas así (bajo su body, Cannon). El selector <b>Upgrade</b> sobre la vista 3D (None / Full / Range) muestra la vista previa de los cañones en ese nivel.</p>
+<p>Las naves de <b>nivel 7</b> no tienen mejoras. Con el nivel en 7, cada valor (también el dash y cada cañón) es una sola casilla que escribe el mismo número dos veces en el código, no hay columna Cambio y los selectores Sin / Máx. de la vista 3D y del vuelo de prueba se ocultan.</p>
 <p><b>Fire</b> (<kbd>Ctrl+F</kbd>) muestra los cañones disparando desde las posiciones que da el código, con su propia cadencia, velocidad y damage, con las llamas de los propulsores. Está en gris cuando la nave no tiene cañón. Los cañones que un mod solo lista en forma compilada (muchos Prototypes) se conservan para que Fire funcione.</p>
 
 <h2 id="ram">Naves de embestida (dash)</h2>
