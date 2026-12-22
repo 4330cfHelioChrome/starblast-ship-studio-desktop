@@ -79,15 +79,15 @@
       speed: stat(g.speed, up), life: lifeOf(stat(g.speed, up)), damage: stat(g.damage, up) * g.number / v.units, lag: o.lag, size: v.size, body: v.body * k, dim: v.dim, age: 0, seed: v.burst && j ? -1 : rnd() };       // seed -1: a bullet of a burst (no halo and no pieces of its own)
   }
   // Recoil: every shot pushes the ship against its own direction, by the recoil of the gun alone: the mass of the ship plays no part. Top speed can be passed that way, as in the game.
-  // The page of the game does not show how strong the push is (its server works it out), so it is an estimate: recoil 100 gives about 5 units per second, and the push of the
-  // heaviest guns (U-Fusion 800, U-Marksman 1200) grows more slowly, up to at most 38.
-  const KICK = .00092, KICKMAX = .64;
+  // The page of the game does not show how strong the push is (its server works it out), so it is an estimate: recoil 100 gives about 9 units per second, and the push of the
+  // heaviest guns (U-Fusion 800, U-Marksman 1200) grows more slowly, up to at most 67.
+  const KICK = .00161, KICKMAX = 1.12;
   function recoil(g, s) {
     const v = KICKMAX * (1 - Math.exp(-KICK * (g.recoil || 0) * g.number / KICKMAX)), a = s.r - Math.atan2(g.d[1], -g.d[0]);
     s.vx -= v * Math.cos(a); s.vy -= v * Math.sin(a); return v;
   }
   // The ship rears up like a gun: the side a shot leaves from is thrown up and swings back within half a second. lean: x, y = how far that side (ahead, left) is up, in radians; vx, vy = its speed.
-  const LEANMAX = 1.1, rear = push => Math.min(LEANMAX, 2.125 * push);       // the angle for one volley, in step with the push: recoil 50 about 5 degrees, 200 about 20, 400 about 34, 1200 the most, 63
+  const LEANMAX = 1.1, rear = push => Math.min(LEANMAX, 1.214 * push);       // the angle for one volley, in step with the push: recoil 50 about 5 degrees, 200 about 20, 400 about 34, 1200 the most, 63
   function kickLean(o, g, push) {
     const a = -Math.atan2(g.d[1], -g.d[0]), v = 1.45 * rear(push) * SWING * Math.E;      // (1.45: what the coarse steps of the spring swallow)
     o.vx += v * Math.cos(a); o.vy += v * Math.sin(a);
