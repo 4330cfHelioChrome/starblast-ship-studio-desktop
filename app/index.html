@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxynzfc3"><script src="model.js?v=mxynzfc3"></script><script src="parse.js?v=mxynzfc3"></script><script src="textures.js?v=mxynzfc3"></script><script src="editor.js?v=mxynzfc3"></script><script src="ship-edit.js?v=mxynzfc3"></script><script src="templates.js?v=mxynzfc3"></script><script src="gif.js?v=mxynzfc3"></script><script src="dock.js?v=mxynzfc3"></script><script src="flight.js?v=mxynzfc3"></script>
-<script src="workspace.js?v=mxynzfc3"></script><script src="ui.js?v=mxynzfc3"></script><script src="lang.js?v=mxynzfc3"></script><script src="i18n.js?v=mxynzfc3"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxyo7eoa"><script src="model.js?v=mxyo7eoa"></script><script src="parse.js?v=mxyo7eoa"></script><script src="textures.js?v=mxyo7eoa"></script><script src="editor.js?v=mxyo7eoa"></script><script src="ship-edit.js?v=mxyo7eoa"></script><script src="templates.js?v=mxyo7eoa"></script><script src="gif.js?v=mxyo7eoa"></script><script src="dock.js?v=mxyo7eoa"></script><script src="flight.js?v=mxyo7eoa"></script>
+<script src="workspace.js?v=mxyo7eoa"></script><script src="ui.js?v=mxyo7eoa"></script><script src="lang.js?v=mxyo7eoa"></script><script src="i18n.js?v=mxyo7eoa"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -119,7 +119,7 @@
         <div id="sizeBox" class="sizebox" hidden><table><thead><tr><th>Map units</th><th>Length</th><th>Width</th></tr></thead><tbody><tr id="sizeA"><td data-noi18n></td><td></td><td></td></tr><tr id="sizeB" hidden><td data-noi18n></td><td></td><td></td></tr></tbody></table><button type="button" id="cmpBtn" title="Put a second ship beside this one">Compare with a ship…</button><button type="button" id="cmpOff" title="Take the second ship away" hidden>Remove</button></div>
         <div id="flightHud" class="flighthud" hidden>
           <div class="fhset"><span class="seg" role="group" aria-label="Upgrades"><em>Upgrades</em><button type="button" data-up="0" title="The ship without upgrades">None</button><button type="button" data-up="1" title="The ship with all upgrades">Full</button></span>
-            <label title="Team and Survival games make every ship 1.2 times as fast">Game mode <select id="fMode" class="snapstep"><option value="1">Normal speed</option><option value="1.2">Team / Survival (×1.2)</option></select></label>
+            <label title="Team and Survival games make every ship 1.2 times as fast">Game mode <select id="fMode" class="snapstep"><option value="1.2">Team / Survival (×1.2)</option><option value="1">Normal speed</option></select></label>
             <label class="chk"><input type="checkbox" id="fRocks"> Asteroids</label>
             <button type="button" id="fCmp" title="Put a second ship beside the start">Compare with a ship…</button><button type="button" id="fNoCmp" title="Take the second ship away" hidden>Remove</button><button type="button" id="fEnd" title="Back to the editor (Esc)">End flight</button></div>
           <dl class="fhfig"><div><dt>Top speed (units/s)</dt><dd id="fTop"></dd></div><div title="Time from a standstill to 90 % of the top speed"><dt>To 90 % speed (s)</dt><dd id="f90"></dd></div><div title="Time to turn round, from a standstill"><dt>Half turn (s)</dt><dd id="fHalf"></dd></div><div class="dashrow" hidden><dt>Dash start (units/s)</dt><dd id="fBurst"></dd></div><div class="dashrow" hidden><dt>Dash held (units/s)</dt><dd id="fDash"></dd></div>
@@ -739,7 +739,7 @@ const viewer = (() => {
     gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
   }
   // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
-  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, plain }; shots: as from shots(), in map units; dots / lines: the background
+  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, rock }; shots: as from shots(), in map units; dots / lines: the background
   function drawStage(S) {
     if (!gl) return;
     const { w, h, d } = size();
@@ -754,12 +754,11 @@ const viewer = (() => {
       return { R: new Float32Array(R), mid: [R[0] * dx + R[1] * dy - R[2] * z / k, R[3] * dx + R[4] * dy - R[5] * z / k, R[6] * dx + R[7] * dy - R[8] * z / k], scale: uScale.map(x => x * k), pan: [0, 0], pers: pe * k, depth: dp * k };
     };
     const seen = S.items.map(o => ({ o, v: view(o), b: meshOf(o.model) }));
-    startHulls(); gl.uniform1f(loc(prog, 'uAlpha'), 1); let plain = false;
+    startHulls(); gl.uniform1f(loc(prog, 'uAlpha'), 1);
     for (const { o, v, b } of seen) {
-      if (!!o.plain !== plain) { plain = !!o.plain; useMaterial(plain ? 'zinc' : material); }
-      hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+      if (o.rock) continue; hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
-    endHulls();
+    endHulls(); drawRocks(seen.filter(q => q.o.rock));
     for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85);
     if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * 2, w, h, d);
   }
@@ -767,6 +766,23 @@ const viewer = (() => {
     const c = Math.cos(t), s = Math.sin(t), ca = Math.cos(a), sa = Math.sin(a);
     return [ca, sa, 0, -sa * c, ca * c, s, sa * s, -ca * s, c];
   };
+  // Asteroids: bare facets of a mauve grey, lit from the front and below, black at the top and with a warm glow along the lower edge, like those of the game
+  let rockProg = null;
+  function drawRocks(list) {
+    if (!list.length) return;
+    if (!rockProg) rockProg = compile(`attribute vec3 aPos; attribute vec3 aNor; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor;
+      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+      `precision mediump float; varying vec3 vNor;
+      void main() { vec3 n = normalize(vNor); if (n.z < 0.0) n = -n;
+        float front = max(dot(n, vec3(-0.11, -0.55, 0.83)), 0.0), low = max(dot(n, vec3(0.14, -0.94, 0.31)), 0.0);
+        gl_FragColor = vec4(vec3(0.53, 0.47, 0.50) * front * (0.35 + 0.65 * front) + vec3(0.36, 0.19, 0.13) * low * low * low + vec3(0.012, 0.011, 0.014), 1.0); }`);
+    gl.useProgram(rockProg); const at = ['aPos', 'aNor'].map(n => gl.getAttribLocation(rockProg, n)); at.forEach(l => gl.enableVertexAttribArray(l));
+    for (const { v, b } of list) {
+      setView(rockProg, v); [b.pos, b.nor].forEach((x, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.vertexAttribPointer(at[k], 3, gl.FLOAT, false, 0, 0); });
+      gl.drawArrays(gl.TRIANGLES, 0, b.n);
+    }
+    at.forEach(l => gl.disableVertexAttribArray(l));
+  }
   let skyProg = null, skyBuf = null;
   function drawSky(S, clip, d) {                               // the background: stars at several depths and the 10 x 10 squares of the map
     if (!skyProg) {
