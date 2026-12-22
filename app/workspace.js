@@ -1172,7 +1172,7 @@ const Workspace = (() => {
     const flat = Math.abs(det) < 0.004 * Math.hypot(...aL) * Math.hypot(...aF);              // seen exactly edge-on: no floor to draw
     if (flat) return;
     const nearFlat = Math.abs(det) < 0.06 * Math.hypot(...aL) * Math.hypot(...aF);          // nearly edge-on: still drawn, over a limited stretch
-    const unit = 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.max(Math.sqrt(Math.abs(det)), nearFlat ? Math.hypot(...aL) * .25 : 0) * unit;   // pixels per data unit (near the middle)
+    const real = viewer.isReal() && !snapOn, unit = real ? 1 / viewer.unit() : 0.01 * (Number(ship && ship.scale) || 1), pxPerData = Math.max(Math.sqrt(Math.abs(det)), nearFlat ? Math.hypot(...aL) * .25 : 0) * unit;   // pixels per data unit (near the middle)
     let step = snapOn ? snapStep : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v * pxPerData >= 26) || 1000;
     while (step * pxPerData < 8) step *= 5;
     const toLF = (x, y) => { const dx = x - P0.x, dy = y - P0.y; return [(dx * aF[1] - dy * aF[0]) / det, (aL[0] * dy - aL[1] * dx) / det]; };   // screen -> (L, F) on the floor (exact in a flat view)
@@ -1196,7 +1196,7 @@ const Workspace = (() => {
     i0 = Math.ceil(Fr[0] / sM); i1 = Math.floor(Fr[1] / sM);
     if (i1 - i0 < 400) for (let i = i0; i <= i1; i++) if (i) seg(Lr[0], i * sM, Lr[1], i * sM, i % major ? .07 : .17);
     g.restore();
-    g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}${viewer.isOrtho() ? ' · orthographic' + (others ? ' · ' + others[0].toUpperCase() + others[1].toUpperCase() + ' plane' : '') : ''}`, 10, h - 8); g.restore();
+    g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} ${real ? 'map ' : ''}unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}${viewer.isOrtho() ? ' · orthographic' + (others ? ' · ' + others[0].toUpperCase() + others[1].toUpperCase() + ' plane' : '') : ''}`, 10, h - 8); g.restore();
   }
   function drawAxes(g, w, h, m) {
     const act = activeAxes(), o0 = viewer.toScreen([0, 0, 0]);
@@ -1274,6 +1274,7 @@ const Workspace = (() => {
       g.fillStyle = '#e6eeff'; for (const p of P) if (p.w > 0) g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); g.restore();
     }
     if (gridOn) drawGrid(g, w, h, proj, m);
+    if (window.StudioFlight) StudioFlight.drawSizes(g, proj);                        // Real size: length and width
     if (cut) drawCut(g, proj);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {                                    // the faces of these parts as one path: one fill and one stroke (not one per face)
@@ -1609,6 +1610,7 @@ const Workspace = (() => {
   }
   const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   function onKey(e) {
+    if (window.StudioFlight && StudioFlight.active()) return;                                // a test flight has the keys
     if (typing(e.target) && !(op && e.target === document.body)) return;
     const k = e.key, low = k.length === 1 ? k.toLowerCase() : k, mod = e.ctrlKey || e.metaKey;
     if (e.repeat && /^[a-z]$/i.test(k)) { if (op || sel.length) e.preventDefault(); return; }          // a held key does not toggle again and again (axis on / off flicker)
@@ -1677,6 +1679,8 @@ const Workspace = (() => {
     if (edit && e.shiftKey && low === 'd') { e.preventDefault(); editDup(); return; }
     if (edit && (low === 'x' || k === 'Delete')) { e.preventDefault(); if (edit.secs.length) editDel(); else viewer.toast('Select rings first (the part itself stays: leave Edit mode with Tab to delete it)'); return; }
     if (low === 'z' && !e.shiftKey) { e.preventDefault(); setXray(!xrayOn); return; }
+    if (low === 'u' && !e.shiftKey) { e.preventDefault(); $('realBtn').click(); return; }
+    if (low === 'v' && !e.shiftKey) { e.preventDefault(); $('flyBtn').click(); return; }
     if (k === 'Tab' && !e.shiftKey) { e.preventDefault(); edit ? editOff() : editOn(); return; }
     if (k === 'Tab' && e.shiftKey) { e.preventDefault(); toggleSnap(); return; }
     if (k === ',' && !mod && !e.altKey) { e.preventDefault(); cyclePivot(); return; }                    // , : the pivot goes to the next one (middle, each part, ship origin)
@@ -1907,5 +1911,5 @@ const Workspace = (() => {
   }
   // for the status bar: what the 3D view is doing now
   const uiState = () => ({ edit: !!edit, ring: !!(edit && (edit.secs.length || edit.pt)), op: op ? (op.ref ? 'ref' : op.type) : null, rings: !!(op && op.rings), cut: !!cut, tool, sel: sel.length, prop: propOn, name: sel.length === 1 ? E.split(sel[0])[1] : '' });
-  return { init, loaded, build, flush, codeFocus, pending: () => pendingGen, hasHidden: () => hidden.size > 0, uiState };
+  return { init, loaded, build, ship: () => ship, flush, codeFocus, pending: () => pendingGen, hasHidden: () => hidden.size > 0, uiState };
 })();
