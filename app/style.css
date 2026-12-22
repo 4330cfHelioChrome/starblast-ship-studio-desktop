@@ -925,3 +925,22 @@ select option { background: #12151a; color: var(--text); }
 
 /* the language of the page */
 .langsel[hidden] { display: none; }
+
+/* ---------- real size and test flight ---------- */
+.sizebox { position: absolute; left: 8px; top: 8px; z-index: 3; background: rgba(15, 17, 20, .82); border: 1px solid var(--line2); padding: 6px 10px 8px; font-size: 12px; max-width: calc(100% - 130px); }
+.sizebox[hidden], .flighthud[hidden], .flighthud [hidden] { display: none; }
+.sizebox table { border-collapse: collapse; margin: 0 0 6px; } .sizebox th { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: inherit; color: var(--dim); text-align: right; padding: 0 0 2px 14px; } .sizebox td { text-align: right; padding: 0 0 0 14px; font-variant-numeric: tabular-nums; }
+.sizebox th:first-child, .sizebox td:first-child { text-align: left; padding-left: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sizebox button, .flighthud button { background: rgba(22, 25, 30, .9); border: 1px solid var(--line2); color: var(--text); font: inherit; padding: 3px 9px; cursor: pointer; margin-right: 6px; }
+.sizebox button:hover, .flighthud button:hover { border-color: var(--dim); }
+.flying #selCv, .flying #refCv { visibility: hidden; } .flying #modelCv, .flying #modelCv:active { cursor: crosshair; }
+.flighthud { position: absolute; inset: 0; z-index: 3; pointer-events: none; font-size: 12px; }
+.fhset, .fhtouch, .fhfig { pointer-events: auto; }
+.fhset { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; } .fhset label { color: var(--dim); display: inline-flex; align-items: center; gap: 5px; } .fhset .seg button { margin: 0; } .fhset button { margin: 0; } .flighthud button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.fhset .seg em { display: inline; font-style: normal; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--dim); margin-right: 6px; } #fEnd { margin-left: auto; }
+.fhfig { position: absolute; left: 8px; bottom: 8px; margin: 0; width: 190px; background: rgba(15, 17, 20, .82); border: 1px solid var(--line2); padding: 6px 10px; }
+.fhfig div { display: flex; justify-content: space-between; gap: 10px; position: relative; line-height: 1.6; } .fhfig dt { color: var(--dim); } .fhfig dd { margin: 0; font-variant-numeric: tabular-nums; }
+.fhfig .fhbar { padding-bottom: 5px; } .fhbar i { position: absolute; left: 0; bottom: 2px; height: 2px; background: var(--text); width: 0; } .fhbar:first-of-type { margin-top: 4px; } #fEnBar { background: #ceb288; }
+.fhtouch { display: none; position: absolute; right: 10px; bottom: 12px; gap: 10px; align-items: flex-end; } .fhtouch button { margin: 0; touch-action: none; user-select: none; -webkit-user-select: none; min-width: 58px; min-height: 58px; border-radius: 50%; } #tFire { min-width: 76px; min-height: 76px; }
+@media (pointer: coarse) { .fhtouch { display: flex; } }
+@media (max-width: 640px) { .fhset { gap: 4px 8px; font-size: 11px; } .fhset label select { max-width: 120px; } .fhfig { width: 158px; font-size: 11px; padding: 4px 8px; } .sizebox { font-size: 11px; } }
