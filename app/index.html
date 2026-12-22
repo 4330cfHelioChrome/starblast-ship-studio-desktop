@@ -8,7 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxyn97r2"><script src="model.js?v=mxyn97r2"></script><script src="parse.js?v=mxyn97r2"></script><script src="textures.js?v=mxyn97r2"></script><script src="editor.js?v=mxyn97r2"></script><script src="ship-edit.js?v=mxyn97r2"></script><script src="templates.js?v=mxyn97r2"></script><script src="gif.js?v=mxyn97r2"></script><script src="dock.js?v=mxyn97r2"></script><script src="workspace.js?v=mxyn97r2"></script><script src="ui.js?v=mxyn97r2"></script><script src="lang.js?v=mxyn97r2"></script><script src="i18n.js?v=mxyn97r2"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxynzfc3"><script src="model.js?v=mxynzfc3"></script><script src="parse.js?v=mxynzfc3"></script><script src="textures.js?v=mxynzfc3"></script><script src="editor.js?v=mxynzfc3"></script><script src="ship-edit.js?v=mxynzfc3"></script><script src="templates.js?v=mxynzfc3"></script><script src="gif.js?v=mxynzfc3"></script><script src="dock.js?v=mxynzfc3"></script><script src="flight.js?v=mxynzfc3"></script>
+<script src="workspace.js?v=mxynzfc3"></script><script src="ui.js?v=mxynzfc3"></script><script src="lang.js?v=mxynzfc3"></script><script src="i18n.js?v=mxynzfc3"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -96,6 +97,7 @@
       <div class="vtool vhead2" role="toolbar" aria-label="Editing, display and camera">
         <input type="file" id="refFile" accept="image/*" multiple hidden>
         <div class="vgrp" role="group" aria-label="Editing"><em>Edit</em><button type="button" id="propBtn" aria-pressed="false" title="Proportional editing on / off (O): moving or scaling rings also pulls the rings next to them within the radius of the circle (drag its edge, or the wheel during G / S)">Prop</button><button type="button" id="editBtn" class="legacy" aria-pressed="false" title="Edit mode (Tab): move or scale the sections and points of the selected part; the other parts turn see-through">Edit</button><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select><span class="pivlbl" aria-hidden="true">Pivot</span><select id="pivotSel" class="snapstep" aria-label="Pivot" title="What turning and scaling goes round (the , key picks the next one)"><option value="median">Middle</option><option value="individual">Each part</option><option value="origin">Origin</option></select></div>
+        <div class="vgrp" role="group" aria-label="In the game"><em>Game</em><button type="button" id="realBtn" aria-pressed="false" title="Real size (U): every ship on the same scale, with its length and width, so ships can be compared">Real size</button><button type="button" id="flyBtn" aria-pressed="false" title="Test flight (V): fly the ship with the speed, turning and guns of its stats">Test flight</button></div>
         <div class="vgrp" role="group" aria-label="Display"><em>Show</em><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" data-menu="optMenu" aria-haspopup="true" aria-expanded="false" title="Pivot, what snapping snaps to, proportional and mirror editing">Options ▾</button><div id="optMenu" class="menu wsmenu optmenu" hidden>
 <label>Snap to <select id="snapTo" title="What Snap snaps to"><option value="grid">Grid steps</option><option value="points">Points of other parts</option></select></label>
 <label class="chk"><input type="checkbox" id="propOn"> Proportional editing <kbd>O</kbd></label>
@@ -113,7 +115,17 @@
       </div><p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p></div></span></div>
       </div>
       </div>
-      <div class="cvwrap"><canvas id="refCv" aria-hidden="true" hidden></canvas><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p></div>
+      <div class="cvwrap"><canvas id="refCv" aria-hidden="true" hidden></canvas><canvas id="modelCv" aria-label="3D preview of the ship; click a part to select it, drag to rotate, scroll or pinch to zoom" tabindex="0"></canvas><canvas id="selCv" aria-hidden="true"></canvas><div id="opLine" class="opline" role="status" hidden></div><p id="modelEmpty" class="cvempty" hidden>No 3D data in this code</p>
+        <div id="sizeBox" class="sizebox" hidden><table><thead><tr><th>Map units</th><th>Length</th><th>Width</th></tr></thead><tbody><tr id="sizeA"><td data-noi18n></td><td></td><td></td></tr><tr id="sizeB" hidden><td data-noi18n></td><td></td><td></td></tr></tbody></table><button type="button" id="cmpBtn" title="Put a second ship beside this one">Compare with a ship…</button><button type="button" id="cmpOff" title="Take the second ship away" hidden>Remove</button></div>
+        <div id="flightHud" class="flighthud" hidden>
+          <div class="fhset"><span class="seg" role="group" aria-label="Upgrades"><em>Upgrades</em><button type="button" data-up="0" title="The ship without upgrades">None</button><button type="button" data-up="1" title="The ship with all upgrades">Full</button></span>
+            <label title="Team and Survival games make every ship 1.2 times as fast">Game mode <select id="fMode" class="snapstep"><option value="1">Normal speed</option><option value="1.2">Team / Survival (×1.2)</option></select></label>
+            <label class="chk"><input type="checkbox" id="fRocks"> Asteroids</label>
+            <button type="button" id="fCmp" title="Put a second ship beside the start">Compare with a ship…</button><button type="button" id="fNoCmp" title="Take the second ship away" hidden>Remove</button><button type="button" id="fEnd" title="Back to the editor (Esc)">End flight</button></div>
+          <dl class="fhfig"><div><dt>Top speed (units/s)</dt><dd id="fTop"></dd></div><div title="Time from a standstill to 90 % of the top speed"><dt>To 90 % speed (s)</dt><dd id="f90"></dd></div><div title="Time to turn round, from a standstill"><dt>Half turn (s)</dt><dd id="fHalf"></dd></div><div class="dashrow" hidden><dt>Dash start (units/s)</dt><dd id="fBurst"></dd></div><div class="dashrow" hidden><dt>Dash held (units/s)</dt><dd id="fDash"></dd></div>
+            <div class="fhbar"><dt>Speed</dt><dd id="fNow"></dd><i id="fNowBar"></i></div><div class="fhbar"><dt>Energy</dt><dd id="fEn"></dd><i id="fEnBar"></i></div><div title="RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)"><dt>RCS</dt><dd id="fRcs"></dd></div></dl>
+          <div class="fhtouch"><button type="button" id="tRcs" aria-pressed="true">RCS</button><button type="button" id="tFire">Fire</button></div>
+        </div></div>
             
                 </section>
     <section id="paneProps" class="dpane" role="tabpanel" aria-label="Properties">
@@ -155,7 +167,8 @@
 </dialog>
 <dialog id="findDlg" class="codedlg finddlg" aria-labelledby="findTitle">
   <div class="dhead"><h2 id="findTitle">Find a ship</h2><button type="button" class="dclose" id="findShipClose" aria-label="Close">×</button></div>
-  <p class="dnote">Search every ship in the Ship Index (vanilla and mods). Its code is read live from the original source (the Starblast modding repository or the mod's own script) and opened here; the models belong to their authors.</p>
+  <p class="dnote" id="cmpNote" hidden>Pick a ship to put beside yours, both at their real size. Your code is not changed. The ship is read live from its original source; the models belong to their authors.</p>
+  <p class="dnote" id="findNote">Search every ship in the Ship Index (vanilla and mods). Its code is read live from the original source (the Starblast modding repository or the mod's own script) and opened here; the models belong to their authors.</p>
   <input id="shipQ" type="search" class="shipq" placeholder="Ship or mod name, e.g. Fly, Odyssey, MCST" autocomplete="off" spellcheck="false" aria-label="Search ships" role="combobox" aria-controls="shipList" aria-expanded="true">
   <ul id="shipList" class="shiplist" role="listbox" aria-label="Ships"></ul>
   <div class="dfoot"><span id="shipStatus" class="dim" role="status"></span></div>
@@ -322,21 +335,50 @@ const viewer = (() => {
   const scene = v => [v[1] - mid[0], -v[0] - mid[1], v[2] - mid[2]];
   // keep: an edit of the same ship. The camera frame (centre and size) stays where it was, so moving or scaling a part is seen as it is,
   // and the view does not zoom or slide to follow the new bounds. Without keep (a new ship), the view is fitted to the model.
-  let framed = false;
+  let framed = false, deep = 1;                                // deep: how far the depth range reaches (the ship itself can be bigger than the view)
+  // Real size: the view always shows the same stretch of the game's map (REALR units from the middle to the edge), whatever the ship, so two ships can be compared.
+  // Without it every ship is fitted to the view. compare: a second ship { model, name } drawn beside this one on the same scale.
+  const REALR = 12; let real = false, compare = null, cmpAt = null;
+  const unitOf = m => (m && m.unit) || 2;
+  const farthest = vs => { let r = 0; for (const v of vs) { const q = scene(v), h = Math.hypot(q[0], q[1], q[2]); if (h > r) r = h; } return r; };
+  // where the second ship stands, in the units of this one: to the right, middle beside middle, a small gap between them. k: its scale.
+  function placeCompare(hold) {
+    if (!real || !compare || !compare.model.bounds || !model || !model.bounds) { cmpAt = null; return; }
+    const a = model.bounds, b = compare.model.bounds, k = unitOf(compare.model) / unitOf(model);
+    if (hold && cmpAt && cmpAt.k === k && cmpAt.f + b.lo[1] * k > a.hi[1]) return;               // while a part is dragged the other ship stays where it is
+    cmpAt = { k, l: (a.lo[0] + a.hi[0]) / 2 - (b.lo[0] + b.hi[0]) / 2 * k, f: a.hi[1] + 2 / unitOf(model) - b.lo[1] * k };
+  }
+  const comparePoint = v => [v[0] * cmpAt.k + cmpAt.l, v[1] * cmpAt.k + cmpAt.f, v[2] * cmpAt.k];
   function load(m, keep) {
     model = m; freeBuf();
     if (!m || !m.bounds) return;
     const { lo, hi } = m.bounds, hold = keep && framed;
+    placeCompare(hold);
     if (!hold) {
-      mid = [(lo[1] + hi[1]) / 2, -(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2];
-      radius = Math.max(.01, ...m.vertices.map(v => Math.hypot(...scene(v))));
+      const right = cmpAt ? cmpAt.f + compare.model.bounds.hi[1] * cmpAt.k : hi[1];
+      mid = [(lo[1] + right) / 2, -(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2];
+      radius = Math.max(.01, farthest(m.vertices));
     }
+    if (real) radius = REALR / unitOf(m);
+    deep = radius; if (real) deep = Math.max(radius, farthest(m.vertices), cmpAt ? farthest(compare.model.vertices.map(comparePoint)) : 0);
     framed = true;
     // guns far out from the hull (Starfish: a ring of cannons that fire inwards, through the ship) need the view to include them,
     // and their shots a longer flight to cross the ship and come out the far side
     reach = Math.max(0, ...(m.guns || []).map(g => Math.hypot(...scene(g.p))));
-    if (!hold && reach > radius * 1.6) radius = Math.min(reach * .8, radius * 6);
+    if (!hold && !real && reach > radius * 1.6) radius = Math.min(reach * .8, radius * 6);
+    if (!real) deep = radius;
   }
+  function setReal(on) {
+    real = on; if (!model) return;
+    load(model, false); zoom = 1; pan = [0, 0]; if (on) { yaw = 0; pitch = 0; ortho = true; axisView = '+z'; }      // seen straight from above, where sizes can be read
+    if (on) fitCompare(); redraw();
+  }
+  function fitCompare() {                                      // zoom out if the two ships do not fit side by side (both by the same factor, so the comparison holds)
+    if (!cmpAt) return;
+    const r = crect(), s = Math.min(r.width, r.height) * .5 / radius, b = compare.model.bounds, w = cmpAt.f + b.hi[1] * cmpAt.k - model.bounds.lo[1], l = Math.max(model.bounds.hi[0] - model.bounds.lo[0], (b.hi[0] - b.lo[0]) * cmpAt.k);
+    zoom = Math.max(.2, Math.min(1, r.width * .86 / (w * s), r.height * .72 / (l * s)));
+  }
+  function setCompare(c) { if (compare) dropMesh(compare.model); compare = c; if (!model) return; load(model, false); zoom = 1; pan = [0, 0]; fitCompare(); redraw(); }
 
   /* shots: the ship's cannons fire forever at their own rate and speed. Stateless: the shot number k of a gun left at k * period,
      so the picture at time t follows from t alone (speed and sideways error are hashed from k). */
@@ -449,8 +491,8 @@ const viewer = (() => {
         float sp = pow(abs(dot(nn, normalize(uLight + vec3(0.0, 0.0, 1.0)))), uShine) * uSpec;              // the shine of the material (on every surface, the ship colour too)
         vec3 c = col * (0.35 + 0.65 * lit) + uSpecCol * sp + shipC * glow * 0.5 * (1.0 - lit);             // lit dashes glow also on the shaded side
         gl_FragColor = vec4(c, uAlpha); }`);
-    fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
-      void main() { vec3 p = uRot * aPos; vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+    fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
+      void main() { vec3 p = uRot * (aPos - uMid); vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
       void main() { float along = min(vUv.y / uFlick.x, 1.0), across = abs(vUv.x * 2.0 - 1.0);
         float core = along < 0.25 ? smoothstep(0.0, 0.25, along) : pow(max(0.0, 1.0 - (along - 0.25) / 0.75), 2.2);
@@ -509,6 +551,22 @@ const viewer = (() => {
     }
     c = { pos, nor, uv, tile, n }; chunkOf.set(geo, c); return c;
   }
+  function flameData(m) {
+    const fp = [], fu = [], U = [[0, 0], [0, 1], [1, 1], [1, 0]];
+    for (const q of m.flames || []) for (const k of [0, 1, 2, 2, 3, 0]) { fp.push(q[k][1], -q[k][0], q[k][2]); fu.push(...U[k]); }
+    return { fp, fu };
+  }
+  // A model with buffers of its own, for things that are not edited: the ship beside this one, and everything in a test flight
+  const meshes = new Map();
+  function meshOf(m) {
+    let b = meshes.get(m); if (b) return b;
+    const list = (m.parts || [{ geo: { vertices: m.vertices, faces: m.faces } }]).map(p => partChunk(p.geo)), nF = list.reduce((a, c) => a + c.n, 0), { fp, fu } = flameData(m);
+    const put = arr => { const x = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return x; };
+    const all = (name, w) => { const out = new Float32Array(nF * w); let o = 0; for (const c of list) { out.set(c[name], o); o += c[name].length; } return put(out); };
+    b = { pos: all('pos', 9), nor: all('nor', 9), uv: all('uv', 6), tile: all('tile', 9), n: nF * 3, flame: fp.length ? put(new Float32Array(fp)) : null, flameUv: fp.length ? put(new Float32Array(fu)) : null, nf: fp.length / 3 };
+    meshes.set(m, b); return b;
+  }
+  function dropMesh(m) { const b = meshes.get(m); if (!b) return; meshes.delete(m); for (const k of ['pos', 'nor', 'uv', 'tile', 'flame', 'flameUv']) if (b[k]) gl.deleteBuffer(b[k]); }
   let lastList = null;                                           // the part data now in the buffers, in order
   function upload() {
     const parts = model.parts || [{ key: null, geo: { vertices: model.vertices, faces: model.faces }, nf: model.faces.length }];
@@ -532,13 +590,12 @@ const viewer = (() => {
     lastList = list;
     const lp = []; for (const l of model.lasers) lp.push(...scene(l));
     // booster flames: two triangles per quad, with texture coordinates (across, along)
-    const fp = [], fu = [];
-    for (const q of model.flames || []) {
-      const P = q.map(scene), U = [[0, 0], [0, 1], [1, 1], [1, 0]];
-      for (const k of [0, 1, 2, 2, 3, 0]) { fp.push(...P[k]); fu.push(...U[k]); }
-    }
+    const { fp, fu } = flameData(model);
     buf = { pos: glb.pos, nor: glb.nor, uv: glb.uv, tile: glb.tile, n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
       flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
+    makeAtlas();
+  }
+  function makeAtlas() {
     if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
       atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
       atlasCv = ShipTextures.atlas(); refreshAtlasUrl(); fetchChart();
@@ -574,22 +631,8 @@ const viewer = (() => {
     if (!prog) initGL();
     if (!buf) upload();
     const sc = Math.min(w, h) * 0.5 / radius * zoom, uScale = [sc / (w / 2), sc / (h / 2)], uPan = [2 * pan[0] * d / w, -2 * pan[1] * d / h], R = new Float32Array(rot());
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
-    gl.useProgram(prog);
-    gl.uniformMatrix3fv(loc(prog, 'uRot'), false, R); gl.uniform3f(loc(prog, 'uMid'), mid[0], mid[1], mid[2]);
-    gl.uniform2fv(loc(prog, 'uScale'), uScale); gl.uniform2fv(loc(prog, 'uPan'), uPan); gl.uniform1f(loc(prog, 'uPers'), pers());
-    gl.uniform1f(loc(prog, 'uDepth'), 0.5 / radius);
-    gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(loc(prog, 'uTex'), 0);
-    const ship = hsv(hue / 360, .7, 1).map(x => x / 255);
-    gl.uniform3f(loc(prog, 'uShip'), ship[0], ship[1], ship[2]);
-    { const M = MATERIALS[material], P = M || MATERIALS.zinc;
-      gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine); gl.uniform1f(loc(prog, 'uShipMix'), P.lighten || 0); gl.uniform1f(loc(prog, 'uHue'), P.hue === undefined ? .85 : P.hue); gl.uniform1f(loc(prog, 'uBump'), M && M.ramp ? (P.bump || 0) : 0);
-      gl.uniform3f(loc(prog, 'uSpecCol'), P.specCol[0], P.specCol[1], P.specCol[2]); gl.uniform3f(loc(prog, 'uGlass'), P.glass[0], P.glass[1], P.glass[2]);
-      for (let i = 0; i < 5; i++) { const c = P.ramp ? P.ramp[i] : [0, 0, 0]; gl.uniform3f(loc(prog, 'uM' + i), c[0], c[1], c[2]); } }
-    for (const [name, b, n] of [['aPos', buf.pos, 3], ['aNor', buf.nor, 3], ['aUv', buf.uv, 2], ['aTile', buf.tile, 3]]) {
-      const loc = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
-    }
+    const V = { R, mid, scale: uScale, pan: uPan, pers: pers(), depth: 0.5 / deep };
+    startHulls(); hullView(V); bindHull(buf);
     gl.uniform1f(loc(prog, 'uAlpha'), xray ? .3 : 1);
     if (xray) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }          // X-ray: see through the hull
     gl.drawArrays(gl.TRIANGLES, 0, buf.ns * 3);
@@ -598,66 +641,148 @@ const viewer = (() => {
       gl.uniform1f(loc(prog, 'uAlpha'), .13); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.drawArrays(gl.TRIANGLES, buf.ns * 3, buf.n - buf.ns * 3); gl.depthMask(true); gl.disable(gl.BLEND);
     }
-    for (const name of ['aPos', 'aNor', 'aUv', 'aTile']) gl.disableVertexAttribArray(gl.getAttribLocation(prog, name));
-    if (buf.flame) {                                         // booster flames: added light, hidden behind the hull but not hiding anything
-      gl.useProgram(fprog);
-      gl.uniformMatrix3fv(loc(fprog, 'uRot'), false, R);
-      gl.uniform2fv(loc(fprog, 'uScale'), uScale); gl.uniform2fv(loc(fprog, 'uPan'), uPan); gl.uniform1f(loc(fprog, 'uPers'), pers());
-      gl.uniform1f(loc(fprog, 'uDepth'), 0.5 / radius);
-      const fl = hsv(hue / 360, .45, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
-      gl.uniform2f(loc(fprog, 'uFlick'), flick(), 0.8 + 0.2 * flick());
-      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
-      for (const [name, b, n] of [['aPos', buf.flame, 3], ['aUv', buf.flameUv, 2]]) {
-        const loc = gl.getAttribLocation(fprog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
-      }
-      gl.drawArrays(gl.TRIANGLES, 0, buf.nf);
-      gl.depthMask(true); gl.disable(gl.BLEND);
-      for (const name of ['aPos', 'aUv']) gl.disableVertexAttribArray(gl.getAttribLocation(fprog, name));
+    let V2 = null, other = null;
+    if (cmpAt) {                                               // the ship beside this one: the same view, with its own scale and place
+      const k = cmpAt.k; other = meshOf(compare.model);
+      V2 = { R, mid: [(mid[0] - cmpAt.f) / k, (mid[1] + cmpAt.l) / k, mid[2] / k], scale: uScale.map(x => x * k), pan: uPan, pers: pers() * k, depth: 0.5 / deep * k };
+      gl.uniform1f(loc(prog, 'uAlpha'), 1); hullView(V2); bindHull(other); gl.drawArrays(gl.TRIANGLES, 0, other.n);
     }
+    endHulls();
+    drawFlames(buf, V, flick(), 0.8 + 0.2 * flick()); if (other) drawFlames(other, V2, flick(), 0.8 + 0.2 * flick());
     const sh = firing ? shots(now / 1000) : [];
-    if (sh.length) {                                         // shots: bars built on the CPU in clip space, added light
-      if (!shotBuf) shotBuf = gl.createBuffer();
-      const M = rot(), PR = pers(), px = p => { const k = 1 / Math.max(.15, 1 - PR * (M[2] * p[0] + M[5] * p[1] + M[8] * p[2])); return [(M[0] * p[0] + M[3] * p[1] + M[6] * p[2]) * uScale[0] * k + uPan[0], (M[1] * p[0] + M[4] * p[1] + M[7] * p[2]) * uScale[1] * k + uPan[1], Math.max(-.999, Math.min(.999, -(M[2] * p[0] + M[5] * p[1] + M[8] * p[2]) * 0.5 / radius - .3))]; };   // well toward the viewer, so the hull does not slice a shot as it leaves the gun (only a really tall part covers it)     // clamped: a far shot is never cut by the depth limits
-      const V = [], sl = SLREF;
-      const pxu = Math.min(w, h) * 0.5 / radius * zoom;                                  // pixels per model unit
-      const fh = Math.max(.5 * d, .8 * WID * sl * pxu * 1.6);                                 // (no big floor: shots grow and shrink with the zoom)                           // half-height of a trailing fragment: the same for every shot, big or small
-      for (let i = 0; i < sh.length; i += 10) {
-        const A = px(sh.slice(i, i + 3)), B = px(sh.slice(i + 3, i + 6)), zf = sh[i + 7], seed = sh[i + 8], life = sh[i + 9];
-        let ux = (A[0] - B[0]) * w / 2, uy = (A[1] - B[1]) * h / 2; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
-        const hh = Math.max(.6 * d, 0.8 * WID * Math.pow(zf, 1.5) * sl * pxu * 1.6);   // half-height of the body: thin for a small shot, thick for a big one
-        const nx = -uy, ny = ux, bl = Math.max(1, l / 2 / hh + 1);                       // seen end-on the body shortens to a round dot                       // body half-length in half-heights
-        const C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2], al = sh[i + 6];
-        const quad = (off, unit, x0, x1, y0, y1, a, g, ty = 1, sz = 0) => { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]])
-          V.push(C[0] + (ux * (off + x * unit)) * 2 / w + nx * y * unit * ty * 2 / w, C[1] + (uy * (off + x * unit)) * 2 / h + ny * y * unit * ty * 2 / h, x, y, a, C[2] + dz * (off + x * unit), g, sz); };
-        const dz = (A[2] - B[2]) / l;                                                      // depth changes along the shot, so a hull can hide just part of it
-        const R = (l / 2 + hh) * 2.4 / hh;
-        const solo = seed < 0;
-        if (!solo) quad(-.3 * (l / 2 + hh), hh, -R, R, -R, R, -al, 0);   // the halo sits a little behind the head, so it covers the first pieces too                                      // halo (no edge)
-        quad(0, hh, -Math.max(bl, 2.1) * 1.1 - 4, Math.max(bl, 2.1) * 1.1 + 4, -5, 5, al, bl, 1, zf);                                 // body, core and bloom
-        // trailing pieces, as in the recording of the real game: 4-5 small rounded pieces behind the head, each smaller and fainter than the one before.
-        // Just after the shot leaves they touch the head (one continuous streak) and within ~0.13 s they come apart; the gaps keep growing slowly after that.
-        // They stay the same size whatever the shot size.
-        const n = solo ? 0 : (laser === 'single' ? 4 : 2) + Math.floor(seed * 2), g = 1 - Math.exp(-life / .05) + .6 * life;
-        let used = l / 2 + hh * .3, gaps = 0;                                                  // where the pieces start: the rear end of the head
-        for (let k = 0; k < n; k++) {
-          const sz = fh * .8 * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = (laser === 'digital' ? 2 : 1.1 + .3 * hashf(seed * 17 + k)) * (1 + 4.2 * life);       // the pieces keep growing longer until they are gone (Digital starts with the proportions of its picture)
-          gaps += fh * (.35 + .2 * k + .25 * hashf(seed * 53 + k * 3));
-          quad(-(used + sz * asp + g * gaps), sz, -Math.max(asp, 2.1) * 1.1, Math.max(asp, 2.1) * 1.1, -1.1, 1.1, al * Math.pow(.82, k), -asp, 1);
-          used += 2 * sz * asp;
-        }
-      }
-      gl.useProgram(bprog);
-      if (!laserTex) laserTex = makeLaserTex();
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, laserTex); gl.uniform1i(loc(bprog, 'uShot'), 1); gl.activeTexture(gl.TEXTURE0);
-      { const li = LASERS.indexOf(laser); gl.uniform2f(loc(bprog, 'uShotTile'), (li % 2) * .5, (li >> 1) * .5); gl.uniform1f(loc(bprog, 'uShotAsp'), laser === 'digital' ? 2 : 0); gl.uniform1f(loc(bprog, 'uShotY'), laser === 'double' ? .8 : 1); }
-      const sc3 = hsv(hue / 360, .6, 1).map(x => x / 255); gl.uniform3f(loc(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
-      gl.bindBuffer(gl.ARRAY_BUFFER, shotBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
-      const L = ['aClip', 'aUv', 'aA', 'aZ', 'aG', 'aS'].map(n => gl.getAttribLocation(bprog, n)), SZ = [2, 2, 1, 1, 1, 1];
-      let off = 0; L.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, SZ[k], gl.FLOAT, false, 32, off); off += SZ[k] * 4; });
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);      // hidden behind the hull, never hiding it
-      gl.drawArrays(gl.TRIANGLES, 0, V.length / 8);
-      gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
+    if (sh.length) {
+      const M = rot(), PR = pers(), px = p => { const k = 1 / Math.max(.15, 1 - PR * (M[2] * p[0] + M[5] * p[1] + M[8] * p[2])); return [(M[0] * p[0] + M[3] * p[1] + M[6] * p[2]) * uScale[0] * k + uPan[0], (M[1] * p[0] + M[4] * p[1] + M[7] * p[2]) * uScale[1] * k + uPan[1], Math.max(-.999, Math.min(.999, -(M[2] * p[0] + M[5] * p[1] + M[8] * p[2]) * 0.5 / deep - .3))]; };   // well toward the viewer, so the hull does not slice a shot as it leaves the gun (only a really tall part covers it)     // clamped: a far shot is never cut by the depth limits
+      drawShots(sh, px, sc, w, h, d);
     }
+  }
+  // The pieces of a picture, used by the editor's view (drawGL) and by the test flight (drawStage)
+  function startHulls() {
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+    gl.useProgram(prog);
+    gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(loc(prog, 'uTex'), 0);
+    const ship = hsv(hue / 360, .7, 1).map(x => x / 255);
+    gl.uniform3f(loc(prog, 'uShip'), ship[0], ship[1], ship[2]);
+    useMaterial(material);
+  }
+  function useMaterial(name) {
+    { const M = MATERIALS[name], P = M || MATERIALS.zinc;
+      gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine); gl.uniform1f(loc(prog, 'uShipMix'), P.lighten || 0); gl.uniform1f(loc(prog, 'uHue'), P.hue === undefined ? .85 : P.hue); gl.uniform1f(loc(prog, 'uBump'), M && M.ramp ? (P.bump || 0) : 0);
+      gl.uniform3f(loc(prog, 'uSpecCol'), P.specCol[0], P.specCol[1], P.specCol[2]); gl.uniform3f(loc(prog, 'uGlass'), P.glass[0], P.glass[1], P.glass[2]);
+      for (let i = 0; i < 5; i++) { const c = P.ramp ? P.ramp[i] : [0, 0, 0]; gl.uniform3f(loc(prog, 'uM' + i), c[0], c[1], c[2]); } }
+  }
+  // a view: turn (R), the point in the middle (mid), scale and shift on the screen, strength of the perspective, depth range
+  function setView(p, v) {
+    gl.uniformMatrix3fv(loc(p, 'uRot'), false, v.R); gl.uniform3f(loc(p, 'uMid'), v.mid[0], v.mid[1], v.mid[2]);
+    gl.uniform2fv(loc(p, 'uScale'), v.scale); gl.uniform2fv(loc(p, 'uPan'), v.pan); gl.uniform1f(loc(p, 'uPers'), v.pers); gl.uniform1f(loc(p, 'uDepth'), v.depth);
+  }
+  const hullView = v => setView(prog, v);
+  function bindHull(b) {
+    for (const [name, x, n] of [['aPos', b.pos, 3], ['aNor', b.nor, 3], ['aUv', b.uv, 2], ['aTile', b.tile, 3]]) {
+      const at = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, 0, 0);
+    }
+  }
+  function endHulls() { for (const name of ['aPos', 'aNor', 'aUv', 'aTile']) gl.disableVertexAttribArray(gl.getAttribLocation(prog, name)); }
+  function drawFlames(b, v, length, strength) {               // booster flames: added light, hidden behind the hull but not hiding anything
+    if (!b.flame) return;
+    gl.useProgram(fprog); setView(fprog, v);
+    const fl = hsv(hue / 360, .45, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
+    gl.uniform2f(loc(fprog, 'uFlick'), length, strength);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+    for (const [name, x, n] of [['aPos', b.flame, 3], ['aUv', b.flameUv, 2]]) {
+      const at = gl.getAttribLocation(fprog, name); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, 0, 0);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, b.nf);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    for (const name of ['aPos', 'aUv']) gl.disableVertexAttribArray(gl.getAttribLocation(fprog, name));
+  }
+  // shots: bars built on the CPU in clip space, added light. sh: ten numbers each (see shots()), px: a point -> clip space, pxu: pixels per unit of the points
+  function drawShots(sh, px, pxu, w, h, d) {
+    if (!shotBuf) shotBuf = gl.createBuffer();
+    const V = [], sl = SLREF;
+    const fh = Math.max(.5 * d, .8 * WID * sl * pxu * 1.6);                                 // (no big floor: shots grow and shrink with the zoom)                           // half-height of a trailing fragment: the same for every shot, big or small
+    for (let i = 0; i < sh.length; i += 10) {
+      const A = px(sh.slice(i, i + 3)), B = px(sh.slice(i + 3, i + 6)), zf = sh[i + 7], seed = sh[i + 8], life = sh[i + 9];
+      let ux = (A[0] - B[0]) * w / 2, uy = (A[1] - B[1]) * h / 2; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
+      const hh = Math.max(.6 * d, 0.8 * WID * Math.pow(zf, 1.5) * sl * pxu * 1.6);   // half-height of the body: thin for a small shot, thick for a big one
+      const nx = -uy, ny = ux, bl = Math.max(1, l / 2 / hh + 1);                       // seen end-on the body shortens to a round dot                       // body half-length in half-heights
+      const C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2], al = sh[i + 6];
+      const quad = (off, unit, x0, x1, y0, y1, a, g, ty = 1, sz = 0) => { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]])
+        V.push(C[0] + (ux * (off + x * unit)) * 2 / w + nx * y * unit * ty * 2 / w, C[1] + (uy * (off + x * unit)) * 2 / h + ny * y * unit * ty * 2 / h, x, y, a, C[2] + dz * (off + x * unit), g, sz); };
+      const dz = (A[2] - B[2]) / l;                                                      // depth changes along the shot, so a hull can hide just part of it
+      const R = (l / 2 + hh) * 2.4 / hh;
+      const solo = seed < 0;
+      if (!solo) quad(-.3 * (l / 2 + hh), hh, -R, R, -R, R, -al, 0);   // the halo sits a little behind the head, so it covers the first pieces too                                      // halo (no edge)
+      quad(0, hh, -Math.max(bl, 2.1) * 1.1 - 4, Math.max(bl, 2.1) * 1.1 + 4, -5, 5, al, bl, 1, zf);                                 // body, core and bloom
+      // trailing pieces, as in the recording of the real game: 4-5 small rounded pieces behind the head, each smaller and fainter than the one before.
+      // Just after the shot leaves they touch the head (one continuous streak) and within ~0.13 s they come apart; the gaps keep growing slowly after that.
+      // They stay the same size whatever the shot size.
+      const n = solo ? 0 : (laser === 'single' ? 4 : 2) + Math.floor(seed * 2), g = 1 - Math.exp(-life / .05) + .6 * life;
+      let used = l / 2 + hh * .3, gaps = 0;                                                  // where the pieces start: the rear end of the head
+      for (let k = 0; k < n; k++) {
+        const sz = fh * .8 * (1 - .17 * k) * (.9 + .2 * hashf(seed * 31 + k * 5)), asp = (laser === 'digital' ? 2 : 1.1 + .3 * hashf(seed * 17 + k)) * (1 + 4.2 * life);       // the pieces keep growing longer until they are gone (Digital starts with the proportions of its picture)
+        gaps += fh * (.35 + .2 * k + .25 * hashf(seed * 53 + k * 3));
+        quad(-(used + sz * asp + g * gaps), sz, -Math.max(asp, 2.1) * 1.1, Math.max(asp, 2.1) * 1.1, -1.1, 1.1, al * Math.pow(.82, k), -asp, 1);
+        used += 2 * sz * asp;
+      }
+    }
+    gl.useProgram(bprog);
+    if (!laserTex) laserTex = makeLaserTex();
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, laserTex); gl.uniform1i(loc(bprog, 'uShot'), 1); gl.activeTexture(gl.TEXTURE0);
+    { const li = LASERS.indexOf(laser); gl.uniform2f(loc(bprog, 'uShotTile'), (li % 2) * .5, (li >> 1) * .5); gl.uniform1f(loc(bprog, 'uShotAsp'), laser === 'digital' ? 2 : 0); gl.uniform1f(loc(bprog, 'uShotY'), laser === 'double' ? .8 : 1); }
+    const sc3 = hsv(hue / 360, .6, 1).map(x => x / 255); gl.uniform3f(loc(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, shotBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+    const L = ['aClip', 'aUv', 'aA', 'aZ', 'aG', 'aS'].map(n => gl.getAttribLocation(bprog, n)), SZ = [2, 2, 1, 1, 1, 1];
+    let off = 0; L.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, SZ[k], gl.FLOAT, false, 32, off); off += SZ[k] * 4; });
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);      // hidden behind the hull, never hiding it
+    gl.drawArrays(gl.TRIANGLES, 0, V.length / 8);
+    gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
+  }
+  // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
+  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, plain }; shots: as from shots(), in map units; dots / lines: the background
+  function drawStage(S) {
+    if (!gl) return;
+    const { w, h, d } = size();
+    gl.viewport(0, 0, w, h); gl.clearColor(0.027, 0.031, 0.039, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!prog) initGL(); makeAtlas();
+    const sc = h * .5 / S.half, uScale = [sc / (w / 2), sc / (h / 2)], pe = 1 / S.high, dp = .5 / 30;
+    const clip = (x, y, z) => { const k = 1 / Math.max(.05, 1 - z * pe); return [(x - S.x) * uScale[0] * k, (y - S.y) * uScale[1] * k]; };
+    drawSky(S, clip, d);
+    const view = o => {                                        // turn about the upright axis, then place: mid is the camera's place seen from the thing itself
+      const a = o.r - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), k = o.k, dx = (S.x - o.x) / k, dy = (S.y - o.y) / k, R = o.spin ? turnOver(o.spin, a) : [c, s, 0, -s, c, 0, 0, 0, 1];
+      const z = o.z || 0;
+      return { R: new Float32Array(R), mid: [R[0] * dx + R[1] * dy - R[2] * z / k, R[3] * dx + R[4] * dy - R[5] * z / k, R[6] * dx + R[7] * dy - R[8] * z / k], scale: uScale.map(x => x * k), pan: [0, 0], pers: pe * k, depth: dp * k };
+    };
+    const seen = S.items.map(o => ({ o, v: view(o), b: meshOf(o.model) }));
+    startHulls(); gl.uniform1f(loc(prog, 'uAlpha'), 1); let plain = false;
+    for (const { o, v, b } of seen) {
+      if (!!o.plain !== plain) { plain = !!o.plain; useMaterial(plain ? 'zinc' : material); }
+      hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+    }
+    endHulls();
+    for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85);
+    if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * 2, w, h, d);
+  }
+  const turnOver = (t, a) => {                                 // a rock turns about a slanted axis
+    const c = Math.cos(t), s = Math.sin(t), ca = Math.cos(a), sa = Math.sin(a);
+    return [ca, sa, 0, -sa * c, ca * c, s, sa * s, -ca * s, c];
+  };
+  let skyProg = null, skyBuf = null;
+  function drawSky(S, clip, d) {                               // the background: stars at several depths and the 10 x 10 squares of the map
+    if (!skyProg) {
+      skyProg = compile('attribute vec2 aClip; attribute vec2 aLook; varying float vA; void main() { vA = aLook.y; gl_PointSize = aLook.x; gl_Position = vec4(aClip, 0.0, 1.0); }',
+        'precision mediump float; varying float vA; void main() { gl_FragColor = vec4(vec3(0.78, 0.84, 0.95) * vA, vA); }');
+      skyBuf = gl.createBuffer();
+    }
+    const V = [];
+    for (const l of S.lines) { const a = clip(l[0], l[1], 0), b = clip(l[2], l[3], 0); V.push(a[0], a[1], 1, l[4], b[0], b[1], 1, l[4]); }
+    const nl = V.length / 4;
+    for (const p of S.dots) { const a = clip(p[0], p[1], p[2]); V.push(a[0], a[1], p[3] * d, p[4]); }
+    gl.useProgram(skyProg); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+    const at = ['aClip', 'aLook'].map(n => gl.getAttribLocation(skyProg, n)); at.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 16, k * 8); });
+    gl.drawArrays(gl.LINES, 0, nl); gl.drawArrays(gl.POINTS, nl, S.dots.length);
+    at.forEach(l => gl.disableVertexAttribArray(l)); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
   }
 
   /* 2D fallback: triangles sorted far to near */
@@ -722,7 +847,7 @@ const viewer = (() => {
   let flameAnim = false; const needAnim = () => firing || (flameAnim && (model.flames || []).length > 0);
   let animOn = false, lastAnim = 0;
   const loop = t => {
-    if (!dlg.open || !model || !needAnim()) { animOn = false; return; }
+    if (stage || !dlg.open || !model || !needAnim()) { animOn = false; return; }
     if (t - lastAnim < 30) { requestAnimationFrame(loop); return; }                       // the flames and shots move at 30 pictures a second: half the work for the graphics card
     lastAnim = t; now = t; tick(t); draw(true); requestAnimationFrame(loop);
   };
@@ -735,7 +860,9 @@ const viewer = (() => {
   const dprNow = () => Math.min(window.devicePixelRatio || 1, quality === 'full' ? 8 : quality === 'fast' ? 1 : 1.5);
   let rscale = 1, lastDraw = 0, slow = 0, fast = 0, quality = 'fast', busyUntil = 0, busyT = 0;
   const bump = () => { busyUntil = performance.now() + 170; clearTimeout(busyT); busyT = setTimeout(() => redraw(), 190); };
+  let stage = null;                                            // a test flight: it draws the canvas itself, so the editor's view waits
   const draw = anim => {
+    if (stage) return;
     const t0 = performance.now(), dt = t0 - lastDraw; lastDraw = t0;
     // Only a run of slow pictures one after the other counts (one slow picture, e.g. the page changing after a click, does not), and it sharpens again quickly.
     if (dt > 0 && dt < 300) {
@@ -748,7 +875,7 @@ const viewer = (() => {
   const redraw = () => {
     overlayDirty = true;
     if (!framePending) { framePending = true; requestAnimationFrame(t => { framePending = false; now = t; draw(); }); }
-    if (!animOn && dlg.open && model && needAnim()) { animOn = true; requestAnimationFrame(loop); }
+    if (!animOn && !stage && dlg.open && model && needAnim()) { animOn = true; requestAnimationFrame(loop); }
   };
   // one finger / mouse drag turns the ship; two fingers pinch to zoom (and a double tap resets the view)
   const ptrs = new Map(); let pinch = 0, lastTap = 0;
@@ -888,11 +1015,14 @@ const viewer = (() => {
     bgA = transparent ? 0 : baseA; drawGL();
     cv.toBlob(b => { bgA = baseA; redraw(); done(b); }, 'image/png');
   };
+  const showListeners = [];
   return { turntable, dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setLaser(m) { if (LASERS.includes(m)) { laser = m; redraw(); } }, getLaser: () => laser, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
-      load(m, keep);                                                   // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
+      load(m, keep); showListeners.forEach(f => f(m, keep));           // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
     }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
-    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho, orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, atlasUrl: () => atlasObj, onAtlas: f => atlasListeners.push(f), camSig: () => [yaw, pitch, zoom, pan[0], pan[1], fov, ortho, radius, mid[0], mid[1], mid[2], cv.clientWidth, cv.clientHeight].join(','), model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
+    toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho,
+    setReal, isReal: () => real, setCompare, getCompare: () => (cmpAt ? { ...compare, at: comparePoint } : null), hasCompare: () => !!compare, compareShip: () => compare, unit: () => unitOf(model),
+    setStage(on) { stage = on || null; if (!on) redraw(); }, drawStage, dropMesh, onShow: f => showListeners.push(f), orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, atlasUrl: () => atlasObj, onAtlas: f => atlasListeners.push(f), camSig: () => [yaw, pitch, zoom, pan[0], pan[1], fov, ortho, radius, mid[0], mid[1], mid[2], cv.clientWidth, cv.clientHeight].join(','), model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
 })();
 
 document.querySelectorAll('.vtool button[data-view]').forEach(b => b.onclick = () => viewer.view(b.dataset.view));
@@ -1303,9 +1433,12 @@ async function toEditorCode(found) {
 let archive = null;
 const hasGuns = o => !!(o.lasers || Object.values(o.bodies || {}).some(b => b && b.laser) || ShipParse.viewLasers(o));
 async function liveShip(set, ship) {                                       // -> { code, source } for a ship of the Ship Index
+  const { ship: o, source } = await liveObject(set, ship); return { code: await toEditorCode(o), source };
+}
+async function liveObject(set, ship) {                                     // -> { ship, source }: the ship as its author's script has it
   const key = squash(ship.name), key2 = squash(ship.id || ship.name), own = PMGL_FILE[set.id];
   for (const f of [own, 'vanilla.js'].filter((x, i, a) => x && a.indexOf(x) === i)) {
-    try { const f1 = (await scriptMap(PMGL_URL + f)); const o = f1.get(key) || f1.get(key2); if (o && ship.src && !hasGuns(o)) continue; if (o) return { code: await toEditorCode(o), source: 'the Starblast modding repository (pmgl)' }; } catch (e) { delete scriptCache[PMGL_URL + f]; }
+    try { const f1 = (await scriptMap(PMGL_URL + f)); const o = f1.get(key) || f1.get(key2); if (o && ship.src && !hasGuns(o)) continue; if (o) return { ship: o, source: 'the Starblast modding repository (pmgl)' }; } catch (e) { delete scriptCache[PMGL_URL + f]; }
   }
   let raw = ship.src;
   if (!raw && set.archive) {
@@ -1315,7 +1448,7 @@ async function liveShip(set, ship) {                                       // ->
   }
   if (!raw) throw new Error('no readable code source for this ship');
   const m = await scriptMap(raw), o = m.get(key) || m.get(key2); if (!o) throw new Error('the ship is not in the mod script any more');
-  return { code: await toEditorCode(o), source: "the mod's own script" };
+  return { ship: o, source: "the mod's own script" };
 }
 // the ship the Studio starts from: the Fly, read live (nothing of it is stored here); the built-in example if it cannot be read
 async function startCode() {
@@ -1330,7 +1463,7 @@ async function loadShipList() {
   for (const st of d.sets) for (const s of st.ships) if (s.code !== false) shipList.push({ name: s.name, id: s.id, tier: s.tier, set: st.id, setName: st.name, archive: st.archive, src: s.src });
   return shipList;
 }
-let found = [], foundSel = 0;
+let found = [], foundSel = 0, comparing = false;                          // comparing: the picked ship is put beside this one instead of being opened
 function renderFound() {
   const q = $('shipQ').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
   const hit = (shipList || []).filter(x => words.every(w => (x.name + ' ' + x.setName + ' T' + x.tier).toLowerCase().includes(w)));
@@ -1339,13 +1472,20 @@ function renderFound() {
   $('shipList').innerHTML = found.map((x, i) => `<li role="option" data-i="${i}" ${i === foundSel ? 'aria-selected="true"' : ''}><span class="sn">${esc(x.name)}</span><span class="dim">${x.tier ? 'T' + x.tier + ' · ' : ''}${esc(x.setName)}</span></li>`).join('') || '<li class="dim empty">No ships match.</li>';
   $('shipStatus').textContent = shipList ? `${hit.length} ship${hit.length === 1 ? '' : 's'}${hit.length > 120 ? ' (first 120 shown; type more)' : ''}` : '';
 }
-async function openFind() {
+async function openFind(cmp) {
+  comparing = cmp === true; $('findTitle').textContent = comparing ? 'Compare with a ship' : 'Find a ship'; $('findNote').hidden = comparing; $('cmpNote').hidden = !comparing;
   $('findDlg').showModal(); $('shipQ').focus(); $('shipQ').select();
   if (!shipList) { $('shipStatus').textContent = 'Loading the ship list…'; try { await loadShipList(); } catch (e) { $('shipStatus').textContent = 'Could not load the list: ' + e.message; return; } }
   renderFound();
 }
 async function pickFound(i) {
   const x = found[i]; if (!x) return;
+  if (comparing) {
+    $('shipStatus').textContent = `Loading ${x.name}…`;
+    try { const r = await liveObject({ id: x.set, archive: x.archive }, x); StudioFlight.setCompare({ ...r.ship, name: x.name }); $('findDlg').close(); }
+    catch (e) { $('shipStatus').textContent = 'Could not load ' + x.name + ': ' + e.message; }
+    return;
+  }
   if (!confirmReplace(`Replace the code with ${x.name}? Your current code will be lost.`)) return;
   $('shipStatus').textContent = `Loading ${x.name}…`;
   try {
@@ -1355,7 +1495,7 @@ async function pickFound(i) {
   } catch (e) { $('shipStatus').textContent = 'Could not load ' + x.name + ': ' + e.message; }
 }
 $('shipQ').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('findDlg').close(); } });                    // (a search box would only clear itself)
-$('findShipBtn').onclick = openFind; $('findShipClose').onclick = () => $('findDlg').close();
+$('findShipBtn').onclick = () => openFind(); $('findShipClose').onclick = () => $('findDlg').close();
 $('shipQ').oninput = () => { foundSel = 0; renderFound(); };
 $('shipQ').onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!found.length) return; foundSel = (foundSel + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length; renderFound(); $('shipList').children[foundSel].scrollIntoView({ block: 'nearest' }); }
@@ -1369,6 +1509,7 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
 }
 Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
+StudioFlight.init({ viewer, getShip: Workspace.ship, pick: () => openFind(true) });
 StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
 if (window.ResizeObserver) new ResizeObserver(() => viewer.redraw()).observe(viewer.canvas);
 pane('model');
