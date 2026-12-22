@@ -79,15 +79,15 @@
       speed: stat(g.speed, up), life: lifeOf(stat(g.speed, up)), damage: stat(g.damage, up) * g.number / v.units, lag: o.lag, size: v.size, body: v.body * k, dim: v.dim, age: 0, seed: v.burst && j ? -1 : rnd() };       // seed -1: a bullet of a burst (no halo and no pieces of its own)
   }
   // Recoil: every shot pushes the ship against its own direction, by the recoil of the gun alone: the mass of the ship plays no part. Top speed can be passed that way, as in the game.
-  // The page of the game does not show how strong the push is (its server works it out), so it is an estimate: recoil 100 gives about 13 units per second, and the push of the
-  // heaviest guns (U-Fusion 800, U-Marksman 1200) grows more slowly, up to at most 96.
-  const KICK = .0023, KICKMAX = 1.6;
+  // The page of the game does not show how strong the push is (its server works it out), so it is an estimate: recoil 100 gives about 5 units per second, and the push of the
+  // heaviest guns (U-Fusion 800, U-Marksman 1200) grows more slowly, up to at most 38.
+  const KICK = .00092, KICKMAX = .64;
   function recoil(g, s) {
     const v = KICKMAX * (1 - Math.exp(-KICK * (g.recoil || 0) * g.number / KICKMAX)), a = s.r - Math.atan2(g.d[1], -g.d[0]);
     s.vx -= v * Math.cos(a); s.vy -= v * Math.sin(a); return v;
   }
   // The ship rears up like a gun: the side a shot leaves from is thrown up and swings back within half a second. lean: x, y = how far that side (ahead, left) is up, in radians; vx, vy = its speed.
-  const LEANMAX = 1.1, rear = push => Math.min(LEANMAX, .85 * push);       // the angle for one volley, in step with the push: recoil 50 about 5 degrees, 200 about 20, 400 about 34, 1200 the most, 63
+  const LEANMAX = 1.1, rear = push => Math.min(LEANMAX, 2.125 * push);       // the angle for one volley, in step with the push: recoil 50 about 5 degrees, 200 about 20, 400 about 34, 1200 the most, 63
   function kickLean(o, g, push) {
     const a = -Math.atan2(g.d[1], -g.d[0]), v = 1.45 * rear(push) * SWING * Math.E;      // (1.45: what the coarse steps of the spring swallow)
     o.vx += v * Math.cos(a); o.vy += v * Math.sin(a);
@@ -117,11 +117,12 @@
     }
     return out;
   }
-  // An asteroid that breaks: a fireball as large as the rock and sparks in every direction, no pieces of rock
+  // An asteroid that breaks: a fireball and sparks in every direction, no pieces of rock. Everything grows with the rock, the fireball faster than the rock itself:
+  // a puff smaller than a small rock (radius 1), a blast well past the edge of a large one (radius 5)
   function explosion(r, rnd = Math.random) {
-    const out = [], add = (d, v, life, size) => { const a = 2 * Math.PI * rnd(); out.push({ x: r.x + d * Math.cos(a), y: r.y + d * Math.sin(a), z: 1 + rnd(), vx: v * Math.cos(a), vy: v * Math.sin(a), vz: 3 * rnd(), age: 0, life, size }); };
-    for (let i = 0, n = 10 + Math.round(5 * r.r); i < n; i++) add(.75 * r.r * Math.sqrt(rnd()), r.r * (.5 + 1.5 * rnd()), .25 + .35 * rnd() + .05 * r.r, r.r * (.3 + .3 * rnd()));
-    for (let i = 0, n = 40 + Math.round(35 * r.r); i < n; i++) add(.8 * r.r * rnd(), (3 + 12 * rnd()) * Math.sqrt(r.r), .3 + .8 * rnd() * rnd() + .06 * r.r, .1 + .25 * rnd() * rnd());
+    const R = r.r * (.4 + .2 * r.r), out = [], add = (d, v, life, size) => { const a = 2 * Math.PI * rnd(); out.push({ x: r.x + d * Math.cos(a), y: r.y + d * Math.sin(a), z: 1 + rnd(), vx: v * Math.cos(a), vy: v * Math.sin(a), vz: 3 * rnd(), age: 0, life, size }); };
+    for (let i = 0, n = 6 + Math.round(7 * r.r); i < n; i++) add(.6 * R * Math.sqrt(rnd()), R * (.5 + 1.5 * rnd()), .15 + .3 * rnd() + .09 * r.r, R * (.25 + .25 * rnd()));
+    for (let i = 0, n = Math.round(15 + 45 * r.r); i < n; i++) add(.6 * R * rnd(), R * (1 + 4 * rnd()), .2 + .6 * rnd() * rnd() + .12 * r.r, (.1 + .25 * rnd() * rnd()) * (.6 + .15 * r.r));
     return out;
   }
   const sparkAt = q => { const f = (1 - Math.exp(-3 * q.age)) / 3; return [q.x + q.vx * f, q.y + q.vy * f, q.z + q.vz * f]; };
@@ -334,7 +335,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const w = F.hurt.get(r.key) || { hp: C.health(r.r), back: 0 }; if (w.back) return; F.hurt.set(r.key, w);
     w.hp -= damage; if (w.hp > 0) return;
     w.back = F.tick + C.BACK;
-    F.sparks.push(...C.explosion(r)); glow({ x: r.x, y: r.y, out: 0 }, 2 + .6 * r.r);
+    F.sparks.push(...C.explosion(r)); glow({ x: r.x, y: r.y, out: 0 }, r.r);
   }
   const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
   function fly(q) {                                            // one tick of a shot; false: it is gone
