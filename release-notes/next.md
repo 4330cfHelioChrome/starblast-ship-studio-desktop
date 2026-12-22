@@ -8,7 +8,7 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 ### What is new
 
 - **Real size** (U, or View → Real size): every ship on the same scale, with its length and width in units of the game's map. *Compare with a ship…* puts any ship of the Ship Index beside yours. Changing `size` now shows.
-- **Test flight** (V, or View → Test flight): fly your ship with the speed, turning, guns and dash of its stats, with the game's controls, no or full upgrades, and asteroids like those of the game to judge its size. It starts at the speed of Team / Survival. An estimate: no network delay, collisions or recoil.
+- **Test flight** (V, or View → Test flight): fly your ship with the speed, turning, guns and dash of its stats, with the game's controls, no or full upgrades, and asteroids like those of the game to judge its size. It starts at the speed of Team / Survival. Shots look as with Fire, throw sparks when they hit an asteroid and light up the asteroids nearby, and guns with recoil push the ship back. An estimate: no network delay or collisions, and the strength of recoil is a guess.
 
 ### Fixes
 
