@@ -55,6 +55,8 @@
 <tr><td>File → New ship</td><td>Fly, 빈 함선, 템플릿(Fighter, Interceptor, Gunship, Ramming ship)에서 시작한다(저장하지 않은 변경이 있으면 먼저 묻는다).</td></tr>
 <tr><td>File → Export</td><td>모딩 코드, 이미지, 3D 모델, 텍스처 맵, 회전 그림·영상(<kbd>Ctrl+E</kbd>).</td></tr>
 <tr><td>Help</td><td>Help 메뉴: 빠른 도움말(주요 조작을 한눈에), 이 가이드, Report a bug.</td></tr>
+<tr><td>언어</td><td>상단의 목록에서 화면 언어를 English, 한국어, Español, Français, Português, Русский 중에서 고른다. 처음에는 브라우저 언어를 따르고 선택은 기억된다. 함선·부품 이름과 코드는 바뀌지 않는다.</td></tr>
+<tr><td>팝업 메뉴</td><td>메뉴는 한 번에 하나만 열린다. 바깥을 왼쪽이나 오른쪽 버튼으로 누르면 닫히며, 시험 비행 중에도 같다.</td></tr>
 </table>
 <h3>Workspace (왼쪽)</h3>
 <p>모든 부품의 목록: body, wing, ring, 그다음 참고 이미지. 클릭하면 선택, <kbd>Shift</kbd>+클릭은 범위 선택, <kbd>F2</kbd>나 두 번째 클릭은 이름 바꾸기, 행 끝의 점은 부품 숨기기, 부품을 다른 부품 위로 끌어다 놓으면 자식이 된다. <b>Filter parts</b>는 이름으로 검색한다.</p>
@@ -208,6 +210,7 @@
 
 <h2 id="stats">스탯, 업그레이드, Fire</h2>
 <p>아무것도 선택하지 않으면 Properties는 함선의 이름, tier, model, size, scale, mass와 모든 스탯을 두 개의 숫자로 보여준다: <b>None</b>(업그레이드 없음)과 <b>Full</b>(모든 업그레이드), 그리고 변화율(%). 모든 대포의 <b>Damage</b>와 <b>DPS</b>는 둘 다에 대해 계산된다. 대포 하나의 damage와 speed도 같은 방식의 두 칸이다(body 아래의 Cannon). 3D 뷰 위의 <b>Upgrade</b> 스위치(None / Full / Range)는 그 단계의 대포 미리보기를 보여준다.</p>
+<p><b>티어 7</b> 함선은 업그레이드가 없다. 티어를 7로 하면 모든 수치(dash와 각 대포 포함)가 칸 하나가 되고 코드에는 같은 값이 두 번 쓰인다. 변화 열이 없고, 3D 화면과 시험 비행의 없음 / 최대 선택도 숨는다.</p>
 <p><b>Fire</b>(<kbd>Ctrl+F</kbd>)는 코드가 정한 위치에서 대포가 자기 속도, 발사체 속도, damage로 쏘는 모습을 부스터 불꽃과 함께 보여준다. 함선에 대포가 없으면 회색이 된다. 모드가 컴파일된 형태로만 적어 둔 대포(많은 Prototype)도 Fire가 동작하도록 보존된다.</p>
 
 <h2 id="ram">박치기 함선 (dash)</h2>
