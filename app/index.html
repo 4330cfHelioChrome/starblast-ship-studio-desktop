@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxyo7eoa"><script src="model.js?v=mxyo7eoa"></script><script src="parse.js?v=mxyo7eoa"></script><script src="textures.js?v=mxyo7eoa"></script><script src="editor.js?v=mxyo7eoa"></script><script src="ship-edit.js?v=mxyo7eoa"></script><script src="templates.js?v=mxyo7eoa"></script><script src="gif.js?v=mxyo7eoa"></script><script src="dock.js?v=mxyo7eoa"></script><script src="flight.js?v=mxyo7eoa"></script>
-<script src="workspace.js?v=mxyo7eoa"></script><script src="ui.js?v=mxyo7eoa"></script><script src="lang.js?v=mxyo7eoa"></script><script src="i18n.js?v=mxyo7eoa"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxyohu6a"><script src="model.js?v=mxyohu6a"></script><script src="parse.js?v=mxyohu6a"></script><script src="textures.js?v=mxyohu6a"></script><script src="editor.js?v=mxyohu6a"></script><script src="ship-edit.js?v=mxyohu6a"></script><script src="templates.js?v=mxyohu6a"></script><script src="gif.js?v=mxyohu6a"></script><script src="dock.js?v=mxyohu6a"></script><script src="flight.js?v=mxyohu6a"></script>
+<script src="workspace.js?v=mxyohu6a"></script><script src="ui.js?v=mxyohu6a"></script><script src="lang.js?v=mxyohu6a"></script><script src="i18n.js?v=mxyohu6a"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -388,40 +388,21 @@ const viewer = (() => {
   // inside a round, faint halo of the ship color (laser type 2, as on the Pulse-Fighter, is still one shot). It flies at a constant speed (the recording of the real game shows no
   // slowing down): distance = speed * age. Speed is in ship lengths per second.
   const SLREF = 2;   // sizes and speeds are in units of a 2-unit ship (Fly), the same for every ship, so a bigger ship has relatively smaller shots
-  const LIFE = 1.8, LEN = .3, WID = .022, SPEEDK = 3;
-  function shots(t) {                                    // -> segments [x1,y1,z1, x2,y2,z2, alpha, size, seed] in scene axes (head first); size grows with damage
+  const LIFE = 1.8, WID = .022, SPEEDK = 3;
+  function shots(t) {                                    // -> segments [x1,y1,z1, x2,y2,z2, alpha, size, seed] in scene axes (head first); how a volley looks: FlightCore.volley (the test flight uses it too)
     const out = []; if (!firing || !model || !model.guns || !model.bounds) return out;
     const sl = SLREF;
     model.guns.forEach((g, gi) => {
-      const T = 1 / Math.max(.5, Math.min(20, g.rate)), tt = t;                                        // every gun with the same rate fires at the same moment
-      const dm = (g.damage[0] + g.damage[1]) / 2, zf0 = Math.max(.6, Math.min(3.3, (dm > 12 ? 1 + .75 * Math.log(dm / 12) : Math.max(.6, Math.sqrt(dm / 12))) * (g.type === 2 ? 1.15 : 1)));   // damage 12 = normal size; grows with the logarithm of the damage (mid-size pulse guns read as the big gun, the heaviest ones do not balloon); pulse type 2 is 15% bigger; capped at 3.3x
-      // dozens of bullets with almost no spread (Octopus, U-Marksman, ...) are drawn one by one: they leave within a few frames of each other and the
-      // later ones are slowed by the recoil of the earlier ones. At first they lie on top of each other (one round blob with a huge highlight, because the
-      // light adds up), then they come apart into a line.
-      const agg = (g.number >= 8 && !(g.spread > 2)) || (g.number >= 2 && g.spread > 0 && g.spread <= 2), lf = 1,   // a burst of bullets: many at once, or several in a very narrow fan (U-Bruiser: 4 within 2 degrees)
-         zf = agg && g.number >= 8 ? zf0 * 1.5 : zf0;
-      const lagMax = agg ? Math.min(.85, .05 + (g.recoil || 0) / 60) : 0;   // how far the last bullet falls behind the first, as a share of the distance flown: set by the recoil (10 -> 22%, 20 -> 38%, 50 -> 85%)
-      for (let k = Math.floor(tt / T); k * T > tt - LIFE && out.length < 2400; k--) {
-        const fan = g.number > 1 && g.spread > 2;                    // several shots only fan out when the gun has a spread; otherwise they fly on top of each other (Howler's center gun: one shot)
-        const units = fan ? Math.min(g.number, 36) : agg ? Math.min(g.number, 48) : 1;
-        for (let j = 0; j < units; j++) {
+      const T = 1 / Math.max(.5, Math.min(20, g.rate)), W = FlightCore.volley(g);                       // every gun with the same rate fires at the same moment
+      for (let k = Math.floor(t / T); k * T > t - LIFE && out.length < 2400; k--) {
+        const age = t - k * T; if (age < 0 || age > LIFE) continue;
+        W.shots.forEach((q, j) => {
           const id = k * 31 + gi * 7 + j, sp = g.speed[0] + (g.speed[1] - g.speed[0]) * hash(k * 31 + j), v = Math.pow(sp / 150, .6) * SPEEDK * sl * Math.max(1, reach * 2.2 / 3.4);   // very fast shots (400, 700) are eased so they stay in view for a while
-          const a = Math.PI / 180 * ((hash(id + .5) - .5) * 2 * g.error + (fan || agg ? j - (units - 1) / 2 : 0) * ((fan || agg) && g.spread ? g.spread / Math.max(1, units - 1) : 0)), c = Math.cos(a), sn = Math.sin(a);
-          const dx = g.d[0] * c - g.d[1] * sn, dy = g.d[0] * sn + g.d[1] * c, age = tt - k * T;
-          if (age < 0 || age > LIFE) continue;
-          const body = LEN * lf * (zf < 1 ? Math.pow(zf, 4) : 1 + (zf - 1) * .3) * sl;   // weak guns (zf below 1) get a clearly shorter body
-          const clump = g.number < 8 && g.spread > 0, delay = agg && !clump ? j / units * .08 : 0, ag = age - delay;                 // a few shots in a narrow fan (U-Bruiser) leave together as one clump; dozens (U-Pulsar) come out one after the other                         // each bullet leaves a moment after the one before
-          if (ag < 0) continue;
-          const lag = agg && !clump ? lagMax * j / Math.max(1, units - 1) : 0;                          // and is slowed more
-          const run = v * ag * (1 - lag) + v * .033, tail = run, head = run + body;   // constant speed, as in the recording of the real game (no slowing down); the shot is already one frame ahead of the gun when it first shows
-          // every shot is gone at the same moment (LIFE); a slow one starts fading early and fades gently (a long, even fade), a fast one holds on and then fades away quickly
-          const fs = LIFE * (.3 + .3 * Math.max(0, Math.min(1, Math.log2(sp / 100) / 2.5))), fade = (age > fs ? (LIFE - age) / (LIFE - fs) : 1) * (agg ? Math.min(1, 1.5 / Math.sqrt(units)) : 1);   // the whole body starts in front of the gun, so it is never half inside the hull
-          for (const off of [0]) {
-            const ox = -dy * off * WID * zf * 1.6 * sl, oy = dx * off * WID * zf * 1.6 * sl;
-            const A = scene([g.p[0] + dx * head + ox, g.p[1] + dy * head + oy, g.p[2]]), B = scene([g.p[0] + dx * tail + ox, g.p[1] + dy * tail + oy, g.p[2]]);
-            out.push(...A, ...B, fade, zf, agg && j ? -1 : hash(id + 9.1), age / LIFE);   // seed -1: a bullet of a burst (no halo and no pieces of its own)
-          }
-        }
+          const a = Math.PI / 180 * ((hash(id + .5) - .5) * 2 * g.error + q.turn), c = Math.cos(a), sn = Math.sin(a), dx = g.d[0] * c - g.d[1] * sn, dy = g.d[0] * sn + g.d[1] * c, ag = age - q.delay;
+          if (ag < 0) return;
+          const tail = v * ag * (1 - q.lag) + v * .033, head = tail + W.body;   // constant speed, as in the recording of the real game (no slowing down); the shot is already one frame ahead of the gun when it first shows, and its whole body starts in front of the gun, so it is never half inside the hull
+          out.push(...scene([g.p[0] + dx * head, g.p[1] + dy * head, g.p[2]]), ...scene([g.p[0] + dx * tail, g.p[1] + dy * tail, g.p[2]]), FlightCore.fade(sp, age, LIFE) * W.dim, W.size, W.burst && j ? -1 : hash(id + 9.1), age / LIFE);   // seed -1: a bullet of a burst (no halo and no pieces of its own)
+        });
       }
     });
     return out;
@@ -739,7 +720,8 @@ const viewer = (() => {
     gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
   }
   // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
-  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, rock }; shots: as from shots(), in map units; dots / lines: the background
+  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, rock }; shots: as from shots(), in map units (shotUnit: map units per model unit);
+  // sparks: 7 numbers each (x, y, z, radius, red, green, blue); lights: [x, y, z, power] of the hits, which light up the asteroids; dots / lines: the background
   function drawStage(S) {
     if (!gl) return;
     const { w, h, d } = size();
@@ -758,30 +740,54 @@ const viewer = (() => {
     for (const { o, v, b } of seen) {
       if (o.rock) continue; hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
-    endHulls(); drawRocks(seen.filter(q => q.o.rock));
+    endHulls(); drawRocks(seen.filter(q => q.o.rock), S);
     for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85);
-    if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * 2, w, h, d);
+    if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * S.shotUnit, w, h, d);
+    if (S.sparks.length) drawSparks(S, clip, uScale);
   }
   const turnOver = (t, a) => {                                 // a rock turns about a slanted axis
     const c = Math.cos(t), s = Math.sin(t), ca = Math.cos(a), sa = Math.sin(a);
     return [ca, sa, 0, -sa * c, ca * c, s, sa * s, -ca * s, c];
   };
-  // Asteroids: bare facets of a mauve grey, lit from the front and below, black at the top and with a warm glow along the lower edge, like those of the game
+  // Asteroids: bare facets of a mauve grey under the same light as the ships (from the upper left), nearly black where it does not reach; the hits of shots light them up in orange
   let rockProg = null;
-  function drawRocks(list) {
+  function drawRocks(list, S) {
     if (!list.length) return;
-    if (!rockProg) rockProg = compile(`attribute vec3 aPos; attribute vec3 aNor; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor;
-      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
-      `precision mediump float; varying vec3 vNor;
-      void main() { vec3 n = normalize(vNor); if (n.z < 0.0) n = -n;
-        float front = max(dot(n, vec3(-0.11, -0.55, 0.83)), 0.0), low = max(dot(n, vec3(0.14, -0.94, 0.31)), 0.0);
-        gl_FragColor = vec4(vec3(0.53, 0.47, 0.50) * front * (0.35 + 0.65 * front) + vec3(0.36, 0.19, 0.13) * low * low * low + vec3(0.012, 0.011, 0.014), 1.0); }`);
-    gl.useProgram(rockProg); const at = ['aPos', 'aNor'].map(n => gl.getAttribLocation(rockProg, n)); at.forEach(l => gl.enableVertexAttribArray(l));
-    for (const { v, b } of list) {
-      setView(rockProg, v); [b.pos, b.nor].forEach((x, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.vertexAttribPointer(at[k], 3, gl.FLOAT, false, 0, 0); });
+    if (!rockProg) rockProg = compile(`attribute vec3 aPos; attribute vec3 aNor; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; uniform float uK; varying vec3 vNor; varying vec3 vAt;
+      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vAt = p * uK; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+      `#ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
+      varying vec3 vNor; varying vec3 vAt; uniform vec3 uLight; uniform vec4 uHit[8]; uniform float uHigh;                       // vAt and uHit: map units from the middle of the view; uHit.w: how strong
+      void main() { vec3 n = normalize(vNor); if (dot(n, vec3(0.0, 0.0, uHigh) - vAt) < 0.0) n = -n;                  // the side that faces the camera
+        float sun = max(dot(n, uLight), 0.0); vec3 c = vec3(0.36, 0.31, 0.33) * sun * sun + vec3(0.016, 0.014, 0.018);
+        for (int i = 0; i < 8; i++) { vec3 l = uHit[i].xyz - vAt; float d2 = dot(l, l); c += vec3(1.5, 0.68, 0.22) * uHit[i].w * (0.08 + 0.92 * max(dot(n, l) / sqrt(d2 + 0.01), 0.0)) / (1.0 + d2 / 14.0); }
+        gl_FragColor = vec4(c, 1.0); }`);
+    gl.useProgram(rockProg); gl.uniform3f(loc(rockProg, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL); gl.uniform1f(loc(rockProg, 'uHigh'), S.high);
+    const hits = new Float32Array(32); S.lights.slice(0, 8).forEach((l, k) => hits.set([l[0] - S.x, l[1] - S.y, l[2], l[3]], k * 4)); gl.uniform4fv(loc(rockProg, 'uHit'), hits);
+    const at = ['aPos', 'aNor'].map(n => gl.getAttribLocation(rockProg, n)); at.forEach(l => gl.enableVertexAttribArray(l));
+    for (const { o, v, b } of list) {
+      setView(rockProg, v); gl.uniform1f(loc(rockProg, 'uK'), o.k); [b.pos, b.nor].forEach((x, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.vertexAttribPointer(at[k], 3, gl.FLOAT, false, 0, 0); });
       gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
     at.forEach(l => gl.disableVertexAttribArray(l));
+  }
+  let sparkProg = null, sparkBuf = null;
+  function drawSparks(S, clip, uScale) {                       // sparks and flashes of hits: soft round spots of added light
+    if (!sparkProg) {
+      sparkProg = compile('attribute vec2 aClip; attribute vec2 aUv; attribute vec3 aCol; varying vec2 vUv; varying vec3 vCol; void main() { vUv = aUv; vCol = aCol; gl_Position = vec4(aClip, 0.0, 1.0); }',
+        'precision mediump float; varying vec2 vUv; varying vec3 vCol; void main() { float a = max(0.0, 1.0 - dot(vUv, vUv)); gl_FragColor = vec4(vCol * a * a, 0.0); }');
+      sparkBuf = gl.createBuffer();
+    }
+    const V = [], P = S.sparks;
+    for (let i = 0; i < P.length; i += 7) { const [x, y] = clip(P[i], P[i + 1], P[i + 2]), rx = P[i + 3] * uScale[0], ry = P[i + 3] * uScale[1]; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) V.push(x + u * rx, y + v * ry, u, v, P[i + 4], P[i + 5], P[i + 6]); }
+    gl.useProgram(sparkProg); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+    const at = ['aClip', 'aUv', 'aCol'].map(n => gl.getAttribLocation(sparkProg, n)); at.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k < 2 ? 2 : 3, gl.FLOAT, false, 28, k * 8); });
+    gl.drawArrays(gl.TRIANGLES, 0, V.length / 7);
+    at.forEach(l => gl.disableVertexAttribArray(l)); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
   }
   let skyProg = null, skyBuf = null;
   function drawSky(S, clip, d) {                               // the background: stars at several depths and the 10 x 10 squares of the map
