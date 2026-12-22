@@ -51,7 +51,11 @@
 
   // How one volley of a gun looks. The Fire switch of the 3D view and the test flight both draw from this, so their shots are the same. Lengths in model units.
   const LEN = .6;
-  function volley(g) {
+  // In the game the size of a shot depends on its damage alone, not on the ship: on a small ship it is large beside the hull. Sizes made for the ship's own scale came out at half of that on small ships.
+  // So this is the least size, in map units: the shot of the game (a pill 0.1 thick and 0.3 long in a picture 3.48 x (damage / 10) ^ 0.75 wide), with something added for the wide glow it has there, which small shots need most.
+  const leastShot = damage => { const w = 3.48 * Math.pow(Math.max(1, damage) / 10, .75); return { thick: .13 * w + .22, long: .34 * w + .5 }; };
+  const THICK = .11264;                                        // the thickness of a shot of size 1 on a ship whose unit is 1 (index.html, drawShots)
+  function volley(g, unit = 0) {                                // unit: map units per model unit of the ship
     const dm = (g.damage[0] + g.damage[1]) / 2, z = Math.max(.6, Math.min(3.3, (dm > 12 ? 1 + .75 * Math.log(dm / 12) : Math.max(.6, Math.sqrt(dm / 12))) * (g.type === 2 ? 1.15 : 1)));   // damage 12 = normal size; grows with the logarithm of the damage (mid-size pulse guns read as the big gun, the heaviest ones do not balloon); pulse type 2 is 15% bigger; capped at 3.3x
     // dozens of bullets with almost no spread (Octopus, U-Marksman, ...) are drawn one by one: they leave within a few frames of each other and the
     // later ones are slowed by the recoil of the earlier ones. At first they lie on top of each other (one round blob with a huge highlight, because the
@@ -59,9 +63,10 @@
     const agg = (g.number >= 8 && !(g.spread > 2)) || (g.number >= 2 && g.spread > 0 && g.spread <= 2);   // a burst of bullets: many at once, or several in a very narrow fan (U-Bruiser: 4 within 2 degrees)
     const fan = g.number > 1 && g.spread > 2;                    // several shots only fan out when the gun has a spread; otherwise they fly on top of each other (Howler's center gun: one shot)
     const clump = g.number < 8 && g.spread > 0;                  // a few shots in a narrow fan (U-Bruiser) leave together as one clump; dozens (U-Pulsar) come out one after the other
-    const units = fan ? Math.min(g.number, 36) : agg ? Math.min(g.number, 48) : 1, size = agg && g.number >= 8 ? z * 1.5 : z;
+    const units = fan ? Math.min(g.number, 36) : agg ? Math.min(g.number, 48) : 1, own = agg && g.number >= 8 ? z * 1.5 : z;
+    const least = leastShot(g.damage[1]), size = unit > 0 ? Math.max(own, Math.pow(least.thick / (THICK * unit), 2 / 3)) : own;
     const lagMax = Math.min(.85, .05 + (g.recoil || 0) / 60);    // how far the last bullet falls behind the first, as a share of the distance flown: set by the recoil (10 -> 22%, 20 -> 38%, 50 -> 85%)
-    return { units, burst: agg, size, body: LEN * (size < 1 ? Math.pow(size, 4) : 1 + (size - 1) * .3), dim: agg ? Math.min(1, 1.5 / Math.sqrt(units)) : 1,    // weak guns (size below 1) get a clearly shorter body
+    return { units, burst: agg, size, body: Math.max(LEN * (own < 1 ? Math.pow(own, 4) : 1 + (own - 1) * .3), unit > 0 ? (least.long - least.thick) / unit : 0), dim: agg ? Math.min(1, 1.5 / Math.sqrt(units)) : 1,    // weak guns (size below 1) get a clearly shorter body
       shots: Array.from({ length: units }, (_, j) => ({ turn: (fan || agg) && g.spread ? (j - (units - 1) / 2) * g.spread / Math.max(1, units - 1) : 0,        // degrees
         delay: agg && !clump ? j / units * .08 : 0, lag: agg && !clump ? lagMax * j / Math.max(1, units - 1) : 0 })) };       // each bullet leaves a moment after the one before and is slowed more
   }
@@ -283,7 +288,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
     const ship = getShip(); if (!ship) return;
     if (F.model) viewer.dropMesh(F.model);
-    F.model = ShipModel.build(ship); F.p = C.params(ship, up, mod); F.guns = F.model.guns.map(g => ({ g, v: C.volley(g), next: 0 })); F.queue = []; F.hull = C.outline(F.model);
+    F.model = ShipModel.build(ship); F.p = C.params(ship, up, mod); F.guns = F.model.guns.map(g => ({ g, v: C.volley(g, F.model.unit), next: 0 })); F.queue = []; F.hull = C.outline(F.model);
     const r = Math.max(.5, ...F.model.vertices.map(v => Math.hypot(v[0], v[1]))) * F.model.unit;
     F.reach = r;
     // the game widens the view by (radius / 3) ^ 0.3; here less for large ships, so they do not look small
