@@ -24,10 +24,13 @@ const Workspace = (() => {
   }
   // the model, with the cannons at the chosen upgrade level: none (the first number of each pair), full (the last) or the whole range
   let upg = 'full';
+  const maxed = s => !!s && Number(E.getIn(s, 'level')) >= 7;                  // tier 7 ships have no upgrades: one number per stat
+  function upgSwitch() { const el = $('upgSeg'); if (el) el.hidden = maxed(ship); }
   function modelOf(s) {
+    const lv = maxed(s) ? 'none' : upg;
     const m = ShipModel.build(s);
     if (kindsOff.has('flames')) m.flames = [];
-    if (upg !== 'range') { const i = upg === 'none' ? 0 : 1; for (const g of m.guns) { g.damage = [g.damage[i], g.damage[i]]; g.speed = [g.speed[i], g.speed[i]]; } }
+    if (lv !== 'range') { const i = lv === 'none' ? 0 : 1; for (const g of m.guns) { g.damage = [g.damage[i], g.damage[i]]; g.speed = [g.speed[i], g.speed[i]]; } }
     return m;
   }
   const build = s => modelOf(withoutHidden(s));
@@ -776,7 +779,8 @@ const Workspace = (() => {
   function renderProps() {
     const box = $('props'); if (!box || !ship) return;
     if (refSel) { refProps(box); if (refSel) return; }
-    const id = active(), kind = id ? kindOf(id) : 'ship', key = kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + !!(id && E.partOf(ship, id).vertical) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '') + '|' + (kind === 'body' ? (E.wingBlock(ship, id) ? 'nw' : 'w') : kind === 'wing' ? (E.bodyBlock(ship, id) ? 'nb' : 'b') : '') + '|' + (edit && edit.id === id ? facesOf().join(',') : '');
+    upgSwitch();
+    const id = active(), kind = id ? kindOf(id) : 'ship', key = maxed(ship) + '|' + kind + '|' + (id || '') + '|' + sel.length + '|' + !!(id && E.partOf(ship, id).laser) + !!(id && E.partOf(ship, id).vertical) + '|' + (subSel ? subSel.sec : '-') + '|' + (lastSub ? lastSub.id : '') + '|' + (kind === 'body' ? (E.wingBlock(ship, id) ? 'nw' : 'w') : kind === 'wing' ? (E.bodyBlock(ship, id) ? 'nb' : 'b') : '') + '|' + (edit && edit.id === id ? facesOf().join(',') : '');
     const src = id ? E.partOf(ship, id) : ship;
     if (key === lastKey && box.querySelector('input')) {                      // same layout: only update the values (keeps the focus while tabbing)
       if (subSel) box.querySelectorAll('input[data-sk]').forEach(i => { if (i !== document.activeElement) i.value = E.fmtField('num', E.getAt(src, i.dataset.sk, subSel.sec)); });
@@ -826,7 +830,7 @@ const Workspace = (() => {
   }
   // two numbers side by side: no upgrade | full upgrade
   const num = x => (x === undefined || x === null ? '' : String(x));
-  const pairRow = (label, path, v) => { const [a, b] = E.pairOf(v); return `<div class="fld wide pair"><span>${label}</span><span class="pairin"><label><i>None</i><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" autocomplete="off" spellcheck="false"></label><label><i>Full</i><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" autocomplete="off" spellcheck="false"></label></span></div>`; };
+  const pairRow = (label, path, v) => { const [a, b] = E.pairOf(v); if (maxed(ship)) return `<div class="fld wide"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" aria-label="${label}" autocomplete="off" spellcheck="false"></div>`; return `<div class="fld wide pair"><span>${label}</span><span class="pairin"><label><i>None</i><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" autocomplete="off" spellcheck="false"></label><label><i>Full</i><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" autocomplete="off" spellcheck="false"></label></span></div>`; };
   const pct = (a, b) => (a > 0 && b !== a ? `<em class="${b > a ? 'up' : 'dn'}">${b > a ? '+' : ''}${Math.round((b - a) / a * 100)}%</em>` : '');
   // the ship itself: basic info, then every stat as "no upgrade | full upgrade" with the difference, then the cannons' damage and DPS
   function shipHtml() {
@@ -834,28 +838,35 @@ const Workspace = (() => {
       const v = E.getIn(ship, f.k);
       return `<label class="fld ${f.wide ? 'wide' : ''}"><span>${f.l}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>`;
     }).join('') + '</div>';
-    const dash = E.hasDash(ship);
+    const dash = E.hasDash(ship), one = maxed(ship);
+    const single = (path, label) => `<div class="srow one"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(E.pairOf(E.getIn(ship, path))[0]))}" aria-label="${label}" autocomplete="off" spellcheck="false"></div>`;
     h += `<div class="attackrow"><span class="albl">Attack</span><span class="seg" id="atkSeg" role="group" aria-label="How the ship attacks"><button type="button" data-dash="0" aria-pressed="${!dash}" title="The ship fights with cannons (no dash)">Cannons</button><button type="button" data-dash="1" aria-pressed="${dash}" title="The ship rams: it has a dash, like the Barracuda (specs.ship.dash)">Ramming (dash)</button></span></div>`;
     if (dash) {
       const dh = E.getIn(ship, 'specs.ship.dash') || {};
-      h += '<h3>Dash <span class="dim cols"><i>None</i><i>Full</i></span></h3><div class="stats">';
-      h += `<div class="srow"><span>Dash rate</span><input type="text" data-k="specs.ship.dash.rate" data-t="num" value="${esc(num(dh.rate))}" aria-label="Dash rate" autocomplete="off" spellcheck="false"></div>`;
+      h += one ? '<h3>Dash</h3><div class="stats">' : '<h3>Dash <span class="dim cols"><i>None</i><i>Full</i></span></h3><div class="stats">';
+      h += `<div class="srow ${one ? 'one' : ''}"><span>Dash rate</span><input type="text" data-k="specs.ship.dash.rate" data-t="num" value="${esc(num(dh.rate))}" aria-label="Dash rate" autocomplete="off" spellcheck="false"></div>`;
       for (const [path, label] of E.DASH) {
+        if (one) { h += single(path, label); continue; }
         const [a, b] = E.pairOf(E.getIn(ship, path));
         h += `<div class="srow"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" aria-label="${label}, no upgrade" autocomplete="off" spellcheck="false"><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" aria-label="${label}, full upgrade" autocomplete="off" spellcheck="false"><span class="chg">${pct(a, b)}</span></div>`;
       }
       h += '</div><p class="note dim">The dash is the ramming attack (see the Barracuda): speed and acceleration while dashing, the energy it takes to start and to keep going.</p>';
     }
-    h += '<h3>Upgrades <span class="dim cols"><i>None</i><i>Full</i><i>Change</i></span></h3><div class="stats">';
+    h += one ? '<h3>Stats</h3><div class="stats">' : '<h3>Upgrades <span class="dim cols"><i>None</i><i>Full</i><i>Change</i></span></h3><div class="stats">';
     for (const [path, label] of E.STATS) {
+      if (one) { h += single(path, label); continue; }
       const [a, b] = E.pairOf(E.getIn(ship, path));
       h += `<div class="srow"><span>${label}</span><input type="text" data-pair="${path}" data-i="0" value="${esc(num(a))}" aria-label="${label}, no upgrade" autocomplete="off" spellcheck="false"><input type="text" data-pair="${path}" data-i="1" value="${esc(num(b))}" aria-label="${label}, full upgrade" autocomplete="off" spellcheck="false"><span class="chg">${a !== undefined && b !== undefined ? pct(a, b) : ''}</span></div>`;
     }
     const w = E.weaponStats(modelOfFull().guns);
-    if (w) {
+    if (w && one) {
+      h += `<div class="srow ro one"><span>Damage <small>(all cannons, one volley)</small></span><b>${w.damage[0]}</b></div>`;
+      h += `<div class="srow ro one"><span>DPS <small>(damage × shots/s)</small></span><b>${w.dps[0]}</b></div>`;
+    } else if (w) {
       h += `<div class="srow ro"><span>Damage <small>(all cannons, one volley)</small></span><b>${w.damage[0]}</b><b>${w.damage[1]}</b><span class="chg">${pct(w.damage[0], w.damage[1])}</span></div>`;
       h += `<div class="srow ro"><span>DPS <small>(damage × shots/s)</small></span><b>${w.dps[0]}</b><b>${w.dps[1]}</b><span class="chg">${pct(w.dps[0], w.dps[1])}</span></div>`;
     }
+    if (one) return h + '</div><p class="note dim">Tier 7 ships have no upgrades: one number per stat.</p>';
     return h + '</div><p class="note dim">Type a number, or use Up / Down (Shift ×10, Alt ×0.1). Damage and speed of each cannon are under its body. The Upgrade switch above the 3D view shows the shots at no upgrade or full upgrade.</p>';
   }
   const modelOfFull = () => ShipModel.build(withoutHidden(ship));
@@ -917,7 +928,7 @@ const Workspace = (() => {
       if (t.dataset.pair) {
         const path = t.dataset.pair, row = [...box.querySelectorAll(`input[data-pair="${path}"]`)], vals = [];
         try { for (const el of row) { const v = E.parseField('num', el.value); el.classList.remove('bad'); vals.push(v); } } catch (err) { t.classList.add('bad'); t.title = err.message; return; }
-        const [a, b] = vals;
+        const [a, b = maxed(ship) ? vals[0] : undefined] = vals;                  // tier 7: the one box writes both numbers
         mutate(s => {
           const id2 = active(), o = id2 && sel.length ? null : s;
           const targets = id2 ? sel.filter(i => kindOf(i) === 'body') : [null];
