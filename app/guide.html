@@ -31,7 +31,7 @@
 <div class="glang"><b>English</b> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <a href="guide-ru.html" hreflang="ru">Русский</a> · <a href="guide-pt.html" hreflang="pt">Português</a> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · Guide</h1>
 <p class="lead">A 3D editor for Starblast ship code. This guide goes through the screen, every tool and every shortcut. Nothing you do leaves your browser.</p>
-<div class="gtoc"><a href="#start">Quick start</a><a href="#screen">The screen</a><a href="#select">Selecting</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Making and shaping parts</a><a href="#ctx">Right-click menu</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#textures">Textures</a><a href="#stats">Stats, upgrades, Fire</a><a href="#ram">Ramming ships</a><a href="#reference">Reference images</a><a href="#check">Check</a><a href="#windows">Windows and devices</a><a href="#code">The code box</a><a href="#save">Saving and export</a><a href="#keys">All shortcuts</a><a href="#speed">If it feels slow</a><a href="#tips">Tips</a></div>
+<div class="gtoc"><a href="#start">Quick start</a><a href="#screen">The screen</a><a href="#select">Selecting</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Making and shaping parts</a><a href="#ctx">Right-click menu</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#textures">Textures</a><a href="#stats">Stats, upgrades, Fire</a><a href="#ram">Ramming ships</a><a href="#game">Real size, test flight</a><a href="#reference">Reference images</a><a href="#check">Check</a><a href="#windows">Windows and devices</a><a href="#code">The code box</a><a href="#save">Saving and export</a><a href="#keys">All shortcuts</a><a href="#speed">If it feels slow</a><a href="#tips">Tips</a></div>
 
 <h2 id="start">Quick start</h2>
 <figure><img src="guide-img/overview.jpg" alt="The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right." loading="lazy"><figcaption>The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right.</figcaption></figure>
@@ -75,6 +75,7 @@
 
 <table class="keys">
 <tr><td>Edit</td><td><b>Prop</b> (proportional editing), <b>Snap</b> and its step (1, 2, 5, 10, 25 units), and the <b>Pivot</b> (middle of the selection, each part, ship origin).</td></tr>
+<tr><td>Game</td><td><b>Real size</b> and <b>Test flight</b> (see <a href="#game">Real size and test flight</a>).</td></tr>
 <tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> and <b>View ▾</b>.</td></tr>
 <tr><td>Camera ▾</td><td><b>Invert up/down</b> swaps the direction of up / down dragging; <b>Top, Bottom, Side, Front, 3D</b> set the view.</td></tr>
 <tr><td>Look ▾</td><td><b>Material</b> shows the ship in one of the materials of the Elite Commander Pass: Zinc (the standard: matte, with a light steel-blue cockpit), Alloy, Carbon, Titanium or Gold. Each has its own grey tones, its own shine and its own cockpit colour: Alloy has wide, bright white reflections; Carbon is nearly matte and black, but it makes the ship colour paler; Titanium is dark with small, hard white highlights; Gold shines in wide yellow bands and turns red parts orange and yellow where the light hits. It is a preview only: the material is not part of the ship code and is not exported (a PNG picture of the 3D view does show it), and it is approximate, made from pictures and a recording of the game. Your choice is remembered. <b>Laser</b> next to it changes the shape of the shots (Single, Double, Digital or Lightning): its picture is laid over every shot and each of its trailing pieces. Also a preview only.</td></tr>
@@ -214,6 +215,23 @@
 
 <p>A ship that fights by crashing into enemies, like the Barracuda, has a <b>dash</b> in its specs (<code>specs.ship.dash</code>). Select the ship itself (nothing selected) and set <b>Attack</b> in Basics to <i>Ramming (dash)</i>: a Dash table appears with the Barracuda's fields: Dash rate, Burst speed, Dash speed, Dash acceleration, Initial energy and Energy per dash, each for no upgrade and full upgrade. <i>Cannons</i> takes the dash out again (Undo brings it back). Ships loaded with a dash show <i>Ramming</i> at once, and Check does not ask a ramming ship for a cannon.</p>
 
+<h2 id="game">Real size and test flight</h2>
+<p><b>Real size</b> (<kbd>U</kbd>) shows every ship on the same scale, seen from above, instead of fitting each one to the window. Dimension lines and the box in the corner give its length and width in <b>map units</b>, the units of the game's map (one square of the map is 10 units, and the biggest asteroid in it is 10 units across). Changing <code>size</code> in Properties now shows. <b>Compare with a ship…</b> puts any ship of the Ship Index beside yours on the same scale; your code is not changed.</p>
+<figure><img src="guide-img/realsize.jpg" alt="Real size: the Fly beside the Odyssey, with length and width in map units." loading="lazy"><figcaption>Real size: the Fly beside the Odyssey, with length and width in map units.</figcaption></figure>
+
+<p><b>Test flight</b> (<kbd>V</kbd>) lets you fly the ship with the speed, acceleration and turning of its stats, seen by a camera as high as the game's. The controls are those of the game:</p>
+<table class="keys">
+<tr><td>Mouse, or <kbd>←</kbd> <kbd>→</kbd></td><td>Steer: the ship turns towards the pointer, seen from the middle of the view</td></tr>
+<tr><td>Right button, or <kbd>↑</kbd></td><td>Thrust. <kbd>↓</kbd> flies backwards</td></tr>
+<tr><td>Left button, or <kbd>Space</kbd></td><td>Fire; on a ramming ship, dash (hold it)</td></tr>
+<tr><td><kbd>Ctrl</kbd></td><td>RCS on / off: with it the ship brakes when it does not thrust, without it the ship glides on</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Back to the editor</td></tr>
+</table>
+<p>On a touch screen a finger on the view steers and thrusts, and <b>Fire</b> and <b>RCS</b> are buttons. The box shows the top speed, the time to 90 % of it, the time for a half turn, and the speed and energy of the moment. Switch between no and full upgrades, or change a stat in Properties while you fly: the ship follows at once. Team and Survival games make ships 1.2 times as fast; choose that under <b>Game mode</b>.</p>
+<figure><img src="guide-img/flight.jpg" alt="Test flight: the ship among asteroids, with its figures." loading="lazy"><figcaption>Test flight: the ship among asteroids, with its figures.</figcaption></figure>
+
+<p>The flight is an estimate: size, speed, turning and gliding follow the formulas of the game, but there is no network delay, asteroids and ships are only there to judge size (you fly through them), and ramming, knockback and the recoil of guns are left out. <code>mass</code> only matters for those, so it changes nothing here. The start of a dash and the energy use are taken from the wiki.</p>
+
 <h2 id="reference">Reference images</h2>
 <figure><img src="guide-img/reference.jpg" alt="A reference picture behind the ship in the front view; it is listed in the Workspace and its settings are in Properties." loading="lazy"><figcaption>A reference picture behind the ship in the front view; it is listed in the Workspace and its settings are in Properties.</figcaption></figure>
 
@@ -265,6 +283,8 @@
 <tr><td><kbd>Ctrl+E</kbd></td><td>File → Export menu</td></tr>
 <tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Undo, redo</td></tr>
 <tr><td><kbd>Ctrl+F</kbd></td><td>Fire (on the Code tab: Find / Replace instead)</td></tr>
+<tr><td><kbd>U</kbd></td><td>Real size on / off</td></tr>
+<tr><td><kbd>V</kbd></td><td>Test flight on / off</td></tr>
 <tr><td>Right-click</td><td>Menu of the tools for the selection</td></tr>
 </table>
 <h3>Selecting and showing</h3>
