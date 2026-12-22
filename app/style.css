@@ -944,3 +944,7 @@ select option { background: #12151a; color: var(--text); }
 .fhtouch { display: none; position: absolute; right: 10px; bottom: 12px; gap: 10px; align-items: flex-end; } .fhtouch button { margin: 0; touch-action: none; user-select: none; -webkit-user-select: none; min-width: 58px; min-height: 58px; border-radius: 50%; } #tFire { min-width: 76px; min-height: 76px; }
 @media (pointer: coarse) { .fhtouch { display: flex; } }
 @media (max-width: 640px) { .fhset { gap: 4px 8px; font-size: 11px; } .fhset label select { max-width: 120px; } .fhfig { width: 158px; font-size: 11px; padding: 4px 8px; } .fhfig .massrow { display: none; } .sizebox { font-size: 11px; } }
+
+/* tier 7: no upgrades, so one number per stat and no None / Full switches */
+.props .srow.one { grid-template-columns: minmax(0, 1fr) 84px; }
+.seg[hidden] { display: none !important; }
