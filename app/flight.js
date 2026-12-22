@@ -16,7 +16,7 @@
     const s = (ship && ship.specs) || {}, m = s.ship || {}, g = s.generator || {}, d = m.dash;
     return {
       speed: .004 * stat(m.speed, up) * mod, hold: keep(stat(m.acceleration, up)), accel: stat(m.acceleration, up), turn: .0015 * stat(m.rotation, up),
-      energy: stat(g.capacity, up), reload: stat(g.reload, up) / TICK,
+      energy: stat(g.capacity, up), reload: stat(g.reload, up) / TICK, mass: stat(m.mass, up) || 100,
       dash: d && typeof d === 'object' ? { speed: .004 * stat(d.speed, up) * mod, burst: .004 * stat(d.burst_speed, up) * mod, hold: keep(stat(d.acceleration, up)), start: stat(d.initial_energy, up), cost: stat(d.energy, up) / TICK, wait: TICK / Math.max(.1, stat(d.rate, up) || 1) } : null,
     };
   }
@@ -48,19 +48,62 @@
     return { top: p.speed * TICK, t90: p.accel > 0 ? Math.log2(10) * 3000 / p.accel / TICK : Infinity, half, burst: p.dash ? p.dash.burst * TICK : 0, dash: p.dash ? p.dash.speed * TICK : 0 };
   }
 
-  // Shots: they leave with the ship's own speed added and slow down on the way. Flown after t seconds: speed x (1 - e^(-t / 2)); gone after LIFE seconds.
+  // How one volley of a gun looks. The Fire switch of the 3D view and the test flight both draw from this, so their shots are the same. Lengths in model units.
+  const LEN = .6;
+  function volley(g) {
+    const dm = (g.damage[0] + g.damage[1]) / 2, z = Math.max(.6, Math.min(3.3, (dm > 12 ? 1 + .75 * Math.log(dm / 12) : Math.max(.6, Math.sqrt(dm / 12))) * (g.type === 2 ? 1.15 : 1)));   // damage 12 = normal size; grows with the logarithm of the damage (mid-size pulse guns read as the big gun, the heaviest ones do not balloon); pulse type 2 is 15% bigger; capped at 3.3x
+    // dozens of bullets with almost no spread (Octopus, U-Marksman, ...) are drawn one by one: they leave within a few frames of each other and the
+    // later ones are slowed by the recoil of the earlier ones. At first they lie on top of each other (one round blob with a huge highlight, because the
+    // light adds up), then they come apart into a line.
+    const agg = (g.number >= 8 && !(g.spread > 2)) || (g.number >= 2 && g.spread > 0 && g.spread <= 2);   // a burst of bullets: many at once, or several in a very narrow fan (U-Bruiser: 4 within 2 degrees)
+    const fan = g.number > 1 && g.spread > 2;                    // several shots only fan out when the gun has a spread; otherwise they fly on top of each other (Howler's center gun: one shot)
+    const clump = g.number < 8 && g.spread > 0;                  // a few shots in a narrow fan (U-Bruiser) leave together as one clump; dozens (U-Pulsar) come out one after the other
+    const units = fan ? Math.min(g.number, 36) : agg ? Math.min(g.number, 48) : 1, size = agg && g.number >= 8 ? z * 1.5 : z;
+    const lagMax = Math.min(.85, .05 + (g.recoil || 0) / 60);    // how far the last bullet falls behind the first, as a share of the distance flown: set by the recoil (10 -> 22%, 20 -> 38%, 50 -> 85%)
+    return { units, burst: agg, size, body: LEN * (size < 1 ? Math.pow(size, 4) : 1 + (size - 1) * .3), dim: agg ? Math.min(1, 1.5 / Math.sqrt(units)) : 1,    // weak guns (size below 1) get a clearly shorter body
+      shots: Array.from({ length: units }, (_, j) => ({ turn: (fan || agg) && g.spread ? (j - (units - 1) / 2) * g.spread / Math.max(1, units - 1) : 0,        // degrees
+        delay: agg && !clump ? j / units * .08 : 0, lag: agg && !clump ? lagMax * j / Math.max(1, units - 1) : 0 })) };       // each bullet leaves a moment after the one before and is slowed more
+  }
+  // every shot is gone at the same moment (life); a slow one starts fading early and fades gently (a long, even fade), a fast one holds on and then fades away quickly
+  const fade = (speed, age, life) => { const from = life * (.3 + .3 * Math.max(0, Math.min(1, Math.log2(speed / 100) / 2.5))); return age > from ? (life - age) / (life - from) : 1; };
+
+  // Shots of a flight: they leave with the ship's own speed added and slow down on the way. Flown after t seconds: speed x (1 - e^(-t / 2)); gone after LIFE seconds.
   const LIFE = 2;
   const flown = (speed, t) => speed * (1 - Math.exp(-t / 2));
-  const shotAt = q => { const f = flown(q.speed, q.age); return [q.x + q.vx * TICK * q.age + Math.cos(q.a) * f, q.y + q.vy * TICK * q.age + Math.sin(q.a) * f]; };
-  // the shots of one gun (see model.js: p = place, d = direction in model units; k = map units per model unit)
-  function fire(g, s, k, up, rnd = Math.random) {
-    const c = Math.cos(s.r), n = Math.sin(s.r), x = s.x + k * (-g.p[0] * c + g.p[1] * n), y = s.y + k * (-g.p[0] * n - g.p[1] * c), base = s.r - Math.atan2(g.d[1], -g.d[0]), out = [];
-    for (let j = 0; j < g.number; j++) {
-      const fan = g.number > 1 ? g.spread * (j / (g.number - 1) - .5) : 0;
-      out.push({ x, y, vx: s.vx, vy: s.vy, a: base + (fan + (rnd() - .5) * g.error) * Math.PI / 180, speed: stat(g.speed, up), damage: stat(g.damage, up), age: 0, seed: rnd() });
+  const shotAt = q => { const f = flown(q.speed, q.age) * (1 - q.lag); return [q.x + q.vx * TICK * q.age + Math.cos(q.a) * f, q.y + q.vy * TICK * q.age + Math.sin(q.a) * f]; };
+  // shot j of a volley v (see model.js: p = place, d = direction in model units; k = map units per model unit)
+  function shot(g, v, j, s, k, up, rnd = Math.random) {
+    const c = Math.cos(s.r), n = Math.sin(s.r), o = v.shots[j];
+    return { x: s.x + k * (-g.p[0] * c + g.p[1] * n), y: s.y + k * (-g.p[0] * n - g.p[1] * c), z: k * g.p[2], vx: s.vx, vy: s.vy, a: s.r - Math.atan2(g.d[1], -g.d[0]) + (o.turn + (rnd() - .5) * 2 * g.error) * Math.PI / 180,
+      speed: stat(g.speed, up), damage: stat(g.damage, up) * g.number / v.units, lag: o.lag, size: v.size, body: v.body * k, dim: v.dim, age: 0, seed: v.burst && j ? -1 : rnd() };       // seed -1: a bullet of a burst (no halo and no pieces of its own)
+  }
+  // Recoil: every shot pushes the ship against its own direction, more for a light ship. Top speed can be passed that way, as in the game.
+  // The page of the game does not show how strong the push is (its server works it out), so KICK is an estimate: recoil 100 on a ship of mass 100 gives the speed of 50 points of the speed stat.
+  const KICK = 50;
+  function recoil(g, s, mass) {
+    const v = .004 * KICK * (g.recoil || 0) * g.number / Math.max(1, mass), a = s.r - Math.atan2(g.d[1], -g.d[0]);
+    s.vx -= v * Math.cos(a); s.vy -= v * Math.sin(a); return v;
+  }
+  // The first point of the way from a to b that lies in an asteroid (at: square of the map -> asteroid or null), and the direction away from the rock there
+  function hit(a, b, at) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / .25));
+    for (let i = 1; i <= n; i++) {
+      const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n, r = at(Math.floor(x / 10), Math.floor(y / 10));
+      if (r && Math.hypot(x - r.x, y - r.y) < .92 * r.r) return { x, y, out: Math.atan2(y - r.y, x - r.x) };
+    }
+    return null;
+  }
+  // Sparks of a hit: most fly off the rock, a few along it; more and faster ones for more damage
+  const power = damage => Math.min(5, Math.sqrt(Math.max(0, damage) / 10));
+  function sparks(h, damage, rnd = Math.random) {
+    const p = power(damage), n = Math.round(8 + 14 * p), out = [];
+    for (let i = 0; i < n; i++) {
+      const a = h.out + (rnd() + rnd() - 1) * 2, v = (1 + 9 * rnd() * rnd()) * (.7 + .5 * p);
+      out.push({ x: h.x + (rnd() - .5) * .5, y: h.y + (rnd() - .5) * .5, z: 1 + rnd(), vx: v * Math.cos(a), vy: v * Math.sin(a), vz: 3 * rnd(), age: 0, life: .2 + .7 * rnd() * rnd() + .06 * p, size: (.1 + .22 * rnd() * rnd()) * (.8 + .3 * p) });
     }
     return out;
   }
+  const sparkAt = q => { const f = (1 - Math.exp(-3 * q.age)) / 3; return [q.x + q.vx * f, q.y + q.vy * f, q.z + q.vz * f]; };
   const cost = (g, up) => stat(g.damage, up) * g.number;         // one point of energy for one point of damage
 
   // The map: squares of 10 x 10 units, each with at most one asteroid, whose radius is at most 5. Worked out from the square's numbers, so the field has no end and is always the same.
@@ -93,7 +136,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, LIFE, stat, params, start, step, figures, wrap, flown, shotAt, fire, cost, rock, extent, boulder };
+  return { TICK, LIFE, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, sparkAt, cost, rock, extent, boulder };
 });
 
 /* ---------- the page ---------- */
@@ -143,11 +186,10 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   /* ----- Test flight ----- */
   let F = null, up = 1, mod = 1.2, rocks = true;
   const boulders = [];
-  const ZF = d => (d > 12 ? 1 + .75 * Math.log(d / 12) : Math.max(.6, Math.sqrt(d / 12)));        // how thick a shot is for its damage, as in the editor's view
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
     const ship = getShip(); if (!ship) return;
     if (F.model) viewer.dropMesh(F.model);
-    F.model = ShipModel.build(ship); F.p = C.params(ship, up, mod); F.guns = F.model.guns.map(g => ({ g, next: 0 }));
+    F.model = ShipModel.build(ship); F.p = C.params(ship, up, mod); F.guns = F.model.guns.map(g => ({ g, v: C.volley(g), next: 0 })); F.queue = [];
     const r = Math.max(.5, ...F.model.vertices.map(v => Math.hypot(v[0], v[1]))) * F.model.unit;
     F.zoomTo = Math.pow(r / 3, .3) / (Number(ship.zoom) > 0 ? Number(ship.zoom) : 1);
     F.s.energy = Math.min(F.s.energy, F.p.energy); figures();
@@ -170,7 +212,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], tick: 0, flame: 0, cam: { x: 0, y: 0, vx: 0, vy: 0, zoom: 0 }, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], tick: 0, flame: 0, cam: { x: 0, y: 0, vx: 0, vy: 0, zoom: 0 }, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -184,18 +226,35 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     $('fRocks').checked = rocks; $('fMode').value = String(mod);
     $('tRcs').setAttribute('aria-pressed', String(F.u.rcs)); $('fRcs').textContent = F.u.rcs ? 'On' : 'Off'; $('fNoCmp').hidden = !F.other;
   }
-  const hitRock = (x, y) => { if (!rocks) return false; const r = rockAt(Math.floor(x / 10), Math.floor(y / 10)); return !!r && Math.hypot(x - r.x, y - r.y) < r.r; };
   const rockAt = (ix, iy) => { const r = C.rock(ix, iy); return r && F.other && r.x > 0 && r.x - r.r < F.clear + 4 && Math.abs(r.y) < 30 ? null : r; };       // the second ship stands in the open
+  const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
+  function fly(q) {                                            // one tick of a shot; false: it is gone
+    const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= C.LIFE) return false;
+    const h = rocks && C.hit(a, tip(q), rockAt); if (!h) return true;
+    F.sparks.push(...C.sparks(h, q.damage));
+    // the flash of the hit: a light just above the rock. Hits close together share one, so a fast gun keeps it burning; only the 8 brightest are kept (the shader knows no more)
+    const p = C.power(q.damage), l = F.lights.find(l => Math.hypot(l.x - h.x, l.y - h.y) < 2.5);
+    if (l) { l.x = h.x; l.y = h.y; l.out = h.out; l.power = Math.min(5, Math.max(p, l.power + .3 * p)); } else F.lights.push({ x: h.x, y: h.y, out: h.out, power: p });
+    if (F.lights.length > 8) F.lights = F.lights.sort((a, b) => b.power - a.power).slice(0, 8);
+    return false;
+  }
   function tick() {
     const { s, u, p } = F; F.tick++;
     if (F.turn) u.aim = s.r + F.turn * Math.PI / 2;
     C.step(p, s, u);
+    const kicks = [];
     if (u.fire) for (const q of F.guns) {
       const c = C.cost(q.g, up); if (F.tick < q.next || c > s.energy) continue;
-      s.energy -= c; q.next = F.tick + C.TICK / Math.max(.1, q.g.rate); F.shots.push(...C.fire(q.g, s, F.model.unit, up));
+      s.energy -= c; q.next = F.tick + C.TICK / Math.max(.1, q.g.rate);
+      q.v.shots.forEach((o, j) => F.queue.push({ q, j, at: F.tick + Math.round(o.delay * C.TICK) })); kicks.push(q.g);
     }
-    for (const q of F.shots) q.age += 1 / C.TICK;
-    F.shots = F.shots.filter(q => q.age < C.LIFE && !hitRock(...C.shotAt(q))); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
+    F.queue = F.queue.filter(o => { if (o.at > F.tick) return true; F.shots.push(C.shot(o.q.g, o.q.v, o.j, s, F.model.unit, up)); return false; });       // the bullets of a burst leave one after the other
+    kicks.forEach(g => C.recoil(g, s, p.mass));
+    F.shots = F.shots.filter(fly); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
+    for (const q of F.sparks) q.age += 1 / C.TICK;
+    F.sparks = F.sparks.filter(q => q.age < q.life); if (F.sparks.length > 1500) F.sparks.splice(0, F.sparks.length - 1500);
+    for (const l of F.lights) l.power *= .9;
+    F.lights = F.lights.filter(l => l.power > .02);
     F.flame += ((u.thrust || s.dash ? 1 : 0) - F.flame) * .15;
     const c = F.cam; let dx = s.x + 30 * s.vx - c.x, dy = s.y + 30 * s.vy - c.y;            // the camera looks half a second ahead of the ship, as in the game
     const l = Math.hypot(dx, dy); if (l > 100) { dx *= 100 / l; dy *= 100 / l; }
@@ -216,10 +275,13 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     }
     const shots = [];
     for (const q of F.shots) {
-      const [x, y] = C.shotAt(q), zf = Math.max(.6, Math.min(3.3, ZF(q.damage))), len = 1.2 * (zf < 1 ? Math.pow(zf, 4) : 1 + (zf - 1) * .3), c = Math.cos(q.a), n = Math.sin(q.a);
-      shots.push(x + c * len, y + n * len, 0, x, y, 0, Math.min(1, (C.LIFE - q.age) / .3), zf, q.seed, q.age / C.LIFE);
+      const [x, y] = C.shotAt(q), [hx, hy] = tip(q);
+      shots.push(hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, C.LIFE) * q.dim, q.size, q.seed, q.age / C.LIFE);
     }
-    return { x: cam.x, y: cam.y, half, high, items, shots, lines, dots };
+    const sparks = [];                                          // x, y, z, radius, red, green, blue: added light
+    for (const l of F.lights) { const e = l.power, b = Math.min(1, e); sparks.push(l.x, l.y, 1, 2.5 + 1.5 * e, .3 * b, .115 * b, .02 * b, l.x, l.y, 1.5, .5 + .35 * e, b, .7 * b, .3 * b); }
+    for (const q of F.sparks) { const h = 1 - q.age / q.life, [x, y, z] = C.sparkAt(q); sparks.push(x, y, z, q.size * (.5 + .5 * h), Math.min(1, 2 * h), .95 * Math.pow(h, 1.2), .55 * h * h * h); }      // white-yellow, then orange, then a dying red
+    return { x: cam.x, y: cam.y, half, high, items, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
     if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy);
