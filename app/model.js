@@ -232,6 +232,7 @@
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (const p of m.vertices) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
     m.bounds = m.vertices.length ? { lo, hi } : null;
+    m.unit = 2 * (num(ship.size) > 0 ? ship.size : 1);                             // one model unit (100 of the code's numbers) in the units of the game's map; checked on all 34 vanilla ships
     return m;
   }
 
