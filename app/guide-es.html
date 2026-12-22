@@ -31,7 +31,7 @@
 <div class="glang"><a href="guide.html" hreflang="en">English</a> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <b>Español</b> · <a href="guide-ru.html" hreflang="ru">Русский</a> · <a href="guide-pt.html" hreflang="pt">Português</a> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · Guía</h1>
 <p class="lead">Un editor 3D para el código de naves de Starblast. Esta guía recorre la pantalla, cada herramienta y cada atajo. Nada de lo que haces sale de tu navegador. Los nombres de botones y menús se dejan en inglés, tal como aparecen en pantalla.</p>
-<div class="gtoc"><a href="#start">Inicio rápido</a><a href="#screen">La pantalla</a><a href="#select">Seleccionar</a><a href="#transform">Mover, girar, escalar</a><a href="#camera">Cámara</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Crear y dar forma a las piezas</a><a href="#ctx">Menú del clic derecho</a><a href="#parent">Parent y grupos</a><a href="#mirror">Mirror</a><a href="#textures">Texturas</a><a href="#stats">Stats, mejoras, Fire</a><a href="#ram">Naves de embestida</a><a href="#reference">Imágenes de referencia</a><a href="#check">Check</a><a href="#windows">Ventanas y dispositivos</a><a href="#code">El cuadro de código</a><a href="#save">Guardar y exportar</a><a href="#keys">Todos los atajos</a><a href="#speed">Si va lento</a><a href="#tips">Consejos</a></div>
+<div class="gtoc"><a href="#start">Inicio rápido</a><a href="#screen">La pantalla</a><a href="#select">Seleccionar</a><a href="#transform">Mover, girar, escalar</a><a href="#camera">Cámara</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Crear y dar forma a las piezas</a><a href="#ctx">Menú del clic derecho</a><a href="#parent">Parent y grupos</a><a href="#mirror">Mirror</a><a href="#textures">Texturas</a><a href="#stats">Stats, mejoras, Fire</a><a href="#ram">Naves de embestida</a><a href="#game">Tamaño real, vuelo de prueba</a><a href="#reference">Imágenes de referencia</a><a href="#check">Check</a><a href="#windows">Ventanas y dispositivos</a><a href="#code">El cuadro de código</a><a href="#save">Guardar y exportar</a><a href="#keys">Todos los atajos</a><a href="#speed">Si va lento</a><a href="#tips">Consejos</a></div>
 
 <h2 id="start">Inicio rápido</h2>
 <figure><img src="guide-img/overview.jpg" alt="El Studio: Workspace a la izquierda, la vista 3D en el centro, Properties y Code a la derecha." loading="lazy"><figcaption>El Studio: Workspace a la izquierda, la vista 3D en el centro, Properties y Code a la derecha.</figcaption></figure>
@@ -75,6 +75,7 @@
 
 <table class="keys">
 <tr><td>Edit</td><td><b>Prop</b> (edición proporcional), <b>Snap</b> y su paso (1, 2, 5, 10, 25 unidades), y el <b>Pivot</b> (centro de la selección, cada pieza, origen de la nave).</td></tr>
+<tr><td>Game</td><td><b>Real size</b> (tamaño real) y <b>Test flight</b> (vuelo de prueba); ver <a href="#game">Tamaño real y vuelo de prueba</a>.</td></tr>
 <tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> y <b>View ▾</b>.</td></tr>
 <tr><td>Camera ▾</td><td><b>Invert up/down</b> invierte el sentido de arrastrar arriba / abajo; <b>Top, Bottom, Side, Front, 3D</b> fijan la vista.</td></tr>
 <tr><td>Look ▾</td><td><b>Material</b> muestra la nave con uno de los materiales del Elite Commander Pass: Zinc (el estándar: mate, con una cabina azul acero claro), Alloy, Carbon, Titanium o Gold. Cada uno tiene sus propios tonos de gris, su propio brillo y su propio color de cabina: Alloy tiene reflejos blancos amplios y brillantes; Carbon es casi mate y negro, pero aclara el color de la nave; Titanium es oscuro con destellos blancos pequeños y duros; Gold brilla en bandas amarillas anchas y vuelve naranjas y amarillas las partes rojas donde da la luz. Es solo una vista previa: el material no forma parte del código de la nave ni se exporta (una imagen PNG de la vista 3D sí lo muestra), y es aproximado, hecho a partir de imágenes y una grabación del juego. Tu elección se recuerda. <b>Laser</b>, a su lado, cambia la forma de los disparos (Single, Double, Digital o Lightning): su imagen se coloca sobre cada disparo y cada una de sus piezas de estela. También es solo una vista previa.</td></tr>
@@ -214,6 +215,23 @@
 
 <p>Una nave que lucha chocando contra los enemigos, como la Barracuda, tiene un <b>dash</b> en sus specs (<code>specs.ship.dash</code>). Selecciona la propia nave (sin selección) y pon <b>Attack</b> en Basics en <i>Ramming (dash)</i>: aparece una tabla Dash con los campos de la Barracuda: Dash rate, Burst speed, Dash speed, Dash acceleration, Initial energy y Energy per dash, cada uno para sin mejora y mejora completa. <i>Cannons</i> quita el dash otra vez (Undo lo recupera). Las naves cargadas con dash muestran <i>Ramming</i> enseguida, y Check no exige un cañón a una nave de embestida.</p>
 
+<h2 id="game">Tamaño real y vuelo de prueba</h2>
+<p><b>Real size</b> (<kbd>U</kbd>) muestra todas las naves a la misma escala, vistas desde arriba, en vez de ajustar cada una a la ventana. Las líneas de cota y el cuadro de la esquina dan su largo y ancho en <b>unidades del mapa</b> del juego (una casilla del mapa mide 10 unidades, y el asteroide más grande que cabe en ella mide 10 unidades de lado a lado). Cambiar <code>size</code> en Properties ahora se ve. <b>Compare with a ship…</b> pone cualquier nave del Ship Index junto a la tuya a la misma escala; tu código no cambia.</p>
+<figure><img src="guide-img/realsize.jpg" alt="Tamaño real: la Fly junto a la Odyssey, con largo y ancho en unidades del mapa." loading="lazy"><figcaption>Tamaño real: la Fly junto a la Odyssey, con largo y ancho en unidades del mapa.</figcaption></figure>
+
+<p><b>Test flight</b> (<kbd>V</kbd>) te deja pilotar la nave con la velocidad, la aceleración y el giro de sus estadísticas, vista por una cámara a la altura de la del juego. Los controles son los del juego:</p>
+<table class="keys">
+<tr><td>Ratón, o <kbd>←</kbd> <kbd>→</kbd></td><td>Dirigir: la nave gira hacia el puntero, visto desde el centro de la vista</td></tr>
+<tr><td>Botón derecho, o <kbd>↑</kbd></td><td>Acelerar. <kbd>↓</kbd> va marcha atrás</td></tr>
+<tr><td>Botón izquierdo, o <kbd>Space</kbd></td><td>Disparar; en una nave de embestida, dash (mantener pulsado)</td></tr>
+<tr><td><kbd>Ctrl</kbd></td><td>RCS sí / no: con él la nave frena cuando no acelera, sin él sigue deslizándose</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Volver al editor</td></tr>
+</table>
+<p>En una pantalla táctil, un dedo sobre la vista dirige y acelera, y <b>Fire</b> y <b>RCS</b> son botones. El cuadro muestra la velocidad máxima, el tiempo hasta el 90 % de ella, el tiempo de media vuelta, y la velocidad y energía del momento. Cambia entre sin mejoras y con todas, o cambia una estadística en Properties mientras vuelas: la nave responde al instante. Las partidas Team y Survival hacen las naves 1,2 veces más rápidas; elígelo en <b>Game mode</b>.</p>
+<figure><img src="guide-img/flight.jpg" alt="Vuelo de prueba: la nave entre asteroides, con sus cifras." loading="lazy"><figcaption>Vuelo de prueba: la nave entre asteroides, con sus cifras.</figcaption></figure>
+
+<p>El vuelo es una estimación: tamaño, velocidad, giro y deslizamiento siguen las fórmulas del juego, pero no hay retardo de red, los asteroides y las naves solo sirven para juzgar el tamaño (los atraviesas), y faltan las embestidas, los empujones y el retroceso de los cañones. <code>mass</code> solo cuenta para eso, así que aquí no cambia nada. El inicio del dash y el gasto de energía vienen de la wiki.</p>
+
 <h2 id="reference">Imágenes de referencia</h2>
 <figure><img src="guide-img/reference.jpg" alt="Una imagen de referencia detrás de la nave en la vista frontal; aparece en el Workspace y sus ajustes están en Properties." loading="lazy"><figcaption>Una imagen de referencia detrás de la nave en la vista frontal; aparece en el Workspace y sus ajustes están en Properties.</figcaption></figure>
 
@@ -265,6 +283,8 @@
 <tr><td><kbd>Ctrl+E</kbd></td><td>Menú File → Export</td></tr>
 <tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Deshacer, rehacer</td></tr>
 <tr><td><kbd>Ctrl+F</kbd></td><td>Fire (en la pestaña Code: Find / Replace)</td></tr>
+<tr><td><kbd>U</kbd></td><td>Tamaño real sí / no</td></tr>
+<tr><td><kbd>V</kbd></td><td>Vuelo de prueba sí / no</td></tr>
 <tr><td>Clic derecho</td><td>Menú de herramientas para la selección</td></tr>
 </table>
 <h3>Seleccionar y mostrar</h3>
