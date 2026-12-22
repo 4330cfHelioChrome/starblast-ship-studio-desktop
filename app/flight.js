@@ -23,6 +23,7 @@
   const start = p => ({ x: 0, y: 0, vx: 0, vy: 0, r: Math.PI / 2, w: 0, energy: p.energy, dash: false, held: false, wait: 0 });
   const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
 
+  const DRAIN = .5;
   // One tick. u: { aim (the wanted heading), thrust, back, fire, rcs }
   function step(p, s, u) {
     const gap = wrap(u.aim - s.r);
@@ -37,8 +38,9 @@
     if (!u.rcs && !on && !u.thrust) { if (Math.hypot(s.vx, s.vy) > p.speed) { s.vx *= i; s.vy *= i; } }        // RCS off: the ship glides on
     else { s.vx = s.vx * i + push * top * c * (1 - i); s.vy = s.vy * i + push * top * n * (1 - i); }
     s.x += s.vx; s.y += s.vy;
-    // the generator runs all the time, also during a dash: else a ship that fires during a dash with a tiny energy use (U-Afterburn) would be stuck with too little energy for its next shot
-    s.energy = Math.min(p.energy, s.energy + p.reload - (on ? d.cost : 0)); if (s.energy <= 0) { s.energy = 0; s.dash = false; }
+    // A dash comes before the guns: it takes its cost and half of what the generator makes (DRAIN, an estimate), so a gun that fires during a dash waits longer for its energy (U-Afterburn's rear gun).
+    // It must not take everything: a dash with a tiny cost would then never end and leave the ship stuck with too little energy for its next shot.
+    s.energy = Math.min(p.energy, s.energy + (on ? p.reload * (1 - DRAIN) - d.cost : p.reload)); if (s.energy <= 0) { s.energy = 0; s.dash = false; }
     return s;
   }
 
@@ -84,15 +86,15 @@
       speed: stat(g.speed, up), life: lifeOf(stat(g.speed, up)), damage: stat(g.damage, up) * g.number / v.units, lag: o.lag, size: v.size, body: v.body * k, dim: v.dim, age: 0, seed: v.burst && j ? -1 : rnd() };       // seed -1: a bullet of a burst (no halo and no pieces of its own)
   }
   // Recoil: every shot pushes the ship against its own direction, by the recoil of the gun alone: the mass of the ship plays no part. Top speed can be passed that way, as in the game.
-  // The page of the game does not show how strong the push is (its server works it out), so it is an estimate: recoil 100 gives about 9 units per second, and the push of the
-  // heaviest guns (U-Fusion 800, U-Marksman 1200) grows more slowly, up to at most 67.
-  const KICK = .00161, KICKMAX = 1.12;
+  // The page of the game does not show how strong the push is (its server works it out), so it is an estimate: recoil 100 gives about 8 units per second, and the push of the
+  // heaviest guns (U-Fusion 800, U-Marksman 1200) grows more slowly, up to at most 58.
+  const KICK = .00138, KICKMAX = .96;
   function recoil(g, s) {
     const v = KICKMAX * (1 - Math.exp(-KICK * (g.recoil || 0) * g.number / KICKMAX)), a = s.r - Math.atan2(g.d[1], -g.d[0]);
     s.vx -= v * Math.cos(a); s.vy -= v * Math.sin(a); return v;
   }
   // The ship rears up like a gun: the side a shot leaves from is thrown up and swings back within half a second. lean: x, y = how far that side (ahead, left) is up, in radians; vx, vy = its speed.
-  const LEANMAX = 1.1, rear = push => Math.min(LEANMAX, 1.214 * push);       // the angle for one volley, in step with the push: recoil 50 about 5 degrees, 200 about 20, 400 about 34, 1200 the most, 63
+  const LEANMAX = 1.1, rear = push => Math.min(LEANMAX, 1.417 * push);       // the angle for one volley, in step with the push: recoil 50 about 5 degrees, 200 about 20, 400 about 34, 1200 the most, 63
   function kickLean(o, g, push) {
     const a = -Math.atan2(g.d[1], -g.d[0]), v = 1.45 * rear(push) * SWING * Math.E;      // (1.45: what the coarse steps of the spring swallow)
     o.vx += v * Math.cos(a); o.vy += v * Math.sin(a);
