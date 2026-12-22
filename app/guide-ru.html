@@ -31,7 +31,7 @@
 <div class="glang"><a href="guide.html" hreflang="en">English</a> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <b>Русский</b> · <a href="guide-pt.html" hreflang="pt">Português</a> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · Руководство</h1>
 <p class="lead">3D-редактор кода кораблей Starblast. Это руководство описывает экран, каждый инструмент и каждое сочетание клавиш. Ничего из того, что вы делаете, не покидает ваш браузер. Названия кнопок и меню оставлены на английском, как они показаны на экране.</p>
-<div class="gtoc"><a href="#start">Быстрый старт</a><a href="#screen">Экран</a><a href="#select">Выделение</a><a href="#transform">Перемещение, поворот, масштаб</a><a href="#camera">Камера</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Создание и изменение деталей</a><a href="#ctx">Меню правой кнопки</a><a href="#parent">Parent и группы</a><a href="#mirror">Mirror</a><a href="#textures">Текстуры</a><a href="#stats">Характеристики, улучшения, Fire</a><a href="#ram">Корабли-тараны</a><a href="#reference">Референсные изображения</a><a href="#check">Check</a><a href="#windows">Окна и устройства</a><a href="#code">Окно кода</a><a href="#save">Сохранение и экспорт</a><a href="#keys">Все сочетания клавиш</a><a href="#speed">Если тормозит</a><a href="#tips">Советы</a></div>
+<div class="gtoc"><a href="#start">Быстрый старт</a><a href="#screen">Экран</a><a href="#select">Выделение</a><a href="#transform">Перемещение, поворот, масштаб</a><a href="#camera">Камера</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Создание и изменение деталей</a><a href="#ctx">Меню правой кнопки</a><a href="#parent">Parent и группы</a><a href="#mirror">Mirror</a><a href="#textures">Текстуры</a><a href="#stats">Характеристики, улучшения, Fire</a><a href="#ram">Корабли-тараны</a><a href="#game">Реальный размер, пробный полёт</a><a href="#reference">Референсные изображения</a><a href="#check">Check</a><a href="#windows">Окна и устройства</a><a href="#code">Окно кода</a><a href="#save">Сохранение и экспорт</a><a href="#keys">Все сочетания клавиш</a><a href="#speed">Если тормозит</a><a href="#tips">Советы</a></div>
 
 <h2 id="start">Быстрый старт</h2>
 <figure><img src="guide-img/overview.jpg" alt="Studio: Workspace слева, 3D-вид посередине, Properties и Code справа." loading="lazy"><figcaption>Studio: Workspace слева, 3D-вид посередине, Properties и Code справа.</figcaption></figure>
@@ -75,6 +75,7 @@
 
 <table class="keys">
 <tr><td>Edit</td><td><b>Prop</b> (пропорциональное редактирование), <b>Snap</b> и его шаг (1, 2, 5, 10, 25 единиц) и <b>Pivot</b> (центр выделения, каждая деталь, начало координат корабля).</td></tr>
+<tr><td>Game</td><td><b>Real size</b> (реальный размер) и <b>Test flight</b> (пробный полёт), см. <a href="#game">Реальный размер и пробный полёт</a>.</td></tr>
 <tr><td>Show</td><td><b>Grid</b>, <b>Axes</b>, <b>X-ray</b>, <b>Options ▾</b>, <b>Check</b> и <b>View ▾</b>.</td></tr>
 <tr><td>Camera ▾</td><td><b>Invert up/down</b> меняет направление перетаскивания вверх / вниз; <b>Top, Bottom, Side, Front, 3D</b> задают вид.</td></tr>
 <tr><td>Look ▾</td><td><b>Material</b> показывает корабль в одном из материалов Elite Commander Pass: Zinc (стандартный: матовый, со светлой стально-голубой кабиной), Alloy, Carbon, Titanium или Gold. У каждого свои оттенки серого, свой блеск и свой цвет кабины: у Alloy широкие яркие белые отражения; Carbon почти матовый и чёрный, но делает цвет корабля бледнее; Titanium тёмный с маленькими резкими белыми бликами; Gold блестит широкими жёлтыми полосами и делает красные части оранжевыми и жёлтыми там, куда падает свет. Это только предпросмотр: материал не входит в код корабля и не экспортируется (PNG-картинка 3D-вида его показывает), он приблизительный и сделан по картинкам и записи из игры. Ваш выбор запоминается. Рядом <b>Laser</b> меняет форму выстрелов (Single, Double, Digital или Lightning): его картинка накладывается на каждый выстрел и на каждый его хвостовой кусочек. Это тоже только предпросмотр.</td></tr>
@@ -214,6 +215,23 @@
 
 <p>Корабль, который сражается тараном врагов, как Barracuda, имеет в specs <b>dash</b> (<code>specs.ship.dash</code>). Выберите сам корабль (ничего не выбрано) и установите <b>Attack</b> в Basics на <i>Ramming (dash)</i>: появится таблица Dash с полями Barracuda: Dash rate, Burst speed, Dash speed, Dash acceleration, Initial energy и Energy per dash — каждое для «без улучшений» и «полные улучшения». <i>Cannons</i> снова убирает dash (Undo возвращает). Корабли, загруженные с dash, сразу показывают <i>Ramming</i>, а Check не требует пушку от корабля-тарана.</p>
 
+<h2 id="game">Реальный размер и пробный полёт</h2>
+<p><b>Real size</b> (<kbd>U</kbd>) показывает все корабли в одном масштабе, видом сверху, а не вписывает каждый в окно. Размерные линии и рамка в углу дают длину и ширину в <b>единицах карты</b> игры (клетка карты равна 10 единицам, а самый большой астероид в ней имеет 10 единиц в поперечнике). Изменение <code>size</code> в Properties теперь видно. <b>Compare with a ship…</b> ставит любой корабль из Ship Index рядом с вашим в том же масштабе; ваш код не меняется.</p>
+<figure><img src="guide-img/realsize.jpg" alt="Реальный размер: Fly рядом с Odyssey, длина и ширина в единицах карты." loading="lazy"><figcaption>Реальный размер: Fly рядом с Odyssey, длина и ширина в единицах карты.</figcaption></figure>
+
+<p><b>Test flight</b> (<kbd>V</kbd>) позволяет управлять кораблём со скоростью, ускорением и поворотом из его характеристик; камера висит на той же высоте, что и в игре. Управление как в игре:</p>
+<table class="keys">
+<tr><td>Мышь или <kbd>←</kbd> <kbd>→</kbd></td><td>Курс: корабль поворачивается к указателю, если смотреть из центра вида</td></tr>
+<tr><td>Правая кнопка или <kbd>↑</kbd></td><td>Тяга. <kbd>↓</kbd> — назад</td></tr>
+<tr><td>Левая кнопка или <kbd>Space</kbd></td><td>Огонь; у таранного корабля — dash (удерживать)</td></tr>
+<tr><td><kbd>Ctrl</kbd></td><td>RCS вкл. / выкл.: с ним корабль тормозит без тяги, без него скользит дальше</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Назад в редактор</td></tr>
+</table>
+<p>На сенсорном экране палец на виде задаёт курс и тягу, а <b>Fire</b> и <b>RCS</b> — кнопки. Рамка показывает максимальную скорость, время до 90 % от неё, время разворота, а также текущие скорость и энергию. Переключайтесь между кораблём без улучшений и со всеми или меняйте характеристику в Properties прямо в полёте: корабль сразу её учитывает. В режимах Team и Survival корабли в 1,2 раза быстрее; выберите это в <b>Game mode</b>.</p>
+<figure><img src="guide-img/flight.jpg" alt="Пробный полёт: корабль среди астероидов и его показатели." loading="lazy"><figcaption>Пробный полёт: корабль среди астероидов и его показатели.</figcaption></figure>
+
+<p>Полёт — это оценка: размер, скорость, поворот и скольжение следуют формулам игры, но нет сетевой задержки, астероиды и корабли нужны только для оценки размера (вы пролетаете сквозь них), а таран, отбрасывание и отдача пушек не учтены. <code>mass</code> важна только для них, поэтому здесь ничего не меняет. Начало dash и расход энергии взяты из вики.</p>
+
 <h2 id="reference">Референсные изображения</h2>
 <figure><img src="guide-img/reference.jpg" alt="Референсная картинка позади корабля на виде спереди; она указана в Workspace, а её настройки — в Properties." loading="lazy"><figcaption>Референсная картинка позади корабля на виде спереди; она указана в Workspace, а её настройки — в Properties.</figcaption></figure>
 
@@ -265,6 +283,8 @@
 <tr><td><kbd>Ctrl+E</kbd></td><td>Меню File → Export</td></tr>
 <tr><td><kbd>Ctrl+Z</kbd>, <kbd>Ctrl+Shift+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Отмена, повтор</td></tr>
 <tr><td><kbd>Ctrl+F</kbd></td><td>Fire (на вкладке Code: Find / Replace)</td></tr>
+<tr><td><kbd>U</kbd></td><td>Реальный размер вкл. / выкл.</td></tr>
+<tr><td><kbd>V</kbd></td><td>Пробный полёт вкл. / выкл.</td></tr>
 <tr><td>Правый щелчок</td><td>Меню инструментов для выделения</td></tr>
 </table>
 <h3>Выделение и показ</h3>
