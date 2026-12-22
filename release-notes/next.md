@@ -9,4 +9,7 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### Fixes
 
+- An open menu now closes on a right click outside it too, and both buttons close it during the test flight.
+- Guide: the screen language, pop-up menus and tier 7 are described.
+
 - Tier 7 ships have no upgrades: every stat is a single number, and the None / Full switches are hidden.
