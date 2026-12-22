@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxyoq47b"><script src="model.js?v=mxyoq47b"></script><script src="parse.js?v=mxyoq47b"></script><script src="textures.js?v=mxyoq47b"></script><script src="editor.js?v=mxyoq47b"></script><script src="ship-edit.js?v=mxyoq47b"></script><script src="templates.js?v=mxyoq47b"></script><script src="gif.js?v=mxyoq47b"></script><script src="dock.js?v=mxyoq47b"></script><script src="flight.js?v=mxyoq47b"></script>
-<script src="workspace.js?v=mxyoq47b"></script><script src="ui.js?v=mxyoq47b"></script><script src="lang.js?v=mxyoq47b"></script><script src="i18n.js?v=mxyoq47b"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxyow5i5"><script src="model.js?v=mxyow5i5"></script><script src="parse.js?v=mxyow5i5"></script><script src="textures.js?v=mxyow5i5"></script><script src="editor.js?v=mxyow5i5"></script><script src="ship-edit.js?v=mxyow5i5"></script><script src="templates.js?v=mxyow5i5"></script><script src="gif.js?v=mxyow5i5"></script><script src="dock.js?v=mxyow5i5"></script><script src="flight.js?v=mxyow5i5"></script>
+<script src="workspace.js?v=mxyow5i5"></script><script src="ui.js?v=mxyow5i5"></script><script src="lang.js?v=mxyow5i5"></script><script src="i18n.js?v=mxyow5i5"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -720,7 +720,7 @@ const viewer = (() => {
     gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
   }
   // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
-  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, rock }; shots: as from shots(), in map units (shotUnit: map units per model unit);
+  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock }; shots: as from shots(), in map units (shotUnit: map units per model unit);
   // sparks: 7 numbers each (x, y, z, radius, red, green, blue); lights: [x, y, z, power] of the hits, which light up the asteroids; dots / lines: the background
   function drawStage(S) {
     if (!gl) return;
@@ -731,7 +731,7 @@ const viewer = (() => {
     const clip = (x, y, z) => { const k = 1 / Math.max(.05, 1 - z * pe); return [(x - S.x) * uScale[0] * k, (y - S.y) * uScale[1] * k]; };
     drawSky(S, clip, d);
     const view = o => {                                        // turn about the upright axis, then place: mid is the camera's place seen from the thing itself
-      const a = o.r - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), k = o.k, dx = (S.x - o.x) / k, dy = (S.y - o.y) / k, R = o.spin ? turnOver(o.spin, a) : [c, s, 0, -s, c, 0, 0, 0, 1];
+      const a = o.r - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), k = o.k, dx = (S.x - o.x) / k, dy = (S.y - o.y) / k, R = o.spin ? turnOver(o.spin, a) : o.lean ? leaning(o.lean, c, s) : [c, s, 0, -s, c, 0, 0, 0, 1];
       const z = o.z || 0;
       return { R: new Float32Array(R), mid: [R[0] * dx + R[1] * dy - R[2] * z / k, R[3] * dx + R[4] * dy - R[5] * z / k, R[6] * dx + R[7] * dy - R[8] * z / k], scale: uScale.map(x => x * k), pan: [0, 0], pers: pe * k, depth: dp * k };
     };
@@ -745,6 +745,11 @@ const viewer = (() => {
     if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * S.shotUnit, w, h, d);
     if (S.sparks.length) drawSparks(S, clip, uScale);
   }
+  const leaning = (l, c, s) => {                               // a ship whose side towards l (x ahead, y left; radians) is up, then turned to its heading
+    const t = Math.hypot(l.x, l.y) || 1e-9, ex = -l.y / t, ey = l.x / t, C = Math.cos(t), S = Math.sin(t), D = 1 - C;      // e: that side in scene axes (nose = +y, left = -x)
+    const X = [1 - D * ex * ex, -D * ex * ey, S * ex], Y = [-D * ex * ey, 1 - D * ey * ey, S * ey], Z = [-S * ex, -S * ey, C];
+    return [X, Y, Z].flatMap(v => [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]]);
+  };
   const turnOver = (t, a) => {                                 // a rock turns about a slanted axis
     const c = Math.cos(t), s = Math.sin(t), ca = Math.cos(a), sa = Math.sin(a);
     return [ca, sa, 0, -sa * c, ca * c, s, sa * s, -ca * s, c];
