@@ -129,29 +129,47 @@
   // Pulse guns (type 2): is one loaded, with the energy for it? null: the ship has none. The game shows it with the light of the energy bar.
   function pulse(guns, s, tick, up) { const P = guns.filter(q => q.g.type === 2); return P.length ? P.some(q => tick >= q.next && s.energy + 1e-6 >= cost(q.g, up)) : null; }
 
-  // The outline of a ship seen from above (the convex hull, counterclockwise) in map units: x ahead, y to the left
+  // The outline of a ship seen from above, in map units: x ahead, y to the left. As in the game it is a radius for every direction from the middle of the ship (so the gap between
+  // two claws stays open), here with 100 directions and points at most 0.35 apart. reach: the farthest point.
   function outline(m) {
-    const P = m.vertices.map(v => [-v[0] * m.unit, -v[1] * m.unit]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const half = L => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; };
-    return half(P).concat(half(P.reverse()));
+    const N = 100, step = 2 * Math.PI / N, R = new Float64Array(N), P = m.vertices.map(v => [-v[0] * m.unit, -v[1] * m.unit]);
+    const edge = (a, b) => {                                   // the directions between a and b meet this edge
+      let t0 = Math.atan2(a[1], a[0]), dt = wrap(Math.atan2(b[1], b[0]) - t0); if (dt < 0) { [a, b] = [b, a]; t0 += dt; dt = -dt; }
+      const ex = b[0] - a[0], ey = b[1] - a[1], x = a[0] * ey - a[1] * ex;
+      for (let k = Math.ceil(t0 / step - 1e-9); k * step <= t0 + dt + 1e-9; k++) { const c = Math.cos(k * step), n = Math.sin(k * step), q = c * ey - n * ex, r = Math.abs(q) > 1e-9 ? x / q : 0, i = (k % N + N) % N; if (r > R[i]) R[i] = Math.min(r, Math.max(Math.hypot(...a), Math.hypot(...b))); }
+    };
+    for (const { i: [a, b, c] } of m.faces) { edge(P[a], P[b]); edge(P[b], P[c]); edge(P[c], P[a]); }
+    const L = Array.from(R, (r, k) => [r * Math.cos(k * step), r * Math.sin(k * step)]), pts = [];
+    L.forEach((a, k) => { const b = L[(k + 1) % N], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .35)); for (let i = 0; i < n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); });
+    return { pts, reach: Math.max(...R) };
   }
-  // A ship against an asteroid, once per tick while they touch. The rock pushes back like a spring. On a light ship it is stiff and gives the speed back: the ship bounces off.
-  // On a heavy ship it is soft and gives little back: the ship digs in, and the rock holds it in jerks. The game works this out on its server; the wiki only says that mass decides,
-  // so the numbers here are estimates. Returns the touch (place, direction off the rock, depth, speed into the rock, how much it grinds: 0 .. 1) or null.
+  // A ship against an asteroid, once per tick while they touch. The rock pushes back like a spring: stiff for a light ship, soft for a heavy one, which digs in while the rock holds it in
+  // jerks. give: how much of the rock is left (1 .. 0): a worn rock yields. The game works this out on its server; the wiki only says that mass decides, so the numbers here are estimates.
+  // Returns the touch or null: ox, oy (direction off the rock), depth, speed into the rock, grind (0 .. 1: how much a ship of this mass grinds instead of bouncing), face (every point of the outline that is in the rock).
   const grindOf = mass => Math.max(0, Math.min(1, (mass - 120) / 280));
-  function bump(hull, s, mass, r, rnd = Math.random) {
-    const c = Math.cos(s.r), n = Math.sin(s.r), dx = r.x - s.x, dy = r.y - s.y, px = dx * c + dy * n, py = dy * c - dx * n; let best = Infinity, bx = 0, by = 0, inside = hull.length > 2;
-    hull.forEach((a, i) => {
-      const b = hull[(i + 1) % hull.length], ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1))), qx = a[0] + t * ex, qy = a[1] + t * ey, d = Math.hypot(px - qx, py - qy);
-      if (d < best) { best = d; bx = qx; by = qy; } if (ex * (py - a[1]) - ey * (px - a[0]) < 0) inside = false;
-    });
-    const R = .92 * r.r, depth = R - (inside ? -best : best); if (!(depth > 0)) return null;
-    let ux = bx - px, uy = by - py; const l = Math.hypot(ux, uy), sign = inside ? -1 : 1; if (l < 1e-9) { ux = -1; uy = 0; } else { ux *= sign / l; uy *= sign / l; }
-    const ox = ux * c - uy * n, oy = ux * n + uy * c, vn = s.vx * ox + s.vy * oy, g = grindOf(mass);     // o: from the rock towards the ship
-    const push = Math.min(.8, 2160 / (mass * mass)) * depth * (vn > 0 ? .85 - .75 * g : 1);
+  function bump(hull, s, mass, r, give = 1, rnd = Math.random) {
+    const c = Math.cos(s.r), n = Math.sin(s.r), dx = r.x - s.x, dy = r.y - s.y, R = .92 * r.r; if (Math.hypot(dx, dy) > hull.reach + R) return null;
+    const px = dx * c + dy * n, py = dy * c - dx * n, Q = hull.pts, face = []; let best = Infinity, near = Q[0], inside = false, sx = 0, sy = 0, sum = 0;
+    for (let i = 0, a = Q[Q.length - 1]; i < Q.length; a = Q[i++]) {
+      const q = Q[i], ex = q[0] - px, ey = q[1] - py, d = Math.hypot(ex, ey) || 1e-9; if (d < best) { best = d; near = q; }
+      if (a[1] > py !== q[1] > py && px < (q[0] - a[0]) * (py - a[1]) / (q[1] - a[1]) + a[0]) inside = !inside;
+      if (d < R) { const w = R - d; sx += w * ex / d; sy += w * ey / d; sum += w; face.push({ x: s.x + q[0] * c - q[1] * n, y: s.y + q[0] * n + q[1] * c, out: Math.atan2(ey, ex) + s.r }); }
+    }
+    if (!inside && !face.length) return null;
+    // off the rock: the mean over the whole touching side, so a rock that fits between two claws is held by both and only pushed out at the front; once its middle is inside the outline, the short way out
+    let ux, uy; if (inside) { ux = (px - near[0]) / best; uy = (py - near[1]) / best; } else { ux = sx / sum; uy = sy / sum; }
+    if (!face.length) face.push({ x: s.x + near[0] * c - near[1] * n, y: s.y + near[0] * n + near[1] * c, out: Math.atan2(uy, ux) + s.r });
+    const ox = ux * c - uy * n, oy = ux * n + uy * c, vn = s.vx * ox + s.vy * oy, g = grindOf(mass), depth = inside ? R + best : R - best;
+    const push = Math.min(.8, 2160 / (mass * mass)) * (.25 + .75 * give) * depth * (vn > 0 ? .85 - .75 * g : 1);
     s.vx += ox * push; s.vy += oy * push;
     const hold = 1 - g * Math.min(1, depth) * (rnd() < .3 ? .3 : .02); s.vx *= hold; s.vy *= hold;
-    return { x: r.x + ox * R, y: r.y + oy * R, out: Math.atan2(oy, ox), depth, speed: Math.max(0, -vn), grind: g, rock: r };
+    return { ox, oy, depth, speed: Math.max(0, -vn), grind: g, face, rock: r };
+  }
+  // A blow (h: from bump): when a ship meets the rock, and again and again as long as it presses on. It throws a light ship back and jolts a heavy one, so no ship comes to rest in a rock. Returns the damage to the rock.
+  const BEAT = 24;                                             // ticks from one blow to the next while the ship presses on
+  function strike(h, s, mass, top, pressing) {
+    const g = h.grind, vn = s.vx * h.ox + s.vy * h.oy, want = Math.max(.8 * h.speed, pressing ? .6 * top : 0), dv = Math.max(0, want - vn) * (1 - g) * (1 - g) + (pressing ? .12 * top * g : 0), v = Math.max(h.speed, pressing ? .3 * top : 0);
+    s.vx += dv * h.ox; s.vy += dv * h.oy; return mass * v * v;
   }
 
   // The map: squares of 10 x 10 units, each with at most one asteroid, whose radius is at most 5. Worked out from the square's numbers, so the field has no end and is always the same.
@@ -165,8 +183,7 @@
   // How much damage an asteroid takes before it breaks. The game keeps the number on its server, so this is an estimate: 12 for the smallest, 300 for the largest.
   const health = r => 12 * r * r;
   const BACK = 60 * TICK;                                      // a broken asteroid is back after a minute (wiki), growing during its last second
-  // The damage a ship does to a rock it touches (h: from bump): a blow by mass and speed, and for a heavy ship every tick of grinding
-  const ramDamage = (h, mass, first, pushing) => (first ? mass * h.speed * h.speed : 0) + (pushing ? 1.5 * h.grind * Math.min(3, h.depth) : 0);
+  const grindDamage = h => 1.5 * h.grind * Math.max(.6, Math.min(3, h.depth));       // what a heavy ship that presses on wears off the rock in one tick
   // length (nose to tail) and width of a built model, in map units
   const extent = m => (m && m.bounds ? { length: (m.bounds.hi[0] - m.bounds.lo[0]) * m.unit, width: (m.bounds.hi[1] - m.bounds.lo[1]) * m.unit } : null);
 
@@ -189,7 +206,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, lifeOf, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, sparkAt, cost, trigger, pulse, outline, bump, kickLean, swing, health, BACK, ramDamage, rock, extent, boulder };
+  return { TICK, lifeOf, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, sparkAt, cost, trigger, pulse, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder };
 });
 
 /* ---------- the page ---------- */
@@ -268,7 +285,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], chunks: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, shake: 0, touched: -99, tick: 0, flame: 0, cam: { x: 0, y: 0, vx: 0, vy: 0, zoom: 0 }, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], chunks: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, vx: 0, vy: 0, zoom: 0 }, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -293,7 +310,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function hurt(r, damage) {
     const w = F.hurt.get(r.key) || { hp: C.health(r.r), back: 0 }; if (w.back) return; F.hurt.set(r.key, w);
     w.hp -= damage; if (w.hp > 0) return;
-    w.back = F.tick + C.BACK; F.shake = Math.max(F.shake, Math.min(1, r.r / 4));
+    w.back = F.tick + C.BACK;
     for (const out of [0, Math.PI]) flash({ x: r.x, y: r.y, out }, 10 * r.r * r.r);
     for (let i = 0, n = 5 + Math.round(r.r); i < n; i++) {
       const a = 2 * Math.PI * (i + Math.random()) / n, v = (2 + 5 * Math.random()) * Math.sqrt(r.r), d = .5 * r.r;
@@ -313,22 +330,24 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (l) { l.x = h.x; l.y = h.y; l.out = h.out; l.power = Math.min(5, Math.max(p, l.power + .3 * p)); } else F.lights.push({ x: h.x, y: h.y, out: h.out, power: p });
     if (F.lights.length > 8) F.lights = F.lights.sort((a, b) => b.power - a.power).slice(0, 8);
   }
-  // the ship against the asteroids around it: a blow throws sparks and shakes the view, a heavy ship keeps grinding
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // the ship against the asteroids around it: sparks and light along the whole side that touches
+  function along(face, n, damage) { for (let i = 0; i < n; i++) flash(face[Math.floor((i + Math.random()) * face.length / n)], damage); }
   function crash() {
-    const { s } = F, R = F.reach, a = v => Math.floor((v - R) / 10), b = v => Math.floor((v + R) / 10);
+    const { s, u, p } = F, R = F.hull.reach, a = v => Math.floor((v - R) / 10), b = v => Math.floor((v + R) / 10), way = u.thrust || s.dash ? 1 : u.back ? -1 : 0;
     for (let i = a(s.x); i <= b(s.x); i++) for (let j = a(s.y); j <= b(s.y); j++) {
-      const r = rockAt(i, j), h = r && C.bump(F.hull, s, F.p.mass, r); if (!h) continue;
-      const v = Math.hypot(s.vx, s.vy), first = F.tick - F.touched > 10, rub = h.grind * Math.min(1, (h.speed + v) * 12); F.touched = F.tick;
-      if (first && h.speed > .08) { flash(h, Math.min(120, 1.2 * F.p.mass * h.speed * h.speed)); F.shake = Math.max(F.shake, Math.min(1, .3 + h.speed)); }
-      else if (rub > .1 && F.tick % 3 === 0) { flash(h, 1 + 5 * rub); F.shake = Math.max(F.shake, .4 * rub); }
-      hurt(r, C.ramDamage(h, F.p.mass, first, F.u.thrust || F.u.back || s.dash || v > .05));
+      const r = rockAt(i, j); if (!r) continue; const w = F.hurt.get(r.key), h = C.bump(F.hull, s, p.mass, r, w ? w.hp / C.health(r.r) : 1); if (!h) continue;
+      const t = F.contacts.get(r.key) || { last: -99, hit: -99 }, fresh = F.tick - t.last > 6, press = way !== 0 && way * (Math.cos(s.r) * h.ox + Math.sin(s.r) * h.oy) < .15, v = Math.hypot(s.vx, s.vy), wide = Math.max(1, Math.min(7, Math.round(h.face.length * .3)));
+      t.last = F.tick; F.contacts.set(r.key, t); let damage = 0;
+      if (fresh && (press || h.speed > .06) || press && F.tick - t.hit >= C.BEAT) { t.hit = F.tick; damage = C.strike(h, s, p.mass, s.dash ? p.dash.speed : p.speed, press); along(h.face, wide, Math.min(90, damage) / Math.sqrt(wide)); }
+      if (press || v > .05) { damage += C.grindDamage(h); if (h.grind > .1 && F.tick % 3 === 0) along(h.face, Math.ceil(wide / 2), 1 + 4 * h.grind); }
+      if (damage) hurt(r, damage);
     }
+    if (F.tick % 60 === 0) F.contacts.forEach((t, k) => { if (F.tick - t.last > 60) F.contacts.delete(k); });
   }
   function tick() {
-    const { s, u, p } = F; F.tick++;
+    const { s, u, p } = F; F.tick++; F.was = { x: s.x, y: s.y, r: s.r, cx: F.cam.x, cy: F.cam.y };
     if (F.turn) u.aim = s.r + F.turn * Math.PI / 2;
-    C.step(p, s, u); F.shake *= .85; if (rocks) crash();
+    C.step(p, s, u); if (rocks) crash();
     const kicks = [];
     if (u.fire) for (const q of C.trigger(F.guns, s, F.tick, up)) {
       q.v.shots.forEach((o, j) => F.queue.push({ q, j, at: F.tick + Math.round(o.delay * C.TICK) })); kicks.push(q.g);
@@ -345,18 +364,21 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     for (const l of F.lights) l.power *= .9;
     F.lights = F.lights.filter(l => l.power > .02);
     F.flame += ((u.thrust || s.dash ? 1 : 0) - F.flame) * .15;
-    const c = F.cam; let dx = s.x + 30 * s.vx - c.x, dy = s.y + 30 * s.vy - c.y;            // the camera looks half a second ahead of the ship, as in the game
+    // the camera is drawn after the ship by a soft spring, as in the game, but looks less far ahead (the game: 30 ticks), so the ship runs ahead of the middle and the view catches up
+    const c = F.cam; let dx = s.x + 8 * s.vx - c.x, dy = s.y + 8 * s.vy - c.y;
     const l = Math.hypot(dx, dy); if (l > 100) { dx *= 100 / l; dy *= 100 / l; }
     c.vx = (c.vx + .02 * dx) * .7; c.vy = (c.vy + .02 * dy) * .7; c.x += c.vx; c.y += c.vy; c.zoom += (F.zoomTo - c.zoom) * .005;
   }
   function scene(t) {
-    const { s, cam } = F, cv = viewer.canvas, high = 70, half = high * Math.tan(Math.min(2.6, Math.PI / 8 * cam.zoom)), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
-    const jolt = () => (calm.matches || F.shake < .02 ? 0 : (Math.random() - .5) * F.shake), items = [{ model: F.model, x: s.x + .3 * jolt(), y: s.y + .3 * jolt(), r: s.r, k: F.model.unit, lean: F.lean, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
+    // the picture falls between two ticks: everything is drawn where it was at that moment, so it moves evenly on every screen
+    const m = F.mix, o = F.was || { x: F.s.x, y: F.s.y, r: F.s.r, cx: F.cam.x, cy: F.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / C.TICK, then = q => ({ ...q, age: Math.max(0, q.age - late) });
+    const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = 70, half = high * Math.tan(Math.min(2.6, Math.PI / 8 * cam.zoom)), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
+    const items = [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)];
     const [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
     if (rocks) for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const r = rockAt(i, j); if (r) items.push({ model: boulders[r.id % 4], x: r.x, y: r.y, r: r.id, k: r.r, spin: r.id + t / 9000, rock: true }); }
-    for (const q of F.chunks) { const [x, y, z] = C.sparkAt(q); items.push({ model: boulders[q.id % 4], x, y, z, r: q.id, k: q.r * Math.min(1, 3 * (1 - q.age / q.life)) + 1e-3, spin: q.id + 5 * q.age, rock: true }); }
+    for (const q of F.chunks.map(then)) { const [x, y, z] = C.sparkAt(q); items.push({ model: boulders[q.id % 4], x, y, z, r: q.id, k: q.r * Math.min(1, 3 * (1 - q.age / q.life)) + 1e-3, spin: q.id + 5 * q.age, rock: true }); }
     for (let i = x0; i <= x1 + 1; i++) lines.push([i * 10, (y0 - 1) * 10, i * 10, (y1 + 2) * 10, i % 5 ? .045 : .1]);
     for (let j = y0; j <= y1 + 1; j++) lines.push([(x0 - 1) * 10, j * 10, (x1 + 2) * 10, j * 10, j % 5 ? .045 : .1]);
     for (const [z, q, a] of [[-60, 16, .7], [-150, 22, .4]]) {
@@ -364,14 +386,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const h = Math.abs(Math.sin(i * 12.99 + j * 78.23 + z)) * 43758.5 % 1, h2 = h * 97 % 1; dots.push([(i + h) * q, (j + h2) * q, z, 1 + 1.4 * h2, a * (.4 + .6 * h)]); }
     }
     const shots = [];
-    for (const q of F.shots) {
+    for (const q of F.shots.map(then)) {
       const [x, y] = C.shotAt(q), [hx, hy] = tip(q);
       shots.push(hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, q.life) * q.dim, q.size, q.seed, q.age / q.life);
     }
     const sparks = [];                                          // x, y, z, radius, red, green, blue: added light
     for (const l of F.lights) { const e = l.power, b = Math.min(1, e); sparks.push(l.x, l.y, 1, 2.5 + 1.5 * e, .3 * b, .115 * b, .02 * b, l.x, l.y, 1.5, .5 + .35 * e, b, .7 * b, .3 * b); }
-    for (const q of F.sparks) { const h = 1 - q.age / q.life, [x, y, z] = C.sparkAt(q); sparks.push(x, y, z, q.size * (.5 + .5 * h), Math.min(1, 2 * h), .95 * Math.pow(h, 1.2), .55 * h * h * h); }      // white-yellow, then orange, then a dying red
-    return { x: cam.x + jolt(), y: cam.y + jolt(), half, high, items, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
+    for (const q of F.sparks.map(then)) { const h = 1 - q.age / q.life, [x, y, z] = C.sparkAt(q); sparks.push(x, y, z, q.size * (.5 + .5 * h), Math.min(1, 2 * h), .95 * Math.pow(h, 1.2), .55 * h * h * h); }      // white-yellow, then orange, then a dying red
+    return { x: cam.x, y: cam.y, half, high, items, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
     if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy);
@@ -384,6 +406,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function advance(t) {                                         // as many ticks as time has passed (at most a tenth of a second: a page that was away does not catch up)
     F.rest += Math.min(.1, F.last ? (t - F.last) / 1000 : 0) * C.TICK; F.last = t;
     while (F.rest >= 1) { F.rest--; tick(); }
+    F.mix = F.rest;
   }
   function frame(t) {
     if (!F) return; F.raf = requestAnimationFrame(frame);
@@ -440,5 +463,5 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     try { if (localStorage.getItem('ship-studio:real') === '1') setReal(true, false); } catch (e) {}
   }
   return { init, drawSizes, setCompare: s => { setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F,
-    test: { state: () => F, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
+    test: { state: () => F, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
 })();
