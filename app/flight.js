@@ -287,7 +287,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
 
   /* ----- Test flight ----- */
-  let A = null;                                                // the aliens (aliens.js, which comes after this file)
+  let A = null, P = null, run = null;                          // the aliens and the pods (aliens.js and pods.js, which come after this file); run: runs code in a worker
   let F = null, up = 1, mod = 1.2, rocks = true;
   const boulders = [];
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
@@ -323,14 +323,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, foes: [], bolts: [], kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], foes: [], bolts: [], kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
   }
   function stop() {
-    if (!F) return; cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); F = null;
-    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); $('alienBox').hidden = true; $('fBattle').hidden = true; $('fAliens').setAttribute('aria-expanded', 'false');
+    if (!F) return; cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); for (const k in P.TYPES) viewer.dropMesh(StudioPods.model(k)); F = null;
+    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); $('alienBox').hidden = $('podBox').hidden = true; $('fPods').setAttribute('aria-expanded', 'false'); $('fBattle').hidden = true; $('fAliens').setAttribute('aria-expanded', 'false');
   }
   function marks() {                                            // the switches of the flight box
     document.querySelectorAll('#flightHud [data-up]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.up === up)));
@@ -354,7 +354,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
   function fly(q) {                                            // one tick of a shot; false: it is gone
     const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
-    const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = F.foes.length && A.struck(a, b, F.foes.map(A.body));
+    const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = F.foes.length && !q.mine && A.struck(a, b, F.foes.map(A.body));
     if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { const foe = f.body.alien; flash(f, q.damage); if (A.wound(foe, q.damage, q.a)) destroy(foe); return false; }
     if (!h) return true;
     flash(h, q.damage); hurt(h.rock, q.damage); return false;
@@ -381,15 +381,32 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const out = A.remains(foe); A.ring(out.length, foe.x, foe.y, .5 * A.size(foe)).forEach(([x, y], k) => put(foe.kit, out[k][1], x, y, true));
     if (!F.foes.length) viewer.toast('All aliens are destroyed'); tally();
   }
+  /* ----- pods ----- */
+  function setPods(type, n) {                                  // as many of this kind as asked for; there is no limit in a test flight
+    F.want[type] = n = Math.max(0, Math.floor(n) || 0); const own = F.pods.filter(p => p.type === type);
+    if (own.length > n) { const gone = new Set(own.slice(n)); F.pods = F.pods.filter(p => !gone.has(p)); }
+    const s = F.s; for (let k = own.length; k < n; k++) { const p = P.make(type, s), to = P.place(p, k, n, s, F.hull.reach, F.tick, null); p.x += (to.x - p.x) * .3; p.y += (to.y - p.y) * .3; p.next = F.tick + 60 * k / n; F.pods.push(p); }
+    podBox(); const now = F;
+    if (n) StudioPods.load(run).then(real => { if (F === now && !real && !F.told) { F.told = true; viewer.toast('The pod models could not be read from the game: plain shapes stand in'); } });
+  }
+  function podBox() { document.querySelectorAll('#podBox input').forEach(i => { if (i !== document.activeElement) i.value = F.pods.filter(p => p.type === i.dataset.pod).length; }); $('podClear').disabled = !F.pods.length; }
+  function escort() {                                          // one tick of all pods
+    const s = F.s, size = F.hull.reach, see = P.nearest(F.foes, s, size, P.SEE), near = P.nearest(F.foes, s, size, P.GUARD), n = { attack: 0, defense: 0, mining: 0 }, k = { ...n }; for (const p of F.pods) n[p.type]++;
+    for (const p of F.pods) {
+      const foe = p.type === 'defense' ? near : see; P.step(p, k[p.type]++, n[p.type], s, size, F.tick, foe);
+      const q = P.shoot(p, foe, F.u.fire, F.tick); if (q) F.podShots.push(q);
+    }
+  }
+  function breakPod(p) { F.pods.splice(F.pods.indexOf(p), 1); F.sparks.push(...C.explosion({ x: p.x, y: p.y, r: 1.2 })); glow({ x: p.x, y: p.y, out: 0 }, 1.5); podBox(); }
   function suffer(damage) {                                    // damage to the ship itself
     if (!open()) return; F.shield -= damage; if (F.shield > 0) return;
-    F.shield = 0; F.lost++; F.down = GONE; F.queue = []; Object.assign(F.s, { vx: 0, vy: 0, dash: false }); tally();
+    F.shield = 0; F.lost++; F.pods.slice().forEach(breakPod); F.down = GONE; F.queue = []; Object.assign(F.s, { vx: 0, vy: 0, dash: false }); tally();
     F.sparks.push(...C.explosion({ x: F.s.x, y: F.s.y, r: Math.max(1.5, Math.min(7, F.hull.reach)) })); glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); viewer.toast('Your ship was destroyed; it is back in 3 seconds');
   }
   const tally = () => { $('fFoes').textContent = F.foes.length; $('fKills').textContent = F.kills; $('fLost').textContent = F.lost; $('alienClear').disabled = !F.foes.length; };
   function battle() {
     const s = F.s, t = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, on: open(), reach: F.hull.reach };
-    if (F.down) { if (--F.down === 0) { F.shield = F.arm.full; s.energy = F.p.energy; F.safe = SAFE; } } else F.shield = Math.min(F.arm.full, F.shield + F.arm.back);
+    if (F.down) { if (--F.down === 0) { F.shield = F.arm.full; s.energy = F.p.energy; F.safe = SAFE; for (const type in F.want) setPods(type, F.want[type]); } } else F.shield = Math.min(F.arm.full, F.shield + F.arm.back);
     if (F.safe > 0) F.safe--;
     for (const a of F.foes.slice()) {
       const young = A.step(a, t, F.foes); if (young && F.young) A.ring(young.length, a.x, a.y, .8 * A.size(a)).forEach(([x, y], k) => put(F.young, young[k][1], x, y, true)), tally();
@@ -401,8 +418,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     }
     F.bolts = F.bolts.filter(q => {
       const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
-      const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = open() && A.struck(a, b, [mine()], C.leastShot(q.damage).thick / 3);
-      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); suffer(q.damage); return false; }
+      const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = !F.down && A.struck(a, b, [...F.pods.map(P.body), ...(open() ? [mine()] : [])], C.leastShot(q.damage).thick / 3);
+      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); const p = f.body.pod; if (!p) suffer(q.damage); else if ((p.shield -= q.damage) <= 0) breakPod(p); return false; }
       if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
       return true;
     });
@@ -442,7 +459,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     }
     F.queue = F.queue.filter(o => { if (o.at > F.tick) return true; F.shots.push(C.shot(o.q.g, o.q.v, o.j, { ...s, ...o.from }, F.model.unit, up)); return false; });       // the bullets of a burst leave one after the other, all in the direction the ship had at the first
     for (const g of kicks) C.kickLean(F.lean, g, C.recoil(g, s));
-    C.swing(F.lean); if (F.fight) battle();
+    C.swing(F.lean); if (F.pods.length && !F.down) escort(); if (F.fight) battle();
+    F.podShots = F.podShots.filter(fly);
     if (F.tick % 60 === 0) F.hurt.forEach((w, k) => { if (w.back && w.back < F.tick) F.hurt.delete(k); });
     F.shots = F.shots.filter(fly); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
     for (const q of F.sparks) q.age += 1 / C.TICK;
@@ -458,6 +476,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfView(cam.zoom), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
     const items = F.down || F.safe > 0 && F.safe % 16 < 6 ? [] : [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
+    if (!F.down) for (const p of F.pods) items.push({ model: StudioPods.model(p.type), x: p.x - p.vx * (1 - m), y: p.y - p.vy * (1 - m), z: p.z, r: p.r, k: StudioPods.model(p.type).unit });
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)];
     const [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
     if (rocks) for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const r = rockAt(i, j); if (r) items.push({ model: boulders[r.id % 4], x: r.x, y: r.y, r: r.id, k: r.r, spin: r.id + t / 9000, rock: true }); }
@@ -470,6 +489,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ten = q => { const [x, y] = C.shotAt(q), [hx, hy] = tip(q); return [hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, q.life) * q.dim, q.size, q.seed, q.age / q.life]; };
     const shots = F.shots.map(then).flatMap(ten), bolts = new Map();        // the shots of the aliens, by colour
     for (const q of F.bolts.map(then)) { if (!bolts.has(q.hue)) bolts.set(q.hue, []); bolts.get(q.hue).push(...ten(q)); }
+    const small = F.podShots.map(then).flatMap(ten);
     const foes = F.foes.map(a => ({ kit: a.kit, x: a.x - a.vx * (1 - m), y: a.y - a.vy * (1 - m), z: -1, r: A.heading(a), k: Math.max(.001, a.s.scale * A.grown(a)), lean: a.lean, roll: a.roll, hue: a.s.hue, glow: Math.max(0, a.shield / a.s.shield), wide: Math.max(1.2, A.size(a)) }));
     const sparks = [];                                          // x, y, z, radius, red, green, blue: added light
     for (const l of F.lights) { const e = l.power, b = Math.min(1, e); sparks.push(l.x, l.y, 1, 2.5 + 1.5 * e, .3 * b, .115 * b, .02 * b, l.x, l.y, 1.5, .5 + .35 * e, b, .7 * b, .3 * b); }
@@ -478,7 +498,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       const dx = a.x - cam.x, dy = a.y - cam.y, f = Math.max(Math.abs(dx) / (wide - 1), Math.abs(dy) / (half - 1)); if (f <= 1 + a.wide / half) continue;
       const w = k => Math.max(.06, Math.min(1, Math.abs(((a.hue / 60 + k) % 6) - 3) - 1)); sparks.push(cam.x + dx / f, cam.y + dy / f, 0, 1.1, w(0), w(4), w(2));
     }
-    return { x: cam.x, y: cam.y, half, high, items, foes, bolts: [...bolts], shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
+    return { x: cam.x, y: cam.y, half, high, items, foes, bolts: [...bolts], small, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
     if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy);
@@ -541,14 +561,18 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const list = $('alienType'), level = $('alienLevel'), done = () => viewer.canvas.focus({ preventScroll: true });
     for (const code in A.TYPES) list.add(new Option(A.TYPES[code].name, code));
     const fill = () => { level.replaceChildren(...Array.from({ length: A.levels(+list.value) }, (_, k) => { const s = A.stats(+list.value, k + 1); return new Option(A.colour(s.hue) + ' · shield ' + s.shield, k + 1); })); };
-    fill(); list.onchange = fill; $('fAliens').onclick = () => { const b = $('alienBox'); b.hidden = !b.hidden; $('fAliens').setAttribute('aria-expanded', String(!b.hidden)); };
+    fill(); list.onchange = fill; const boxes = [['fAliens', 'alienBox'], ['fPods', 'podBox']];        // one box at a time
+    for (const [id] of boxes) $(id).onclick = () => { for (const [i, b] of boxes) { $(b).hidden = i !== id || !$(b).hidden; $(i).setAttribute('aria-expanded', String(!$(b).hidden)); } };
+    document.querySelectorAll('#podBox [data-add]').forEach(b => { const i = b.parentElement.querySelector('input'); b.onclick = () => { setPods(i.dataset.pod, F.pods.filter(p => p.type === i.dataset.pod).length + +b.dataset.add); done(); }; });
+    document.querySelectorAll('#podBox input').forEach(i => { i.onchange = () => { i.blur(); setPods(i.dataset.pod, +i.value); }; });
+    $('podClear').onclick = () => { for (const type in P.TYPES) setPods(type, 0); done(); };
     $('alienGo').onclick = () => { summon(+list.value, +level.value, +$('alienCount').value); $('alienBox').hidden = true; $('fAliens').setAttribute('aria-expanded', 'false'); done(); };
     $('alienClear').onclick = () => { F.foes = []; F.bolts = []; tally(); done(); };
     $('fEnd').onclick = stop; $('fCmp').onclick = () => { release(); pick(); }; $('fNoCmp').onclick = () => { setCompare(null); marks(); };
   }
 
   function init(o) {
-    A = window.AlienCore; viewer = o.viewer; getShip = o.getShip; pick = o.pick;
+    A = window.AlienCore; P = window.PodCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick;
     $('realBtn').onclick = () => { if (F) stop(); setReal(!viewer.isReal()); }; $('flyBtn').onclick = toggle;
     $('cmpBtn').onclick = pick; $('cmpOff').onclick = () => setCompare(null);
     viewer.onShow(() => { if (F) read(); else sizes(); });
@@ -556,5 +580,5 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     try { if (localStorage.getItem('ship-studio:real') === '1') setReal(true, false); } catch (e) {}
   }
   return { init, drawSizes, setCompare: s => { setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F,
-    test: { state: () => F, summon, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
+    test: { state: () => F, summon, setPods, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
 })();
