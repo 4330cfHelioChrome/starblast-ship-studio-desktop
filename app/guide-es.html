@@ -231,6 +231,9 @@
 <tr><td><kbd>Esc</kbd></td><td>Volver al editor</td></tr>
 </table>
 <p>En una pantalla táctil, un dedo sobre la vista dirige y acelera, y <b>Fire</b> y <b>RCS</b> son botones. El cuadro muestra la velocidad máxima, el tiempo hasta el 90 % de ella, el tiempo de media vuelta, y la velocidad y energía del momento. Cambia entre sin mejoras y con todas, o cambia una estadística en Properties mientras vuelas: la nave responde al instante. El vuelo empieza con la velocidad de las partidas Team y Survival, donde las naves son 1,2 veces más rápidas; para los demás modos elige <b>Normal speed</b> en <b>Game mode</b>.</p>
+<p><b>El tamaño de la vista.</b> <b>⤢</b> amplía el vuelo a toda la ventana y lo devuelve a su panel; en el panel, Properties sigue a mano. En móviles y tabletas, y donde el panel es pequeño, el vuelo ocupa la ventana por sí solo; tu elección se recuerda. En una vista pequeña, las mejoras, el modo de juego, los asteroides y la segunda nave están en <b>Ajustes…</b>, y el cuadro solo muestra velocidad, escudo y energía; muestra todas las cifras mientras <b>Ajustes…</b> está abierto. <b>✕</b> termina el vuelo. Un móvil en vertical ve más lejos arriba y abajo; en horizontal, más a los lados.</p>
+<figure><img src="guide-img/flightphone.jpg" alt="El vuelo de prueba en un móvil: ocupa la pantalla, con Fire y RCS bajo el pulgar derecho." loading="lazy"><figcaption>El vuelo de prueba en un móvil: ocupa la pantalla, con Fire y RCS bajo el pulgar derecho.</figcaption></figure>
+
 <figure><img src="guide-img/flight.jpg" alt="Vuelo de prueba: la nave entre asteroides, con sus cifras." loading="lazy"><figcaption>Vuelo de prueba: la nave entre asteroides, con sus cifras.</figcaption></figure>
 
 <p>Los cañones disparan igual que con <b>Fire</b> en la vista 3D, solo que a la velocidad que tienen en el juego. Un disparo que da en un asteroide lanza chispas, y su destello ilumina los asteroides cercanos. Un cañón con <code>recoil</code> empuja la nave hacia atrás y le levanta el morro como un arma real: cuanto más fuerte el retroceso, más, sea cual sea la masa de la nave. Los disparos de una ráfaga (U-Pulsar, U-Fusion) vuelan todos en una misma dirección, aunque la nave gire. Los dos cañones de un par disparan a la vez y se turnan cuando la energía solo alcanza para uno. El <code>type</code> 1 de cañón es un stream de disparos ligeros; el 2, un pulse: un solo disparo potente. En una nave con pulse, la barra de energía brilla cuando está listo y se apaga mientras carga.</p>
@@ -239,10 +242,26 @@
 <figure><img src="guide-img/aliens.jpg" alt="Una batalla: la nave entre aliens del juego." loading="lazy"><figcaption>Una batalla: la nave entre aliens del juego.</figcaption></figure>
 
 <p><b>Aliens…</b> llama a los aliens del juego: elige uno de los 11 tipos, su nivel (lo indica el color, como en el juego) y cuántos, y pulsa <b>Invocar</b>. Llegan por todos lados y te atacan. Ahora cuenta el <b>Escudo</b> de la nave: se recupera al ritmo de sus estadísticas y, al llegar a cero, la nave estalla y vuelve a los tres segundos. Tus disparos y los choques de una nave pesada desgastan al alien; su brillo se apaga y una barra muestra lo que le queda. Algunos se dividen al ser destruidos, y la Fortress amarilla suelta Crabs. Un punto de color en el borde de la vista señala a un alien que está fuera. <b>Quitar</b> los retira a todos.</p>
+<p>Los tipos, con el escudo de cada nivel, del más bajo al más alto:</p>
+<table class="keys">
+<tr><td><b>Chicken</b><br>escudo 10 / 20 / 50 / 1000</td><td>Gira alrededor de la nave y dispara en todas direcciones. Los niveles 2 y 4 se dividen en otros más pequeños.</td></tr>
+<tr><td><b>Crab</b><br>escudo 30 / 60 / 120</td><td>Ataca pasando junto a la nave. Los niveles 2 y 3 se dividen.</td></tr>
+<tr><td><b>Fortress</b><br>escudo 1200 / 2500</td><td>Gira alrededor de la nave, lenta y resistente. La amarilla suelta Crabs.</td></tr>
+<tr><td><b>Caterpillar</b><br>escudo 50</td><td>Viene directa hacia ti; casi no hace daño.</td></tr>
+<tr><td><b>Candlestick</b><br>escudo 80 / 80 / 80</td><td>Pasadas rápidas con cinco cañones en línea. El nivel 3 se divide.</td></tr>
+<tr><td><b>Hirsute</b><br>escudo 1500 / 2500</td><td>Pasadas lentas con disparos pesados.</td></tr>
+<tr><td><b>Piranha</b><br>escudo 40 / 75 / 120 / 1750</td><td>Se alinea y embiste: muévete siempre de lado. Los niveles 2 y 3 se dividen.</td></tr>
+<tr><td><b>Pointu</b><br>escudo 80 / 100 / 150</td><td>Pequeño y rápido, con un chorro veloz de disparos.</td></tr>
+<tr><td><b>Fork</b><br>escudo 100 / 200 / 300</td><td>Pasadas con cuatro cañones en línea.</td></tr>
+<tr><td><b>Saucer</b><br>escudo 1000 / 2500 / 4000</td><td>Gira alrededor de la nave; dispara poco, pero muy fuerte.</td></tr>
+<tr><td><b>Boss</b><br>escudo 5000 / 10000</td><td>Se vuelve despacio hacia ti y un disparo basta para casi cualquier nave: quédate detrás.</td></tr>
+</table>
+<p><b>Para una primera batalla</b>, invoca dos Chickens verdes, vuela siempre de lado y dispara cuando tengas uno delante; a una nave que no se detiene le dan mucho menos. Vigila la barra de escudo y aléjate para que se recupere. Después prueba un nivel más alto, más aliens u otro tipo: se suman, hasta 40. Los grandes piden una nave fuerte o unos cuantos pods de ataque.</p>
 <p>Los modelos se leen en directo del servidor del juego y nunca se guardan aquí; pertenecen a Starblast.io (Neuronality). Sin conexión los sustituye una forma simple. Su escudo, daño, velocidad y tamaño son los números del juego. Cómo eligen el camino, cuándo disparan, cuánto daña un choque y qué sale de ellos es una estimación, en parte según la wiki. No hay gemas, misiles ni minas.</p>
 <figure><img src="guide-img/pods.jpg" alt="Pods: tres de ataque, cuatro de defensa y tres mineros alrededor de una nave." loading="lazy"><figcaption>Pods: tres de ataque, cuatro de defensa y tres mineros alrededor de una nave.</figcaption></figure>
 
 <p><b>Pods…</b> da pods a la nave, tantos como quieras: usa <b>−</b> y <b>+</b> o escribe un número. Un <b>pod de ataque</b> va detrás de la nave y dispara solo a los aliens a su alcance (5 de daño, dos veces por segundo). Un <b>pod de defensa</b> gira alrededor de la nave y se pone entre ella y un alien que se acerca, así que recibe los disparos (escudo 150). Un <b>pod minero</b> va detrás y dispara hacia delante mientras la nave dispara (10 de daño por segundo); desgasta asteroides y no daña a los aliens. Los pods de un mismo tipo disparan por turnos, a intervalos iguales: dos mineros cada medio segundo, cuatro cada cuarto de segundo. Los disparos de los aliens destruyen los pods, que no se reparan; cuando la nave es destruida, vuelven con ella.</p>
+<p>Para ver qué hace un pod, añade un tipo cada vez. Los de defensa se notan contra Crabs y Pointus, los de ataque contra todo lo que te rodea, los mineros en los asteroides grandes: apunta la nave a la roca y mantén el disparo. Poner un número a 0, o <b>Quitar</b>, retira los pods.</p>
 <p>El juego solo permite unos pocos pods; el vuelo de prueba no tiene límite. Su recorrido, escudo, daño y cadencia son los del juego, y los modelos se leen en directo de él, no se guardan aquí. La distancia a la que ve un pod y la velocidad de su disparo son estimaciones.</p>
 
 <h2 id="reference">Imágenes de referencia</h2>
