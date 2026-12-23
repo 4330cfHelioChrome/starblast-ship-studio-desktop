@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxzteo9h"><script src="model.js?v=mxzteo9h"></script><script src="parse.js?v=mxzteo9h"></script><script src="textures.js?v=mxzteo9h"></script><script src="editor.js?v=mxzteo9h"></script><script src="ship-edit.js?v=mxzteo9h"></script><script src="templates.js?v=mxzteo9h"></script><script src="gif.js?v=mxzteo9h"></script><script src="dock.js?v=mxzteo9h"></script><script src="flight.js?v=mxzteo9h"></script><script src="aliens.js?v=mxzteo9h"></script><script src="pods.js?v=mxzteo9h"></script><script src="duel.js?v=mxzteo9h"></script>
-<script src="workspace.js?v=mxzteo9h"></script><script src="ui.js?v=mxzteo9h"></script><script src="lang.js?v=mxzteo9h"></script><script src="i18n.js?v=mxzteo9h"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxzto9pj"><script src="model.js?v=mxzto9pj"></script><script src="parse.js?v=mxzto9pj"></script><script src="textures.js?v=mxzto9pj"></script><script src="editor.js?v=mxzto9pj"></script><script src="ship-edit.js?v=mxzto9pj"></script><script src="templates.js?v=mxzto9pj"></script><script src="gif.js?v=mxzto9pj"></script><script src="dock.js?v=mxzto9pj"></script><script src="flight.js?v=mxzto9pj"></script><script src="aliens.js?v=mxzto9pj"></script><script src="pods.js?v=mxzto9pj"></script><script src="duel.js?v=mxzto9pj"></script>
+<script src="workspace.js?v=mxzto9pj"></script><script src="ui.js?v=mxzto9pj"></script><script src="lang.js?v=mxzto9pj"></script><script src="i18n.js?v=mxzto9pj"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -445,7 +445,7 @@ const viewer = (() => {
       uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
       void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vUv = aUv; vTile = aTile;
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
-      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha;
+      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha; uniform float uDark;      // uDark: 0 = as it is, 1 = black
       uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
       float tileH(vec4 t, vec2 loc) { loc = clamp(loc, vec2(0.004, 0.008), vec2(0.996, 0.992)); vec3 c = texture2D(uTex, vec2(mod(t.x + t.w + loc.x, 8.0), t.y + loc.y) / 8.0).rgb; return t.z > 0.5 ? min(c.g, c.b) : dot(c, vec3(0.299, 0.587, 0.114)); }
       float barH(float y) { return max(1.0 - smoothstep(0.008, 0.022, abs(y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(y - 0.62))); }
@@ -479,7 +479,7 @@ const viewer = (() => {
         float lit = abs(dot(nn, uLight));
         float sp = pow(abs(dot(nn, normalize(uLight + vec3(0.0, 0.0, 1.0)))), uShine) * uSpec;              // the shine of the material (on every surface, the ship colour too)
         vec3 c = col * (0.35 + 0.65 * lit) + uSpecCol * sp + shipC * glow * 0.5 * (1.0 - lit);             // lit dashes glow also on the shaded side
-        gl_FragColor = vec4(c, uAlpha); }`);
+        gl_FragColor = vec4(c * (1.0 - uDark), uAlpha); }`);
     fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
       void main() { vec3 p = uRot * (aPos - uMid); vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
@@ -685,6 +685,19 @@ const viewer = (() => {
     gl.depthMask(true); gl.disable(gl.BLEND);
     for (const name of ['aPos', 'aUv']) gl.disableVertexAttribArray(gl.getAttribLocation(fprog, name));
   }
+  // The highlight of a ship whose shield is hit: its own hull once more, a fifth larger, as added light in a pale ship color. Like the shield of the game it is bright along the edges and in
+  // a cross on every face and has a dark spot in each quarter, so the hull shows through. power: 0 .. 1
+  let shellProg = null;
+  function drawShell(b, v, power, tone) {
+    if (!shellProg) shellProg = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
+      void main() { vec3 p = uRot * (aPos * 1.2 - uMid); vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
+      `precision mediump float; varying vec2 vUv; uniform vec3 uTone;
+      void main() { vec2 q = abs(fract(vec2(vUv.x, clamp(vUv.y, 0.001, 0.999)) * 2.0) - 0.5) * 0.5; float e = max(q.x, q.y); gl_FragColor = vec4(uTone * mix(clamp((length(q) - 0.05) / 0.45, 0.0, 1.0), 1.0, smoothstep(0.215, 0.235, e)), 1.0); }`);
+    const c = hsv(tone / 360, .5, power); gl.useProgram(shellProg); setView(shellProg, v); gl.uniform3f(loc(shellProg, 'uTone'), c[0] / 255, c[1] / 255, c[2] / 255);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+    const at = [['aPos', b.pos, 3], ['aUv', b.uv, 2]].map(([name, x, n]) => { const l = gl.getAttribLocation(shellProg, name); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); return l; });
+    gl.drawArrays(gl.TRIANGLES, 0, b.n); gl.depthMask(true); gl.disable(gl.BLEND); at.forEach(l => gl.disableVertexAttribArray(l));
+  }
   // shots: bars built on the CPU in clip space, added light. sh: ten numbers each (see shots()), px: a point -> clip space, pxu: pixels per unit of the points
   function drawShots(sh, px, pxu, w, h, d, tone = hue) {
     if (!shotBuf) shotBuf = gl.createBuffer();
@@ -728,7 +741,7 @@ const viewer = (() => {
     gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
   }
   // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
-  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock }; shots: as from shots(), in map units (shotUnit: map units per model unit);
+  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock, lit (0 .. 1: the highlight of a shield that was hit) }; shots: as from shots(), in map units (shotUnit: map units per model unit);
   // foes: the aliens (kit, x, y, z, r, k, lean, roll, hue, glow, wide), bolts: their shots as [hue, shots] ('rival': those of the opponent in a duel, whose unit is rivalUnit); bars: the opponent, for the bar with its shield; small: the shots of the pods (unit 1);
   // sparks: 7 numbers each (x, y, z, radius, red, green, blue); lights: [x, y, z, power] of the hits, which light up the asteroids; dots / lines: the background
   function drawStage(S) {
@@ -747,9 +760,10 @@ const viewer = (() => {
     const seen = S.items.map(o => ({ o, v: view(o), b: meshOf(o.model) }));
     startHulls(); gl.uniform1f(loc(prog, 'uAlpha'), 1);
     for (const { o, v, b } of seen) {
-      if (o.rock) continue; paintHull(o.rival ? rivalHue() : hue); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+      if (o.rock) continue; paintHull(o.rival ? rivalHue() : hue); gl.uniform1f(loc(prog, 'uDark'), .5 * (o.lit || 0)); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
-    endHulls(); drawAliens(S.foes, view); drawRocks(seen.filter(q => q.o.rock), S);
+    gl.uniform1f(loc(prog, 'uDark'), 0); endHulls(); drawAliens(S.foes, view); drawRocks(seen.filter(q => q.o.rock), S);
+    for (const { o, v, b } of seen) if (o.lit > .02) drawShell(b, v, o.lit, o.rival ? rivalHue() : hue);
     for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85, o.rival ? rivalHue() : hue);
     if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * S.shotUnit, w, h, d);
     if (S.small.length) drawShots(S.small, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc, w, h, d);
