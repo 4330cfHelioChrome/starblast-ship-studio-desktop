@@ -6,7 +6,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const ctx = require('./ctx.js');
 
-const HOSTS = new Set(['4330cfheliochrome.github.io', 'raw.githubusercontent.com', 'bhpsngum.github.io']);
+const HOSTS = new Set(['4330cfheliochrome.github.io', 'raw.githubusercontent.com', 'bhpsngum.github.io', 'starblast.data.neuronality.com']);
 const MAX_ONE = 60 * 1024 * 1024, MAX_ALL = 300 * 1024 * 1024;
 const dir = () => path.join(app.getPath('userData'), 'offline');
 const keyOf = url => crypto.createHash('sha1').update(url).digest('hex');
