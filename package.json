@@ -1,6 +1,6 @@
 {
   "name": "starblast-ship-studio-desktop",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Starblast Ship Studio as a desktop program: a 3D editor for Starblast ship code.",
   "main": "main.js",
   "author": "4330cfHelioChrome",
