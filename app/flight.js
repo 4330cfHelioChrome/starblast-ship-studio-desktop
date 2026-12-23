@@ -20,6 +20,8 @@
       dash: d && typeof d === 'object' ? { speed: .004 * stat(d.speed, up) * mod, burst: .004 * stat(d.burst_speed, up) * mod, hold: keep(stat(d.acceleration, up)), start: stat(d.initial_energy, up), cost: stat(d.energy, up) / TICK, wait: TICK / Math.max(.1, stat(d.rate, up) || 1) } : null,
     };
   }
+  // what the ship can take from the aliens, and how much of it comes back in one tick
+  const armour = (ship, up = 1) => { const h = (ship && ship.specs && ship.specs.shield) || {}; return { full: Math.max(1, stat(h.capacity, up)), back: stat(h.reload, up) / TICK }; };
   const start = p => ({ x: 0, y: 0, vx: 0, vy: 0, r: Math.PI / 2, w: 0, energy: p.energy, dash: false, held: false, wait: 0 });
   const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
 
@@ -160,7 +162,7 @@
   }
 
   // The outline of a ship seen from above, in map units: x ahead, y to the left. As in the game it is a radius for every direction from the middle of the ship (so the gap between
-  // two claws stays open), here with 100 directions and points at most 0.35 apart. reach: the farthest point.
+  // two claws stays open), here with 100 directions and points at most 0.35 apart. reach: the farthest point, radii: the 100 numbers themselves.
   function outline(m) {
     const N = 100, step = 2 * Math.PI / N, R = new Float64Array(N), P = m.vertices.map(v => [-v[0] * m.unit, -v[1] * m.unit]);
     const edge = (a, b) => {                                   // the directions between a and b meet this edge
@@ -171,7 +173,7 @@
     for (const { i: [a, b, c] } of m.faces) { edge(P[a], P[b]); edge(P[b], P[c]); edge(P[c], P[a]); }
     const L = Array.from(R, (r, k) => [r * Math.cos(k * step), r * Math.sin(k * step)]), pts = [];
     L.forEach((a, k) => { const b = L[(k + 1) % N], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .35)); for (let i = 0; i < n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); });
-    return { pts, reach: Math.max(...R) };
+    return { pts, reach: Math.max(...R), radii: Array.from(R) };
   }
   // A ship against an asteroid, once per tick while they touch. The rock pushes back like a spring: stiff for a light ship, soft for a heavy one, which digs in while the rock holds it in
   // jerks. It gives almost nothing of the push back when the ship leaves (a spring that did made ships bounce again and again). give: how much of the rock is left (1 .. 0): a worn rock yields. The game works this out on its server; the wiki only says that mass decides, so the numbers here are estimates.
@@ -237,7 +239,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, lifeOf, stat, params, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder };
+  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder };
 });
 
 /* ---------- the page ---------- */
@@ -285,15 +287,17 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
 
   /* ----- Test flight ----- */
+  let A = null;                                                // the aliens (aliens.js, which comes after this file)
   let F = null, up = 1, mod = 1.2, rocks = true;
   const boulders = [];
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
     const ship = getShip(); if (!ship) return;
     if (F.model) viewer.dropMesh(F.model);
     const one = Number(ship.level) >= 7, lv = one ? 0 : up;            // tier 7: no upgrades
-      document.querySelector('#flightHud .seg').hidden = one;
-      F.model = ShipModel.build(ship); F.p = C.params(ship, lv, mod);
-      if (one) for (const g of F.model.guns) { g.damage = [g.damage[0], g.damage[0]]; g.speed = [g.speed[0], g.speed[0]]; } F.guns = F.model.guns.map(g => ({ g, v: C.volley(g, F.model.unit), next: 0 })); F.queue = []; F.hull = C.outline(F.model);
+    document.querySelector('#flightHud .seg').hidden = one;
+    F.model = ShipModel.build(ship); F.p = C.params(ship, lv, mod); const full = F.arm && F.arm.full; F.arm = C.armour(ship, lv); F.shield = full ? F.shield / full * F.arm.full : F.arm.full;
+    if (one) for (const g of F.model.guns) { g.damage = [g.damage[0], g.damage[0]]; g.speed = [g.speed[0], g.speed[0]]; }
+    F.guns = F.model.guns.map(g => ({ g, v: C.volley(g, F.model.unit), next: 0 })); F.queue = []; F.hull = C.outline(F.model);
     const r = Math.max(.5, ...F.model.vertices.map(v => Math.hypot(v[0], v[1]))) * F.model.unit;
     F.reach = r;
     // the game widens the view by (radius / 3) ^ 0.3; here less for large ships, so they do not look small
@@ -319,14 +323,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, foes: [], bolts: [], kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
   }
   function stop() {
     if (!F) return; cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); F = null;
-    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes();
+    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); $('alienBox').hidden = true; $('fBattle').hidden = true; $('fAliens').setAttribute('aria-expanded', 'false');
   }
   function marks() {                                            // the switches of the flight box
     document.querySelectorAll('#flightHud [data-up]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.up === up)));
@@ -350,8 +354,58 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
   function fly(q) {                                            // one tick of a shot; false: it is gone
     const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
-    const h = rocks && C.hit(a, tip(q), rockAt); if (!h) return true;
+    const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = F.foes.length && A.struck(a, b, F.foes.map(A.body));
+    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { const foe = f.body.alien; flash(f, q.damage); if (A.wound(foe, q.damage, q.a)) destroy(foe); return false; }
+    if (!h) return true;
     flash(h, q.damage); hurt(h.rock, q.damage); return false;
+  }
+
+  /* ----- aliens ----- */
+  const SAFE = 2 * C.TICK, GONE = 3 * C.TICK;                     // a ship that comes back cannot be hit for two seconds; a destroyed one is away for three
+  const mine = () => ({ x: F.s.x, y: F.s.y, r: F.s.r, k: 1, radii: F.hull.radii, reach: F.hull.reach });
+  const open = () => !F.down && F.safe <= 0;
+  function put(kit, level, x, y, child) { if (F.foes.length < A.MOST) F.foes.push(Object.assign(A.make(kit.code, level, x, y, kit.hull), { kit, child: !!child })); }
+  // the models come over the network, so the aliens appear a moment later; F may be another flight by then
+  function summon(type, level, count) {
+    const now = F, s = A.stats(type, level), far = viewKit => Math.min(34, 20 + viewKit.hull.reach * s.scale); F.call++;
+    return Promise.all([StudioAliens.load(type), s.brood ? StudioAliens.load(s.brood.type) : null]).then(([kit, young]) => {
+      if (F !== now) return; F.call--; if (young) F.young = young;
+      if (!kit.real) viewer.toast('The alien models could not be read from the game: a plain shape stands in');
+      const n = Math.min(count, A.MOST - F.foes.length); if (n < count) viewer.toast('At most 40 aliens at once');
+      for (const [x, y] of A.ring(n, F.s.x, F.s.y, far(kit))) put(kit, level, x, y); F.fight = true; $('fBattle').hidden = false; tally();
+    });
+  }
+  function destroy(foe) {
+    if (!F.foes.includes(foe)) return; F.foes.splice(F.foes.indexOf(foe), 1); F.kills++;
+    const r = Math.max(1, Math.min(7, .8 * A.size(foe))); F.sparks.push(...C.explosion({ x: foe.x, y: foe.y, r })); glow({ x: foe.x, y: foe.y, out: 0 }, Math.min(5, r));
+    const out = A.remains(foe); A.ring(out.length, foe.x, foe.y, .5 * A.size(foe)).forEach(([x, y], k) => put(foe.kit, out[k][1], x, y, true));
+    if (!F.foes.length) viewer.toast('All aliens are destroyed'); tally();
+  }
+  function suffer(damage) {                                    // damage to the ship itself
+    if (!open()) return; F.shield -= damage; if (F.shield > 0) return;
+    F.shield = 0; F.lost++; F.down = GONE; F.queue = []; Object.assign(F.s, { vx: 0, vy: 0, dash: false }); tally();
+    F.sparks.push(...C.explosion({ x: F.s.x, y: F.s.y, r: Math.max(1.5, Math.min(7, F.hull.reach)) })); glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); viewer.toast('Your ship was destroyed; it is back in 3 seconds');
+  }
+  const tally = () => { $('fFoes').textContent = F.foes.length; $('fKills').textContent = F.kills; $('fLost').textContent = F.lost; $('alienClear').disabled = !F.foes.length; };
+  function battle() {
+    const s = F.s, t = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, on: open(), reach: F.hull.reach };
+    if (F.down) { if (--F.down === 0) { F.shield = F.arm.full; s.energy = F.p.energy; F.safe = SAFE; } } else F.shield = Math.min(F.arm.full, F.shield + F.arm.back);
+    if (F.safe > 0) F.safe--;
+    for (const a of F.foes.slice()) {
+      const young = A.step(a, t, F.foes); if (young && F.young) A.ring(young.length, a.x, a.y, .8 * A.size(a)).forEach(([x, y], k) => put(F.young, young[k][1], x, y, true)), tally();
+      F.bolts.push(...A.shoot(a, t));
+      if (rocks) { const R = .6 * A.size(a) + 5; for (let i = Math.floor((a.x - R) / 10); i <= Math.floor((a.x + R) / 10); i++) for (let j = Math.floor((a.y - R) / 10); j <= Math.floor((a.y + R) / 10); j++) { const r = rockAt(i, j), d = r && A.graze(a, r); if (d) hurt(r, d); } }
+      if (F.down) continue;
+      const h = A.ram(mine(), s, F.p.mass, a); if (!h || !h.alien) continue;
+      flash(h, Math.min(90, h.alien)); suffer(h.ship); if (A.wound(a, h.alien)) destroy(a);
+    }
+    F.bolts = F.bolts.filter(q => {
+      const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
+      const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = open() && A.struck(a, b, [mine()], C.leastShot(q.damage).thick / 3);
+      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); suffer(q.damage); return false; }
+      if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
+      return true;
+    });
   }
   function flash(h, damage) {                                  // sparks and light on an asteroid
     F.sparks.push(...C.sparks(h, damage)); glow(h, C.power(damage));
@@ -381,28 +435,28 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const { s, u, p } = F; F.tick++; F.was = { x: s.x, y: s.y, r: s.r, cx: F.cam.x, cy: F.cam.y };
     if (F.turn) u.aim = s.r + F.turn * Math.PI / 2;
     else if (F.at) { const h = halfView(F.cam.zoom), a = C.headingTo(F.at.x * h, F.at.y * h, s.x - F.cam.x, s.y - F.cam.y); if (a != null) u.aim = a; }
-    C.step(p, s, u); if (rocks) crash();
+    if (!F.down) { C.step(p, s, u); if (rocks) crash(); }
     const kicks = [];
-    if (u.fire) for (const q of C.trigger(F.guns, s, F.tick, up)) {
+    if (u.fire && !F.down) for (const q of C.trigger(F.guns, s, F.tick, up)) {
       q.v.shots.forEach((o, j) => F.queue.push({ q, j, from: { r: s.r, vx: s.vx, vy: s.vy }, at: F.tick + Math.round(o.delay * C.TICK) })); kicks.push(q.g);
     }
     F.queue = F.queue.filter(o => { if (o.at > F.tick) return true; F.shots.push(C.shot(o.q.g, o.q.v, o.j, { ...s, ...o.from }, F.model.unit, up)); return false; });       // the bullets of a burst leave one after the other, all in the direction the ship had at the first
     for (const g of kicks) C.kickLean(F.lean, g, C.recoil(g, s));
-    C.swing(F.lean);
+    C.swing(F.lean); if (F.fight) battle();
     if (F.tick % 60 === 0) F.hurt.forEach((w, k) => { if (w.back && w.back < F.tick) F.hurt.delete(k); });
     F.shots = F.shots.filter(fly); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
     for (const q of F.sparks) q.age += 1 / C.TICK;
     F.sparks = F.sparks.filter(q => q.age < q.life); if (F.sparks.length > 1500) F.sparks.splice(0, F.sparks.length - 1500);
     for (const l of F.lights) l.power *= .9;
     F.lights = F.lights.filter(l => l.power > .02);
-    F.flame += ((u.thrust || s.dash ? 1 : 0) - F.flame) * .15;
+    F.flame += ((!F.down && (u.thrust || s.dash) ? 1 : 0) - F.flame) * .15;
     const c = C.follow(F.cam, s); c.zoom += (F.zoomTo - c.zoom) * .005;
   }
   function scene(t) {
     // the picture falls between two ticks: everything is drawn where it was at that moment, so it moves evenly on every screen
     const m = F.mix, o = F.was || { x: F.s.x, y: F.s.y, r: F.s.r, cx: F.cam.x, cy: F.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / C.TICK, then = q => ({ ...q, age: Math.max(0, q.age - late) });
     const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfView(cam.zoom), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
-    const items = [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
+    const items = F.down || F.safe > 0 && F.safe % 16 < 6 ? [] : [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)];
     const [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
@@ -413,18 +467,22 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       const m = 1 - z / high, [a0, a1] = span(cam.x, wide * m, q), [b0, b1] = span(cam.y, half * m, q);
       for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const h = Math.abs(Math.sin(i * 12.99 + j * 78.23 + z)) * 43758.5 % 1, h2 = h * 97 % 1; dots.push([(i + h) * q, (j + h2) * q, z, 1 + 1.4 * h2, a * (.4 + .6 * h)]); }
     }
-    const shots = [];
-    for (const q of F.shots.map(then)) {
-      const [x, y] = C.shotAt(q), [hx, hy] = tip(q);
-      shots.push(hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, q.life) * q.dim, q.size, q.seed, q.age / q.life);
-    }
+    const ten = q => { const [x, y] = C.shotAt(q), [hx, hy] = tip(q); return [hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, q.life) * q.dim, q.size, q.seed, q.age / q.life]; };
+    const shots = F.shots.map(then).flatMap(ten), bolts = new Map();        // the shots of the aliens, by colour
+    for (const q of F.bolts.map(then)) { if (!bolts.has(q.hue)) bolts.set(q.hue, []); bolts.get(q.hue).push(...ten(q)); }
+    const foes = F.foes.map(a => ({ kit: a.kit, x: a.x - a.vx * (1 - m), y: a.y - a.vy * (1 - m), z: -1, r: A.heading(a), k: Math.max(.001, a.s.scale * A.grown(a)), lean: a.lean, roll: a.roll, hue: a.s.hue, glow: Math.max(0, a.shield / a.s.shield), wide: Math.max(1.2, A.size(a)) }));
     const sparks = [];                                          // x, y, z, radius, red, green, blue: added light
     for (const l of F.lights) { const e = l.power, b = Math.min(1, e); sparks.push(l.x, l.y, 1, 2.5 + 1.5 * e, .3 * b, .115 * b, .02 * b, l.x, l.y, 1.5, .5 + .35 * e, b, .7 * b, .3 * b); }
     for (const q of F.sparks.map(then)) { const h = 1 - q.age / q.life, [x, y, z] = C.sparkAt(q); sparks.push(x, y, z, q.size * (.5 + .5 * h), Math.min(1, 2 * h), .95 * Math.pow(h, 1.2), .55 * h * h * h); }      // white-yellow, then orange, then a dying red
-    return { x: cam.x, y: cam.y, half, high, items, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
+    for (const a of foes) {                                    // an alien outside the view: a spot of its colour at the edge
+      const dx = a.x - cam.x, dy = a.y - cam.y, f = Math.max(Math.abs(dx) / (wide - 1), Math.abs(dy) / (half - 1)); if (f <= 1 + a.wide / half) continue;
+      const w = k => Math.max(.06, Math.min(1, Math.abs(((a.hue / 60 + k) % 6) - 3) - 1)); sparks.push(cam.x + dx / f, cam.y + dy / f, 0, 1.1, w(0), w(4), w(2));
+    }
+    return { x: cam.x, y: cam.y, half, high, items, foes, bolts: [...bolts], shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
     if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy);
+    $('fShield').textContent = two(F.shield); $('fShBar').style.width = 100 * F.shield / F.arm.full + '%';
     $('fNow').textContent = two(v * C.TICK); $('fEn').textContent = two(s.energy);
     // as in the game, the energy bar is bright when the main shot (a pulse, or a dash) can go off and dull while it cannot
     const d = p.dash, ready = d && !F.guns.length ? s.energy >= d.start && s.wait <= 0 && !s.dash : C.pulse(F.guns, s, F.tick, up);
@@ -480,11 +538,17 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     document.querySelectorAll('#flightHud [data-up]').forEach(b => { b.onclick = () => { up = +b.dataset.up; read(); F.s.energy = F.p.energy; marks(); }; });
     $('fMode').onchange = () => { mod = +$('fMode').value; read(); viewer.canvas.focus({ preventScroll: true }); };
     $('fRocks').onchange = () => { rocks = $('fRocks').checked; viewer.canvas.focus({ preventScroll: true }); };
+    const list = $('alienType'), level = $('alienLevel'), done = () => viewer.canvas.focus({ preventScroll: true });
+    for (const code in A.TYPES) list.add(new Option(A.TYPES[code].name, code));
+    const fill = () => { level.replaceChildren(...Array.from({ length: A.levels(+list.value) }, (_, k) => { const s = A.stats(+list.value, k + 1); return new Option(A.colour(s.hue) + ' · shield ' + s.shield, k + 1); })); };
+    fill(); list.onchange = fill; $('fAliens').onclick = () => { const b = $('alienBox'); b.hidden = !b.hidden; $('fAliens').setAttribute('aria-expanded', String(!b.hidden)); };
+    $('alienGo').onclick = () => { summon(+list.value, +level.value, +$('alienCount').value); $('alienBox').hidden = true; $('fAliens').setAttribute('aria-expanded', 'false'); done(); };
+    $('alienClear').onclick = () => { F.foes = []; F.bolts = []; tally(); done(); };
     $('fEnd').onclick = stop; $('fCmp').onclick = () => { release(); pick(); }; $('fNoCmp').onclick = () => { setCompare(null); marks(); };
   }
 
   function init(o) {
-    viewer = o.viewer; getShip = o.getShip; pick = o.pick;
+    A = window.AlienCore; viewer = o.viewer; getShip = o.getShip; pick = o.pick;
     $('realBtn').onclick = () => { if (F) stop(); setReal(!viewer.isReal()); }; $('flyBtn').onclick = toggle;
     $('cmpBtn').onclick = pick; $('cmpOff').onclick = () => setCompare(null);
     viewer.onShow(() => { if (F) read(); else sizes(); });
@@ -492,5 +556,5 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     try { if (localStorage.getItem('ship-studio:real') === '1') setReal(true, false); } catch (e) {}
   }
   return { init, drawSizes, setCompare: s => { setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F,
-    test: { state: () => F, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
+    test: { state: () => F, summon, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
 })();
