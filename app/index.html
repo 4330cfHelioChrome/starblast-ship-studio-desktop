@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxzlong6"><script src="model.js?v=mxzlong6"></script><script src="parse.js?v=mxzlong6"></script><script src="textures.js?v=mxzlong6"></script><script src="editor.js?v=mxzlong6"></script><script src="ship-edit.js?v=mxzlong6"></script><script src="templates.js?v=mxzlong6"></script><script src="gif.js?v=mxzlong6"></script><script src="dock.js?v=mxzlong6"></script><script src="flight.js?v=mxzlong6"></script><script src="aliens.js?v=mxzlong6"></script>
-<script src="workspace.js?v=mxzlong6"></script><script src="ui.js?v=mxzlong6"></script><script src="lang.js?v=mxzlong6"></script><script src="i18n.js?v=mxzlong6"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxzm1rxq"><script src="model.js?v=mxzm1rxq"></script><script src="parse.js?v=mxzm1rxq"></script><script src="textures.js?v=mxzm1rxq"></script><script src="editor.js?v=mxzm1rxq"></script><script src="ship-edit.js?v=mxzm1rxq"></script><script src="templates.js?v=mxzm1rxq"></script><script src="gif.js?v=mxzm1rxq"></script><script src="dock.js?v=mxzm1rxq"></script><script src="flight.js?v=mxzm1rxq"></script><script src="aliens.js?v=mxzm1rxq"></script>
+<script src="workspace.js?v=mxzm1rxq"></script><script src="ui.js?v=mxzm1rxq"></script><script src="lang.js?v=mxzm1rxq"></script><script src="i18n.js?v=mxzm1rxq"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -786,7 +786,7 @@ const viewer = (() => {
     gl.useProgram(alienProg); gl.uniform3f(loc(alienProg, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL); gl.uniform1i(loc(alienProg, 'uSkin'), 0); gl.uniform1i(loc(alienProg, 'uLit'), 1);
     const at = ['aPos', 'aNor', 'aUv'].map(n => gl.getAttribLocation(alienProg, n)); at.forEach(l => gl.enableVertexAttribArray(l));
     list.forEach((o, i) => {
-      const b = B[i], c = hsv(o.hue / 360, 1, 1); setView(alienProg, view(o)); gl.uniform3f(loc(alienProg, 'uTone'), c[0] / 255, c[1] / 255, c[2] / 255); gl.uniform1f(loc(alienProg, 'uGlow'), .15 + .85 * o.glow);
+      const b = B[i], c = hsv(o.hue / 360, 1, 1); setView(alienProg, view(o)); gl.uniform3f(loc(alienProg, 'uTone'), c[0] / 255, c[1] / 255, c[2] / 255); gl.uniform1f(loc(alienProg, 'uGlow'), o.glow);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.light); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.skin);
       [b.pos, b.nor, b.uv].forEach((x, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.vertexAttribPointer(at[k], k < 2 ? 3 : 2, gl.FLOAT, false, 0, 0); }); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     });
