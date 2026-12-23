@@ -10,11 +10,11 @@
   // shield: what it takes before it breaks, it does not come back; damage, rate: of its shots; behind: how far it stays behind the ship, in map units; turn: seconds for one round of its path;
   // pull, drag: the spring that draws it to its place; spin: the same for its heading; phase: so that the kinds do not lie on each other
   const TYPES = {
-    attack: { name: 'Attack pod', shield: 70, damage: 5, rate: 2, behind: 2, round: 10, pull: .02, drag: .2, spin: .1, phase: .3, look: 'ATTACK_POD_MODEL' },
+    attack: { name: 'Attack pod', shield: 70, damage: 5, rate: 2, laser: 100, behind: 2, round: 10, pull: .02, drag: .2, spin: .1, phase: .3, look: 'ATTACK_POD_MODEL' },
     defense: { name: 'Defense pod', shield: 150, damage: 0, rate: 0, behind: 0, round: 20, pull: .05, drag: .3, spin: .05, phase: .6, look: 'DEFENCE_POD_MODEL' },
-    mining: { name: 'Mining pod', shield: 50, damage: 10, rate: 1, behind: 4, round: 10, pull: .01, drag: .2, spin: .05, phase: 0, look: 'MINING_POD_MODEL' },
+    mining: { name: 'Mining pod', shield: 50, damage: 10, rate: 1, laser: 160, behind: 4, round: 10, pull: .01, drag: .2, spin: .05, phase: 0, look: 'MINING_POD_MODEL' },
   };
-  const SPEED = 160, SEE = 36, GUARD = 24;                       // estimates: speed of a shot; how far an attack pod sees an alien; how near one must be before a defense pod goes in its way
+  const SEE = 36, GUARD = 24;                                    // estimates, like laser, the speed of a shot: how far an attack pod sees an alien; how near one must be before a defense pod goes in its way
 
   const make = (type, s) => ({ type, t: TYPES[type], x: s.x, y: s.y, z: 0, r: s.r, vx: 0, vy: 0, vz: 0, w: 0, shield: TYPES[type].shield, next: 0 });
   // The place a pod floats to. k of n: which one of its kind; s: the ship, size: its radius; foe: the nearest alien or null
@@ -41,10 +41,10 @@
   function shoot(p, foe, firing, due, rnd = Math.random) {
     const t = p.t; if (!t.rate || due < p.next - 1e-6) return null; let a = p.r;
     if (p.type === 'mining') { if (!firing) return null; } else {
-      if (!foe) return null; a = A.lead(foe.x - p.x, foe.y - p.y, (foe.vx || 0) * TICK, (foe.vy || 0) * TICK, SPEED); if (a === null || Math.abs(wrap(a - p.r)) > .4) return null;
+      if (!foe) return null; a = A.lead(foe.x - p.x, foe.y - p.y, (foe.vx || 0) * TICK, (foe.vy || 0) * TICK, t.laser); if (a === null || Math.abs(wrap(a - p.r)) > .4) return null;
     }
     p.next = due + TICK / t.rate; const L = A.look(t.damage), nose = .6 * SCALE;
-    return { x: p.x + nose * Math.cos(a), y: p.y + nose * Math.sin(a), z: 0, vx: 0, vy: 0, a, speed: SPEED, life: C.lifeOf(SPEED), damage: t.damage, lag: 0, size: L.size, body: L.body, dim: 1, age: 0, seed: rnd(), pod: true, mine: p.type === 'mining' };
+    return { x: p.x + nose * Math.cos(a), y: p.y + nose * Math.sin(a), z: 0, vx: 0, vy: 0, a, speed: t.laser, life: C.lifeOf(t.laser), damage: t.damage, lag: 0, size: L.size, body: L.body, dim: 1, age: 0, seed: rnd(), pod: true, mine: p.type === 'mining' };
   }
   // All pods of one kind in one tick: they do not fire together but one after the other, evenly spread. One mining pod fires once a second, two of them every half second, four every quarter.
   // The pod that has waited longest is next. clock: { next }, the moment of the next shot of this kind.
