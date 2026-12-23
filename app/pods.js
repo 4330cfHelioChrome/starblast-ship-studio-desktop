@@ -37,14 +37,24 @@
     p.w = (p.w + wrap(look(p, s, size, foe) - p.r) * t.spin) * .7; p.r = wrap(p.r + p.w);
     for (const [v, x] of [['vx', 'x'], ['vy', 'y'], ['vz', 'z']]) { p[v] = (p[v] + (to[x] - p[x]) * t.pull) * (1 - t.drag); p[x] += p[v]; }
   }
-  // The shot of this tick, in the form of FlightCore.shot, or null. A mining pod fires while the ship fires; it cannot hurt aliens (mine). An attack pod fires at an alien in reach, whatever the ship does.
-  function shoot(p, foe, firing, tick, rnd = Math.random) {
-    const t = p.t; if (!t.rate || tick < p.next) return null; let a = p.r;
+  // The shot of one pod, in the form of FlightCore.shot, or null; due: its moment in ticks. A mining pod fires while the ship fires; it cannot hurt aliens (mine). An attack pod fires at an alien in reach, whatever the ship does.
+  function shoot(p, foe, firing, due, rnd = Math.random) {
+    const t = p.t; if (!t.rate || due < p.next - 1e-6) return null; let a = p.r;
     if (p.type === 'mining') { if (!firing) return null; } else {
       if (!foe) return null; a = A.lead(foe.x - p.x, foe.y - p.y, (foe.vx || 0) * TICK, (foe.vy || 0) * TICK, SPEED); if (a === null || Math.abs(wrap(a - p.r)) > .4) return null;
     }
-    p.next = tick + TICK / t.rate; const L = A.look(t.damage), nose = .6 * SCALE;
+    p.next = due + TICK / t.rate; const L = A.look(t.damage), nose = .6 * SCALE;
     return { x: p.x + nose * Math.cos(a), y: p.y + nose * Math.sin(a), z: 0, vx: 0, vy: 0, a, speed: SPEED, life: C.lifeOf(SPEED), damage: t.damage, lag: 0, size: L.size, body: L.body, dim: 1, age: 0, seed: rnd(), pod: true, mine: p.type === 'mining' };
+  }
+  // All pods of one kind in one tick: they do not fire together but one after the other, evenly spread. One mining pod fires once a second, two of them every half second, four every quarter.
+  // The pod that has waited longest is next. clock: { next }, the moment of the next shot of this kind.
+  function volley(pods, foe, firing, tick, clock, rnd = Math.random) {
+    const out = [], n = pods.length; if (!n || !pods[0].t.rate) return out; if (clock.next < tick - 1) clock.next = tick;       // after a pause the first shot leaves at once
+    while (clock.next <= tick) {
+      let q = null; for (const p of pods.slice().sort((a, b) => a.next - b.next)) if ((q = shoot(p, foe, firing, clock.next, rnd))) break;
+      if (!q) break; out.push(q); clock.next += TICK / pods[0].t.rate / n;
+    }
+    return out;
   }
   // the alien that is nearest to the ship, no farther than `far` from the edge of the ship
   function nearest(foes, s, size, far) { let best = null, d = far + size; for (const f of foes) { const e = Math.hypot(f.x - s.x, f.y - s.y) - A.size(f); if (e < d) { d = e; best = f; } } return best; }
@@ -64,7 +74,7 @@
     defense: { name: 'Defense pod', bodies: { main: tube([-35, -30, 10, 25], [50, 62, 40, 10], [6, 12, 16, 8], [4, 63, 3]) } },
     mining: { name: 'Mining pod', bodies: { main: tube([-65, -40, -38, 25, 45], [6, 14, 40, 44, 16], [6, 14, 34, 38, 14], [4, 17, 3, 63]) } },
   };
-  return { TYPES, SCALE, SEE, GUARD, make, place, look, step, shoot, nearest, body, find, plain };
+  return { TYPES, SCALE, SEE, GUARD, make, place, look, step, shoot, volley, nearest, body, find, plain };
 });
 
 /* ---------- the page: the models, read live ---------- */
