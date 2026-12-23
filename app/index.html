@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=mxznd9b3"><script src="model.js?v=mxznd9b3"></script><script src="parse.js?v=mxznd9b3"></script><script src="textures.js?v=mxznd9b3"></script><script src="editor.js?v=mxznd9b3"></script><script src="ship-edit.js?v=mxznd9b3"></script><script src="templates.js?v=mxznd9b3"></script><script src="gif.js?v=mxznd9b3"></script><script src="dock.js?v=mxznd9b3"></script><script src="flight.js?v=mxznd9b3"></script><script src="aliens.js?v=mxznd9b3"></script>
-<script src="workspace.js?v=mxznd9b3"></script><script src="ui.js?v=mxznd9b3"></script><script src="lang.js?v=mxznd9b3"></script><script src="i18n.js?v=mxznd9b3"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mxzq8ux4"><script src="model.js?v=mxzq8ux4"></script><script src="parse.js?v=mxzq8ux4"></script><script src="textures.js?v=mxzq8ux4"></script><script src="editor.js?v=mxzq8ux4"></script><script src="ship-edit.js?v=mxzq8ux4"></script><script src="templates.js?v=mxzq8ux4"></script><script src="gif.js?v=mxzq8ux4"></script><script src="dock.js?v=mxzq8ux4"></script><script src="flight.js?v=mxzq8ux4"></script><script src="aliens.js?v=mxzq8ux4"></script><script src="pods.js?v=mxzq8ux4"></script>
+<script src="workspace.js?v=mxzq8ux4"></script><script src="ui.js?v=mxzq8ux4"></script><script src="lang.js?v=mxzq8ux4"></script><script src="i18n.js?v=mxzq8ux4"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -121,9 +121,10 @@
           <div class="fhset"><span class="seg" role="group" aria-label="Upgrades"><em>Upgrades</em><button type="button" data-up="0" title="The ship without upgrades">None</button><button type="button" data-up="1" title="The ship with all upgrades">Full</button></span>
             <label title="Team and Survival games make every ship 1.2 times as fast">Game mode <select id="fMode" class="snapstep"><option value="1.2">Team / Survival (×1.2)</option><option value="1">Normal speed</option></select></label>
             <label class="chk"><input type="checkbox" id="fRocks"> Asteroids</label>
-            <button type="button" id="fAliens" title="Call aliens of the game and fight them" aria-expanded="false" aria-controls="alienBox">Aliens…</button>
+            <button type="button" id="fAliens" title="Call aliens of the game and fight them" aria-expanded="false" aria-controls="alienBox">Aliens…</button><button type="button" id="fPods" title="Add pods that fly with the ship: attack, defense and mining" aria-expanded="false" aria-controls="podBox">Pods…</button>
             <button type="button" id="fCmp" title="Put a second ship beside the start">Compare with a ship…</button><button type="button" id="fNoCmp" title="Take the second ship away" hidden>Remove</button><button type="button" id="fEnd" title="Back to the editor (Esc)">End flight</button>
             <div id="fBattle" class="alienrow" hidden><span>Aliens <b id="fFoes">0</b></span><span>Destroyed <b id="fKills">0</b></span><span>Ships lost <b id="fLost">0</b></span></div>
+            <div id="podBox" class="alienrow" hidden><div class="alienbox" role="group" aria-label="Pods"><span class="podset" title="Shoots at aliens in reach by itself: 5 damage, twice a second"><em>Attack pod</em><button type="button" data-add="-1" aria-label="Attack pod: one less">−</button><input type="number" min="0" step="1" value="0" inputmode="numeric" data-pod="attack" aria-label="Attack pod"><button type="button" data-add="1" aria-label="Attack pod: one more">+</button></span><span class="podset" title="Goes between the ship and the nearest alien and takes its shots: shield 150"><em>Defense pod</em><button type="button" data-add="-1" aria-label="Defense pod: one less">−</button><input type="number" min="0" step="1" value="0" inputmode="numeric" data-pod="defense" aria-label="Defense pod"><button type="button" data-add="1" aria-label="Defense pod: one more">+</button></span><span class="podset" title="Shoots ahead while the ship fires: 10 damage a second to asteroids, none to aliens"><em>Mining pod</em><button type="button" data-add="-1" aria-label="Mining pod: one less">−</button><input type="number" min="0" step="1" value="0" inputmode="numeric" data-pod="mining" aria-label="Mining pod"><button type="button" data-add="1" aria-label="Mining pod: one more">+</button></span><button type="button" id="podClear" title="Take all pods away" disabled>Clear</button></div></div>
             <div id="alienBox" class="alienrow" hidden><div class="alienbox" role="group" aria-label="Aliens"><label>Alien <select id="alienType" data-noi18n></select></label><label title="The color tells the level, as in the game">Level <select id="alienLevel"></select></label><label>Number <select id="alienCount"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
             <button type="button" id="alienGo">Summon</button><button type="button" id="alienClear" title="Take all aliens away" disabled>Clear</button></div></div></div>
           <dl class="fhfig"><div><dt>Top speed (units/s)</dt><dd id="fTop"></dd></div><div title="Time from a standstill to 90 % of the top speed"><dt>To 90 % speed (s)</dt><dd id="f90"></dd></div><div title="Time to turn round, from a standstill"><dt>Half turn (s)</dt><dd id="fHalf"></dd></div><div class="dashrow" hidden><dt>Dash start (units/s)</dt><dd id="fBurst"></dd></div><div class="dashrow" hidden><dt>Dash held (units/s)</dt><dd id="fDash"></dd></div>
@@ -725,7 +726,7 @@ const viewer = (() => {
   }
   // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
   // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock }; shots: as from shots(), in map units (shotUnit: map units per model unit);
-  // foes: the aliens (kit, x, y, z, r, k, lean, roll, hue, glow, wide), bolts: their shots as [hue, shots];
+  // foes: the aliens (kit, x, y, z, r, k, lean, roll, hue, glow, wide), bolts: their shots as [hue, shots]; small: the shots of the pods (unit 1);
   // sparks: 7 numbers each (x, y, z, radius, red, green, blue); lights: [x, y, z, power] of the hits, which light up the asteroids; dots / lines: the background
   function drawStage(S) {
     if (!gl) return;
@@ -748,6 +749,7 @@ const viewer = (() => {
     endHulls(); drawAliens(S.foes, view); drawRocks(seen.filter(q => q.o.rock), S);
     for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85);
     if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * S.shotUnit, w, h, d);
+    if (S.small.length) drawShots(S.small, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc, w, h, d);
     for (const [tone, sh] of S.bolts) drawShots(sh, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc, w, h, d, tone);
     if (S.sparks.length) drawSparks(S, clip, uScale);
     drawBars(S.foes, clip, uScale);
@@ -1588,7 +1590,7 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
   return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(ship)).code);
 }
 Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
-StudioFlight.init({ viewer, getShip: Workspace.ship, pick: () => openFind(true) });
+StudioFlight.init({ viewer, run: runEditorCode, getShip: Workspace.ship, pick: () => openFind(true) });
 StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
 if (window.ResizeObserver) new ResizeObserver(() => viewer.redraw()).observe(viewer.canvas);
 pane('model');
