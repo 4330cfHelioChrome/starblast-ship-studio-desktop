@@ -323,7 +323,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], foes: [], bolts: [], kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -385,7 +385,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function setPods(type, n) {                                  // as many of this kind as asked for; there is no limit in a test flight
     F.want[type] = n = Math.max(0, Math.floor(n) || 0); const own = F.pods.filter(p => p.type === type);
     if (own.length > n) { const gone = new Set(own.slice(n)); F.pods = F.pods.filter(p => !gone.has(p)); }
-    const s = F.s; for (let k = own.length; k < n; k++) { const p = P.make(type, s), to = P.place(p, k, n, s, F.hull.reach, F.tick, null); p.x += (to.x - p.x) * .3; p.y += (to.y - p.y) * .3; p.next = F.tick + 60 * k / n; F.pods.push(p); }
+    const s = F.s; for (let k = own.length; k < n; k++) { const p = P.make(type, s), to = P.place(p, k, n, s, F.hull.reach, F.tick, null); p.x += (to.x - p.x) * .3; p.y += (to.y - p.y) * .3; F.pods.push(p); }
     podBox(); const now = F;
     if (n) StudioPods.load(run).then(real => { if (F === now && !real && !F.told) { F.told = true; viewer.toast('The pod models could not be read from the game: plain shapes stand in'); } });
   }
@@ -394,8 +394,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const s = F.s, size = F.hull.reach, see = P.nearest(F.foes, s, size, P.SEE), near = P.nearest(F.foes, s, size, P.GUARD), n = { attack: 0, defense: 0, mining: 0 }, k = { ...n }; for (const p of F.pods) n[p.type]++;
     for (const p of F.pods) {
       const foe = p.type === 'defense' ? near : see; P.step(p, k[p.type]++, n[p.type], s, size, F.tick, foe);
-      const q = P.shoot(p, foe, F.u.fire, F.tick); if (q) F.podShots.push(q);
     }
+    for (const type of ['attack', 'mining']) F.podShots.push(...P.volley(F.pods.filter(p => p.type === type), see, F.u.fire, F.tick, F.clocks[type]));
   }
   function breakPod(p) { F.pods.splice(F.pods.indexOf(p), 1); F.sparks.push(...C.explosion({ x: p.x, y: p.y, r: 1.2 })); glow({ x: p.x, y: p.y, out: 0 }, 1.5); podBox(); }
   function suffer(damage) {                                    // damage to the ship itself
