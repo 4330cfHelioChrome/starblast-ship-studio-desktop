@@ -205,11 +205,13 @@
     s.vx += dv * h.ox; s.vy += dv * h.oy; return 2 * mass * v * v;
   }
 
-  // The highlight of a ship whose shield was hit (o.glint: 1 at the hit). It is there at once, then drops out more and more often, and is gone after three quarters of a second; a new hit starts it again.
+  // The highlight of a ship whose shield was hit (o.glint: the ticks it has left, GLINT at the hit). The game lets it drop out at random up to 60 times a second; that flickered too much here, so it
+  // stays on for 0.6 seconds, goes out twice for a moment and then for good. A new hit starts it again, so under steady fire it simply stays on.
   // One tick; o.lit is how bright it is now. calm: for people who asked their system for less motion it fades evenly and does not flicker.
-  function glint(o, calm = false, rnd = Math.random) {
+  const GLINT = 56, OUT = [[36, 41], [47, 52]];                  // ticks after the hit
+  function glint(o, calm = false) {
     if (!(o.glint > 0)) { o.lit = 0; return 0; }
-    o.lit = calm ? o.glint : rnd() < o.glint ? 1 : 0; o.glint *= .95; if (o.glint < .1) o.glint = 0; return o.lit;
+    const t = GLINT - o.glint; o.lit = calm ? o.glint / GLINT : OUT.some(([a, b]) => t >= a && t < b) ? 0 : 1; o.glint--; return o.lit;
   }
 
   // The map: squares of 10 x 10 units, each with at most one asteroid, whose radius is at most 5. Worked out from the square's numbers, so the field has no end and is always the same.
@@ -246,7 +248,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint };
+  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint, GLINT };
 });
 
 /* ---------- the page ---------- */
@@ -431,7 +433,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function burst(o) { F.sparks.push(...C.explosion({ x: o.s.x, y: o.s.y, r: Math.max(1.5, Math.min(7, o.hull.reach)) })); glow({ x: o.s.x, y: o.s.y, out: 0 }, 5); o.down = 1e9; o.glint = 0; o.queue = []; Object.assign(o.s, { vx: 0, vy: 0, dash: false }); }
   const harm = (mine, its) => { F.duel.harm[0] += mine; F.duel.harm[1] += its; };
   function settle() {                                          // the damage of this tick to your ship and to the opponent, both at once: neither has the first blow, and both can be destroyed together
-    const d = F.duel, [mine, its] = d.harm; d.harm = [0, 0]; if (d.wait > 0 || d.pause > 0 || !(mine || its)) return; F.shield -= mine; d.shield -= its; const lost = F.shield <= 0, won = d.shield <= 0; if (mine > 0) F.glint = 1; if (its > 0) d.glint = 1; if (!lost && !won) return;
+    const d = F.duel, [mine, its] = d.harm; d.harm = [0, 0]; if (d.wait > 0 || d.pause > 0 || !(mine || its)) return; F.shield -= mine; d.shield -= its; const lost = F.shield <= 0, won = d.shield <= 0; if (mine > 0) F.glint = C.GLINT; if (its > 0) d.glint = C.GLINT; if (!lost && !won) return;
     if (lost) { F.shield = 0; burst(F); d.won[1]++; } if (won) { d.shield = 0; burst(d); d.won[0]++; }
     d.pause = D.PAUSE; const [a, b] = d.won, end = goal && Math.max(a, b) >= goal && a !== b; score();
     viewer.toast(end ? (a > b ? 'You win the duel' : 'The opponent wins the duel') : lost && won ? 'Both ships were destroyed' : won ? 'You win the round' : 'The opponent wins the round'); d.over = !!end;
@@ -478,7 +480,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function breakPod(p) { F.pods.splice(F.pods.indexOf(p), 1); F.sparks.push(...C.explosion({ x: p.x, y: p.y, r: 1.2 })); glow({ x: p.x, y: p.y, out: 0 }, 1.5); podBox(); }
   function suffer(damage) {                                    // damage to the ship itself
     if (F.duel) { harm(damage, 0); return; }
-    if (!open()) return; F.shield -= damage; if (F.shield > 0) { if (damage > 0) F.glint = 1; return; }
+    if (!open()) return; F.shield -= damage; if (F.shield > 0) { if (damage > 0) F.glint = C.GLINT; return; }
     F.shield = 0; F.lost++; F.pods.slice().forEach(breakPod); F.down = GONE; F.glint = 0; F.queue = []; Object.assign(F.s, { vx: 0, vy: 0, dash: false }); tally();
     F.sparks.push(...C.explosion({ x: F.s.x, y: F.s.y, r: Math.max(1.5, Math.min(7, F.hull.reach)) })); glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); viewer.toast('Your ship was destroyed; it is back in 3 seconds');
   }
