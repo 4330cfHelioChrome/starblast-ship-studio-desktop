@@ -255,7 +255,7 @@
 if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const C = window.FlightCore, $ = id => document.getElementById(id);
   const two = v => (isFinite(v) ? (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) : '–');
-  let viewer = null, getShip = () => null, pick = () => {};
+  let viewer = null, getShip = () => null, pick = () => {}, front = () => {};
 
   /* ----- Real size ----- */
   const nameOf = s => (s && s.name) || 'Ship';
@@ -348,13 +348,13 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
     F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
-    read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
+    F.code = JSON.stringify(ship); read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); setWide(wideFirst());
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
   }
   function stop() {
     if (!F) return; if (F.duel) viewer.dropMesh(F.duel.model); cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); for (const k in P.TYPES) viewer.dropMesh(StudioPods.model(k)); F = null;
-    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); shut(); $('fBattle').hidden = $('fScore').hidden = $('fRivalRow').hidden = true; document.body.classList.remove('flywide'); window.dispatchEvent(new Event('resize'));
+    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); shut(); $('fBattle').hidden = $('fScore').hidden = $('fRivalRow').hidden = true; document.body.classList.remove('flywide'); window.dispatchEvent(new Event('resize')); quick(0);
   }
   function marks() {                                            // the switches of the flight box
     document.querySelectorAll('#flightHud [data-up]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.up === up)));
@@ -408,7 +408,39 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   /* ----- the duel: the ship against a second one that the computer flies (duel.js) ----- */
   let rival = null, level2 = 'normal', goal = 5, forRival = false;        // the ship of the opponent (null: the same as yours), how well it flies, the points to win (0: no end)
-  const rivalName = () => (rival ? nameOf(rival) : nameOf(getShip()));
+  const rivalName = () => (rival ? nameOf(rival) + (rival.kept ? ' ✓' : '') : nameOf(getShip()));
+  function setRival(ship) { rival = ship; if (F) duelBox(); quick(); }
+  // the ship as it is now becomes the opponent, so the next edits can be tested against it
+  const keep = () => { const s = getShip(); if (s) setRival({ ...JSON.parse(JSON.stringify(s)), kept: true }); };
+
+  /* ----- the duel test: many rounds without a picture, again after every edit (DuelCore.trial) ----- */
+  const ROUNDS = 200, SLICE = 12;                                  // rounds of a test; milliseconds of work at a time, so that the page stays quick
+  let T = null, tested = '', last = null, before = null, wait = 0;        // T: the test that runs now; tested: the two ships of the last one, with its result (last) and the one before the edit (before)
+  const testing = () => !$('testBox').hidden;
+  function setTest(on) { $('testBox').hidden = !on; $('testBtn').setAttribute('aria-pressed', String(on)); if (on) quick(0); else T = null; line(); dispatchEvent(new Event('resize')); }
+  function quick(ms = 250) { clearTimeout(wait); if (testing() && !F) wait = setTimeout(measure, ms); }        // (a moment later: a slider that moves is one edit)
+  // while another tab hides the 3D view (always on a phone, where Properties has the screen to itself), one line at the edge of the window tells the result
+  const line = () => { $('testLine').hidden = !testing() || !!F || $('testBox').offsetWidth > 0; };
+  function measure() {
+    const ship = getShip(); if (!testing() || F || !ship) return;
+    const foe = rival || ship, its = [rival ? JSON.stringify(rival) : '', up, mod].join('|'), now = its + JSON.stringify(ship); $('testName').textContent = rivalName(); $('testSame').hidden = !rival; $('testUp').value = String(up); if (now === tested) return;
+    const a = gear(ship), b = rival ? gear(foe) : a; T = null; tested = now;
+    if (!(a.p.speed > 0) || !(b.p.speed > 0)) { last = before = null; figure(); $('testInfo').textContent = 'Both ships need a speed for a duel'; return; }
+    const run = T = { a, b, rounds: [], shown: performance.now() }; before = last && last.its === its ? (last.full ? last : before) : null; $('testInfo').textContent = 'Testing…';
+    const work = () => {
+      if (T !== run) return; const end = performance.now() + SLICE;
+      do run.rounds.push(D.trial(a, b, run.rounds.length, up, 'normal')); while (run.rounds.length < ROUNDS && performance.now() < end);
+      const full = run.rounds.length >= ROUNDS; if (full) T = null; else setTimeout(work, 0);
+      if (full || performance.now() - run.shown > 300) { run.shown = performance.now(); last = { ...D.tally(run.rounds), its, full }; figure(); }        // (a slow device shows the figures so far)
+    };
+    work();
+  }
+  function figure() {
+    const part = v => (v == null ? '–' : Math.round(100 * v) + ' %'), n = v => (v == null ? '–' : two(v)), rows = [s => part(s.won), s => n(s.kill), s => n(s.dps), s => part(s.aim), s => part(s.left)];
+    [...$('testRows').rows].forEach((r, i) => [last && last.ships[0], before && before.ships[0], last && last.ships[1]].forEach((s, k) => { r.cells[k + 1].textContent = s ? rows[i](s) : ''; }));
+    $('testWon').textContent = last ? (before ? part(before.ships[0].won) + ' → ' : '') + part(last.ships[0].won) : '–';
+    if (last) $('testInfo').textContent = `${last.rounds} rounds, ${two(last.time)} s each`;
+  }
   function duelBox() {
     $('duelName').textContent = rivalName(); $('duelSame').hidden = !rival; $('duelGo').textContent = F && F.duel ? 'Start again' : 'Start the duel'; $('duelEnd').hidden = !(F && F.duel);
   }
@@ -665,19 +697,26 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     $('alienGo').onclick = () => { summon(+list.value, +level.value, +$('alienCount').value); shut(); done(); };
     $('alienClear').onclick = () => { F.foes = []; F.bolts = []; tally(); done(); };
     $('duelLevel').onchange = () => { level2 = $('duelLevel').value; done(); }; $('duelGoal').onchange = () => { goal = +$('duelGoal').value; if (F.duel) score(); done(); };
-    $('duelPick').onclick = () => { release(); forRival = true; pick('Choose the opponent'); }; $('duelSame').onclick = () => { rival = null; duelBox(); done(); };
+    $('duelPick').onclick = () => { release(); forRival = true; pick('Choose the opponent'); }; $('duelSame').onclick = () => { setRival(null); done(); }; $('duelKeep').onclick = () => { keep(); done(); };
+    document.body.append($('testLine')); $('testLine').onclick = () => front(); if (window.ResizeObserver) new ResizeObserver(line).observe($('testBox'));
+    $('testBtn').onclick = () => setTest(!testing()); $('testOff').onclick = () => setTest(false); $('testKeep').onclick = keep; $('testSame').onclick = () => setRival(null);
+    $('testPick').onclick = () => { forRival = true; pick('Choose the opponent'); }; $('testUp').onchange = () => { up = +$('testUp').value; quick(0); };
+    $('testFly').onclick = () => { go(); if (F) duel(); };
     $('duelGo').onclick = () => { shut(); duel(); done(); }; $('duelEnd').onclick = () => { endDuel(); shut(); done(); };
     $('fEnd').onclick = stop; $('fCmp').onclick = () => { release(); forRival = false; pick(); }; $('fNoCmp').onclick = () => { setCompare(null); marks(); };
   }
 
   function init(o) {
-    A = window.AlienCore; P = window.PodCore; D = window.DuelCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick;
+    A = window.AlienCore; P = window.PodCore; D = window.DuelCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick; front = o.front;
     $('realBtn').onclick = () => { if (F) stop(); setReal(!viewer.isReal()); }; $('flyBtn').onclick = toggle;
     $('cmpBtn').onclick = () => { forRival = false; pick(); }; $('cmpOff').onclick = () => setCompare(null);
-    viewer.onShow(() => { if (F) read(); else sizes(); });
+    viewer.onShow(() => {
+      if (!F) { sizes(); quick(); return; }
+      const now = JSON.stringify(getShip()), other = now !== F.code; F.code = now; read(); if (F.duel && other) duel();        // an edit during a duel starts it again, with the new ship
+    });
     bind();
     try { if (localStorage.getItem('ship-studio:real') === '1') setReal(true, false); } catch (e) {}
   }
-  return { init, drawSizes, setCompare: s => { if (forRival && F) { rival = s; duelBox(); return; } setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F,
+  return { init, drawSizes, setCompare: s => { if (forRival) { forRival = false; setRival(s); return; } setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F,
     test: { state: () => F, summon, setPods, duel, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
 })();
