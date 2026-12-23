@@ -206,9 +206,9 @@
   }
 
   // The highlight of a ship whose shield was hit (o.glint: the ticks it has left, GLINT at the hit). The game lets it drop out at random up to 60 times a second; that flickered too much here, so it
-  // stays on for 0.6 seconds, goes out twice for a moment and then for good. A new hit starts it again, so under steady fire it simply stays on.
+  // stays on for 0.3 seconds, goes out twice for a moment and then for good. A new hit starts it again, so under fast fire it simply stays on.
   // One tick; o.lit is how bright it is now. calm: for people who asked their system for less motion it fades evenly and does not flicker.
-  const GLINT = 56, OUT = [[36, 41], [47, 52]];                  // ticks after the hit
+  const GLINT = 38, OUT = [[18, 23], [29, 34]];                  // ticks after the hit
   function glint(o, calm = false) {
     if (!(o.glint > 0)) { o.lit = 0; return 0; }
     const t = GLINT - o.glint; o.lit = calm ? o.glint / GLINT : OUT.some(([a, b]) => t >= a && t < b) ? 0 : 1; o.glint--; return o.lit;
