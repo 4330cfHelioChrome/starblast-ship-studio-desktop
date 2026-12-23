@@ -93,5 +93,45 @@
     const E = hard ? RAM * a.mass * b.mass / M * Math.min(1.2, v) ** 2 : 0, da = p.dash, db = q.dash; if (hard) a.held = b.held = 20;
     return { a: E * b.mass / M * (db ? 2 : 1) * (da ? .5 : 1), b: E * a.mass / M * (da ? 2 : 1) * (db ? .5 : 1), x: x / n, y: y / n, out: Math.atan2(uy, ux) };
   }
-  return { LEVELS, APART, READY, PAUSE, mainGun, lead, brain, pilot, clash };
+  // One round of a quick test, worked out without a picture: a, b are ships as gear() of flight.js makes them (p, arm, guns, hull, model); the same pilot flies both, in open space, by the rules above.
+  // Returns { won: 0 (a), 1 (b) or null (both destroyed, or nobody after a minute), time (seconds), ships: for each { dealt: the damage it did, fired and hit: that of its shots, left: the share of its shield at the end } }.
+  const LONGEST = 60 * TICK, SHOT = 1 / TICK;
+  function bout(a, b, up = 1, level = 'normal', rnd = Math.random) {
+    const S = [a, b].map((o, k) => ({ p: o.p, arm: o.arm, hull: o.hull, unit: o.model.unit, mass: o.p.mass, held: 0, s: { ...C.start(o.p), y: (k ? .5 : -.5) * APART, r: k ? -Math.PI / 2 : Math.PI / 2 }, guns: o.guns.map(q => ({ g: q.g, v: q.v, next: 0 })), gun: mainGun(o.guns, up),
+      brain: brain(level, rnd), shield: o.arm.full, reach: o.hull.reach, queue: [], shots: [], dealt: 0, fired: 0, hit: 0 }));
+    const see = o => ({ s: o.s, p: o.p, reach: o.reach, gun: o.gun, share: o.shield / o.arm.full }), tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
+    let t = 0;
+    while (t < LONGEST && S[0].shield > 0 && S[1].shield > 0) {
+      t++; const U = S.map((o, k) => pilot(o.brain, see(o), see(S[1 - k]), t, undefined, rnd));       // both look first and move then
+      S.forEach((o, k) => {
+        const s = o.s; C.step(o.p, s, U[k]); o.shield = Math.min(o.arm.full, o.shield + o.arm.back); if (o.held > 0) o.held--;
+        const kicks = U[k].fire ? C.trigger(o.guns, s, t, up) : []; for (const q of kicks) q.v.shots.forEach((w, j) => o.queue.push({ q, j, from: { r: s.r, vx: s.vx, vy: s.vy }, at: t + Math.round(w.delay * TICK) }));
+        o.queue = o.queue.filter(w => { if (w.at > t) return true; const q = C.shot(w.q.g, w.q.v, w.j, { ...s, ...w.from }, o.unit, up, rnd); q.wide = C.leastShot(q.damage).thick / 3; q.old = [q.x, q.y]; o.fired += q.damage; o.shots.push(q); return false; });
+        for (const q of kicks) C.recoil(q.g, s);
+      });
+      const hurt = [0, 0], blow = clash(S[0], S[1]); if (blow) { hurt[0] += blow.a; hurt[1] += blow.b; }
+      S.forEach((o, k) => {
+        const f = S[1 - k], body = [{ x: f.s.x, y: f.s.y, r: f.s.r, k: 1, radii: f.hull.radii, reach: f.reach }];
+        o.shots = o.shots.filter(q => { q.age += SHOT; if (q.age >= q.life) return false; const from = q.old, to = q.old = tip(q); if (!A.struck(from, to, body, q.wide)) return true; hurt[1 - k] += q.damage; o.hit += q.damage; return false; });
+      });
+      S.forEach((o, k) => { o.shield = Math.max(0, o.shield - hurt[k]); S[1 - k].dealt += hurt[k]; });
+    }
+    const [x, y] = S.map(o => o.shield > 0); return { won: x === y ? null : x ? 0 : 1, time: t / TICK, ships: S.map(o => ({ dealt: o.dealt, fired: o.fired, hit: o.hit, left: o.shield / o.arm.full })) };
+  }
+  // The figures of a quick test from its rounds (bout): for each ship { won: the share of the rounds, dps: its damage per second, aim: the share of its shots' damage that hit (null: it never fired),
+  // left: the shield it has left when it wins (null: it never did), kill: the seconds it needs to win }; time: the mean length of a round, open: the share of the rounds without a winner
+  function tally(rounds) {
+    const n = rounds.length, sum = (R, f) => R.reduce((q, r) => q + f(r), 0), time = sum(rounds, r => r.time);
+    return { rounds: n, time: time / n, open: sum(rounds, r => r.won === null ? 1 : 0) / n, ships: [0, 1].map(k => {
+      const W = rounds.filter(r => r.won === k), fired = sum(rounds, r => r.ships[k].fired);
+      return { won: W.length / n, dps: sum(rounds, r => r.ships[k].dealt) / time, aim: fired ? sum(rounds, r => r.ships[k].hit) / fired : null, left: W.length ? sum(W, r => r.ships[k].left) / W.length : null, kill: W.length ? sum(W, r => r.time) / W.length : null };
+    }) };
+  }
+  // Round k (0, 1, 2 ...) of a test. Its chance is the same in every test, so two ships always give the same figures and only an edit changes them. Rounds come in pairs with the same chance and the ships in
+  // each other's place, so luck favours neither and two equal ships win equally often.
+  const dice = seed => { let v = seed * 7919 + 1; const next = () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; next(); next(); return next; };
+  function trial(a, b, k, up, level) {
+    const odd = k % 2, r = bout(odd ? b : a, odd ? a : b, up, level, dice(1 + (k - odd) / 2)); return odd ? { ...r, won: r.won === null ? null : 1 - r.won, ships: r.ships.slice().reverse() } : r;
+  }
+  return { LEVELS, APART, READY, PAUSE, mainGun, lead, brain, pilot, clash, bout, trial, tally };
 });
