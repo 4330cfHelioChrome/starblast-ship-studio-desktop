@@ -317,6 +317,19 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     $('fPulseRow').hidden = !F.guns.some(q => q.g.type === 2);
     $('tFire').textContent = dash && !F.guns.length ? 'Dash' : 'Fire';
   }
+  // The flight can fill the whole window. It does so by itself where its panel is small (phones, small tablets); the button switches, and the choice is remembered.
+  function setWide(on, save) {
+    if (save) { try { localStorage.setItem('ship-studio:fly-wide', on ? '1' : '0'); } catch (e) {} }
+    document.body.classList.toggle('flywide', on); $('fWide').setAttribute('aria-pressed', String(on)); fit(); window.dispatchEvent(new Event('resize')); if (!on) viewer.canvas.scrollIntoView({ block: 'nearest' });
+  }
+  function wideFirst() {
+    let v = null; try { v = localStorage.getItem('ship-studio:fly-wide'); } catch (e) {}
+    const cv = viewer.canvas; return v ? v === '1' : matchMedia('(pointer: coarse)').matches || cv.clientWidth < 520 || cv.clientHeight < 340;
+  }
+  // a small view: the settings move into a box of their own and only the figures of the moment stay
+  function fit() { const b = viewer.canvas.parentElement, c = $('flightHud').classList; c.toggle('small', b.clientWidth < 720 || b.clientHeight < 440); c.toggle('thin', b.clientWidth < 500); }
+  const BOXES = [['fSet', 'setBox'], ['fAliens', 'alienBox'], ['fPods', 'podBox']];        // one box at a time
+  function shut() { for (const [i, b] of BOXES) { $(b).hidden = true; $(i).setAttribute('aria-expanded', 'false'); } }
   function toggle() { F ? stop() : go(); }
   function go() {
     if (!viewer.webgl) { viewer.toast('The test flight needs WebGL, which this browser does not offer'); return; }
@@ -325,12 +338,12 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
     F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
-    viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes();
+    viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); setWide(wideFirst());
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
   }
   function stop() {
     if (!F) return; cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); for (const k in P.TYPES) viewer.dropMesh(StudioPods.model(k)); F = null;
-    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); $('alienBox').hidden = $('podBox').hidden = true; $('fPods').setAttribute('aria-expanded', 'false'); $('fBattle').hidden = true; $('fAliens').setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); shut(); $('fBattle').hidden = true; document.body.classList.remove('flywide'); window.dispatchEvent(new Event('resize'));
   }
   function marks() {                                            // the switches of the flight box
     document.querySelectorAll('#flightHud [data-up]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.up === up)));
@@ -448,10 +461,12 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (F.tick % 60 === 0) F.contacts.forEach((t, k) => { if (F.tick - t.last > 60) F.contacts.delete(k); });
   }
   const HIGH = 70, halfView = zoom => HIGH * Math.tan(Math.min(2.6, Math.PI / 8 * zoom));       // the camera's height, and half the height of what it sees, in map units
+  // half the height of the view now; an upright screen shows more, so that enough is seen to the left and right
+  const halfNow = () => { const cv = viewer.canvas; return halfView(F.cam.zoom) * Math.min(1.7, Math.max(1, .8 * cv.clientHeight / Math.max(1, cv.clientWidth))); };
   function tick() {
     const { s, u, p } = F; F.tick++; F.was = { x: s.x, y: s.y, r: s.r, cx: F.cam.x, cy: F.cam.y };
     if (F.turn) u.aim = s.r + F.turn * Math.PI / 2;
-    else if (F.at) { const h = halfView(F.cam.zoom), a = C.headingTo(F.at.x * h, F.at.y * h, s.x - F.cam.x, s.y - F.cam.y); if (a != null) u.aim = a; }
+    else if (F.at) { const h = halfNow(), a = C.headingTo(F.at.x * h, F.at.y * h, s.x - F.cam.x, s.y - F.cam.y); if (a != null) u.aim = a; }
     if (!F.down) { C.step(p, s, u); if (rocks) crash(); }
     const kicks = [];
     if (u.fire && !F.down) for (const q of C.trigger(F.guns, s, F.tick, up)) {
@@ -473,7 +488,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function scene(t) {
     // the picture falls between two ticks: everything is drawn where it was at that moment, so it moves evenly on every screen
     const m = F.mix, o = F.was || { x: F.s.x, y: F.s.y, r: F.s.r, cx: F.cam.x, cy: F.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / C.TICK, then = q => ({ ...q, age: Math.max(0, q.age - late) });
-    const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfView(cam.zoom), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
+    const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfNow(), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
     const items = F.down || F.safe > 0 && F.safe % 16 < 6 ? [] : [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     if (!F.down) for (const p of F.pods) items.push({ model: StudioPods.model(p.type), x: p.x - p.vx * (1 - m), y: p.y - p.vy * (1 - m), z: p.z, r: p.r, k: StudioPods.model(p.type).unit });
@@ -532,7 +547,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const on = (type, f) => box.addEventListener(type, e => { if (own(e)) { eat(e); f(e); } }, { capture: true, passive: false });
     on('pointerdown', e => {
       viewer.canvas.focus({ preventScroll: true }); try { viewer.canvas.setPointerCapture(e.pointerId); } catch (er) {} aimAt(e);
-      if (e.pointerType === 'touch') { if (F.touch == null) { F.touch = e.pointerId; F.u.thrust = true; } } else buttons(e);
+      if (e.pointerType === 'touch') { if ($('flightHud').classList.contains('small')) shut(); if (F.touch == null) { F.touch = e.pointerId; F.u.thrust = true; } } else buttons(e);
     });
     on('pointermove', e => { if (e.pointerType !== 'touch') { aimAt(e); buttons(e); } else if (e.pointerId === F.touch) aimAt(e); });
     const lift = e => { if (e.pointerType !== 'touch') buttons(e); else if (e.pointerId === F.touch) { F.touch = null; F.u.thrust = false; } };
@@ -561,12 +576,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const list = $('alienType'), level = $('alienLevel'), done = () => viewer.canvas.focus({ preventScroll: true });
     for (const code in A.TYPES) list.add(new Option(A.TYPES[code].name, code));
     const fill = () => { level.replaceChildren(...Array.from({ length: A.levels(+list.value) }, (_, k) => { const s = A.stats(+list.value, k + 1); return new Option(A.colour(s.hue) + ' · shield ' + s.shield, k + 1); })); };
-    fill(); list.onchange = fill; const boxes = [['fAliens', 'alienBox'], ['fPods', 'podBox']];        // one box at a time
-    for (const [id] of boxes) $(id).onclick = () => { for (const [i, b] of boxes) { $(b).hidden = i !== id || !$(b).hidden; $(i).setAttribute('aria-expanded', String(!$(b).hidden)); } };
+    fill(); list.onchange = fill; 
+    for (const [id, box] of BOXES) $(id).onclick = () => { const open = $(box).hidden; shut(); $(box).hidden = !open; $(id).setAttribute('aria-expanded', String(open)); };
+    $('fWide').onclick = () => { setWide(!document.body.classList.contains('flywide'), true); done(); };
+    if (window.ResizeObserver) new ResizeObserver(() => { if (F) fit(); }).observe(viewer.canvas.parentElement);
     document.querySelectorAll('#podBox [data-add]').forEach(b => { const i = b.parentElement.querySelector('input'); b.onclick = () => { setPods(i.dataset.pod, F.pods.filter(p => p.type === i.dataset.pod).length + +b.dataset.add); done(); }; });
     document.querySelectorAll('#podBox input').forEach(i => { i.onchange = () => { i.blur(); setPods(i.dataset.pod, +i.value); }; });
     $('podClear').onclick = () => { for (const type in P.TYPES) setPods(type, 0); done(); };
-    $('alienGo').onclick = () => { summon(+list.value, +level.value, +$('alienCount').value); $('alienBox').hidden = true; $('fAliens').setAttribute('aria-expanded', 'false'); done(); };
+    $('alienGo').onclick = () => { summon(+list.value, +level.value, +$('alienCount').value); shut(); done(); };
     $('alienClear').onclick = () => { F.foes = []; F.bolts = []; tally(); done(); };
     $('fEnd').onclick = stop; $('fCmp').onclick = () => { release(); pick(); }; $('fNoCmp').onclick = () => { setCompare(null); marks(); };
   }
