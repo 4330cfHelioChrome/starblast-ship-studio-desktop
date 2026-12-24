@@ -145,7 +145,7 @@
 
   /* ---------- the status bar: the keys for what is going on now ---------- */
   const HINTS = {
-    fly: () => 'Test flight · pointer steers · right button or Up thrust · left button or Space fire · Down reverse · Ctrl RCS on / off · Esc end',
+    fly: () => 'Test flight · pointer steers · right button or Up thrust · left button or Space fire · Down reverse · Ctrl RCS on / off · Alt or E weapon · Shift next weapon · Esc end',
     op: s => `${{ move: 'Move', rotate: 'Rotate', scale: 'Scale', ref: 'Reference' }[s.op] || 'Edit'}: X / Y / Z one axis · Shift+X / Y / Z all but one · type a number · Ctrl snap · click or Enter apply · right click or Esc cancel` + (s.rings && s.prop ? ' · wheel: proportional radius' : ''),
     cut: () => 'Loop cut: wheel more / fewer cuts · click cut · Esc leave',
     edit: s => (s.ring ? 'Edit mode · G move · S scale · Shift+click add a ring · Alt+click one point · A all rings · O proportional' + (s.prop ? ' (drag the circle\'s edge for the radius)' : '') + ' · Ctrl+R loop cut · Ctrl+B bevel · X delete rings'
