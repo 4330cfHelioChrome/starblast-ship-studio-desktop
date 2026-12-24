@@ -296,7 +296,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
 
   /* ----- Test flight ----- */
-  let A = null, P = null, D = null, run = null;                          // the aliens and the pods and the duel (aliens.js, pods.js and duel.js, which come after this file); run: runs code in a worker
+  let A = null, P = null, D = null, W = null, run = null;                // the aliens, the pods, the duel and the weapons (aliens.js, pods.js, duel.js and arms.js, which come after this file); run: runs code in a worker
   let F = null, up = 1, mod = 1.2, rocks = true;
   const boulders = [], calm = matchMedia('(prefers-reduced-motion: reduce)');
   function gear(ship) {                                        // what a ship brings to the flight: its model, physics, shield, guns and outline
@@ -339,7 +339,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   // a small view: the settings move into a box of their own and only the figures of the moment stay
   function fit() { const b = viewer.canvas.parentElement, c = $('flightHud').classList; c.toggle('small', b.clientWidth < 1000 || b.clientHeight < 440); c.toggle('thin', b.clientWidth < 500); }
-  const BOXES = [['fSet', 'setBox'], ['fAliens', 'alienBox'], ['fPods', 'podBox'], ['fDuel', 'duelBox']];        // one box at a time
+  const BOXES = [['fSet', 'setBox'], ['fAliens', 'alienBox'], ['fPods', 'podBox'], ['fArms', 'armBox'], ['fDuel', 'duelBox']];        // one box at a time
   function shut() { for (const [i, b] of BOXES) { $(b).hidden = true; $(i).setAttribute('aria-expanded', 'false'); } }
   function toggle() { F ? stop() : go(); }
   function go() {
@@ -347,13 +347,13 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, roll: 0, duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
     F.code = JSON.stringify(ship); read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
-    viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); setWide(wideFirst());
+    viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); setWide(wideFirst());
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
   }
   function stop() {
-    if (!F) return; if (F.duel) viewer.dropMesh(F.duel.model); cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); for (const k in P.TYPES) viewer.dropMesh(StudioPods.model(k)); F = null;
+    if (!F) return; if (F.duel) viewer.dropMesh(F.duel.model); cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); for (const k in P.TYPES) viewer.dropMesh(StudioPods.model(k)); for (const k of W.KINDS) viewer.dropMesh(StudioArms.model(k)); F = null;
     document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); shut(); $('fBattle').hidden = $('fScore').hidden = $('fRivalRow').hidden = true; document.body.classList.remove('flywide'); window.dispatchEvent(new Event('resize')); quick(0);
   }
   function marks() {                                            // the switches of the flight box
@@ -387,7 +387,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
 
   /* ----- aliens ----- */
   const SAFE = 2 * C.TICK, GONE = 3 * C.TICK;                     // a ship that comes back cannot be hit for two seconds; a destroyed one is away for three
-  const mine = () => ({ x: F.s.x, y: F.s.y, r: F.s.r, k: 1, radii: F.hull.radii, reach: F.hull.reach });
+  const shape = o => ({ x: o.s.x, y: o.s.y, r: o.s.r, k: 1, radii: o.hull.radii, reach: o.hull.reach });       // a ship as something that can be hit
   const open = () => !F.down && F.safe <= 0;
   function put(kit, level, x, y, child) { if (F.foes.length < A.MOST) F.foes.push(Object.assign(A.make(kit.code, level, x, y, kit.hull), { kit, child: !!child })); }
   // the models come over the network, so the aliens appear a moment later; F may be another flight by then
@@ -454,7 +454,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function round() {                                           // both ships face each other again, whole and loaded
     const d = F.duel, put = (o, y, r) => { Object.assign(o, { s: { ...C.start(o.p), y, r }, shield: o.arm.full, queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), flame: 0, glint: 0, lit: 0 }); o.guns.forEach(q => { q.next = 0; }); };
     put(F, -D.APART / 2, Math.PI / 2); put(d, D.APART / 2, -Math.PI / 2); d.gun = D.mainGun(d.guns, up); d.brain = D.brain(level2); d.u = { aim: -Math.PI / 2, rcs: true };
-    d.round++; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
+    d.round++; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
     score(); viewer.toast('Round ' + d.round);
   }
   function endDuel() { if (!F.duel) return; viewer.dropMesh(F.duel.model); F.duel = null; F.down = 0; F.shield = F.arm.full; placeOther(); marks(); score(); duelBox(); }
@@ -472,8 +472,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function duelShot(q, d) {                                    // one tick of a shot of either ship
     const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
-    const o = q.rival ? F : d, b = tip(q), h = rocks && C.hit(a, b, rockAt), f = !o.down && A.struck(a, b, [{ x: o.s.x, y: o.s.y, r: o.s.r, k: 1, radii: o.hull.radii, reach: o.hull.reach }], C.leastShot(q.damage).thick / 3);
-    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); if (q.rival) harm(q.damage, 0); else harm(0, q.damage); return false; }
+    const o = q.rival ? F : d, b = tip(q), h = rocks && C.hit(a, b, rockAt), f = A.struck(a, b, [...(q.rival ? F.arms.map(W.body) : []), ...(o.down ? [] : [shape(o)])], C.leastShot(q.damage).thick / 3);
+    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); if (f.body.arm) f.body.arm.shield -= q.damage; else if (q.rival) harm(q.damage, 0); else harm(0, q.damage); return false; }
     if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
     return true;
   }
@@ -510,6 +510,36 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     for (const type of ['attack', 'mining']) F.podShots.push(...P.volley(F.pods.filter(p => p.type === type), see, F.u.fire, F.tick, F.clocks[type]));
   }
   function breakPod(p) { F.pods.splice(F.pods.indexOf(p), 1); F.sparks.push(...C.explosion({ x: p.x, y: p.y, r: 1.2 })); glow({ x: p.x, y: p.y, out: 0 }, 1.5); podBox(); }
+  /* ----- rockets, missiles, torpedoes and mines ----- */
+  let arm = 'rocket';                                          // the chosen weapon; there is no limit to their number in a test flight
+  function setArm(type) { arm = type; armBox(); }
+  const nextArm = (by = 1) => setArm(W.KINDS[(W.KINDS.indexOf(arm) + by + W.KINDS.length) % W.KINDS.length]);
+  function armBox() { document.querySelectorAll('#armBox [data-arm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arm === arm))); $('fArm').textContent = $('tArm').textContent = W.TYPES[arm].name; $('armClear').disabled = !F || !F.arms.length; }
+  function armModels() { const now = F; StudioArms.load(run).then(real => { if (F === now && !real && !F.toldArms) { F.toldArms = true; viewer.toast('The weapon models could not be read from the game: plain shapes stand in'); } }); }
+  const squeeze = on => { if (F) { F.u.launch = on; if (on) F.tap = true; } };          // (a tap may be over before the next tick: it counts all the same)
+  function launch() {                                          // as in the game one weapon holds up all of them until it is loaded again
+    if (F.tick < F.armAt) return; F.armWait = C.TICK / W.TYPES[arm].rate; F.armAt = F.tick + F.armWait;
+    F.arms.push(W.make(arm, F.s, F.hull.reach, F.armId++)); if (F.arms.length > W.MOST) F.arms.shift(); if (F.arms.length === 1) { armModels(); armBox(); }
+  }
+  const targets = () => (F.duel ? (F.duel.down ? [] : [{ ...shape(F.duel), vx: F.duel.s.vx, vy: F.duel.s.vy }]) : F.foes.map(a => ({ ...A.body(a), vx: a.vx, vy: a.vy })));
+  function weapons() {                                         // one tick of all that are out. Your own weapons pass through your ship and do not hurt it (an estimate)
+    let foes = targets();
+    F.arms = F.arms.filter(w => {
+      W.step(w, foes); const h = W.contact(w, foes, rocks ? rockAt : null); if (!h && !W.spent(w)) return true;
+      if (h) { w.x = h.x; w.y = h.y; } blast(w, foes); foes = targets(); return false;
+    });
+    if (!F.arms.length) armBox();
+  }
+  function blast(w, foes) {
+    const t = w.t, d = F.duel;
+    if (rocks) for (let i = Math.floor((w.x - t.area) / 10); i <= Math.floor((w.x + t.area) / 10); i++) for (let j = Math.floor((w.y - t.area) / 10); j <= Math.floor((w.y + t.area) / 10); j++) { const r = rockAt(i, j), v = r && W.harm(t, Math.hypot(r.x - w.x, r.y - w.y) - r.r); if (v) hurt(r, v); }
+    for (const f of foes) {
+      const v = W.harm(t, W.gap(w, f)), a = Math.atan2(f.y - w.y, f.x - w.x), it = f.alien || d.s; if (v < .5) continue;
+      const p = W.push(v, f.alien ? it.s.mass : d.p.mass); it.vx += p * Math.cos(a); it.vy += p * Math.sin(a);
+      if (!f.alien) harm(0, v); else if (A.wound(it, v)) destroy(it);
+    }
+    F.sparks.push(...C.explosion({ x: w.x, y: w.y, r: W.fire(t) })); glow({ x: w.x, y: w.y, out: 0 }, 5);
+  }
   function suffer(damage) {                                    // damage to the ship itself
     if (F.duel) { harm(damage, 0); return; }
     if (!open()) return; F.shield -= damage; if (F.shield > 0) { if (damage > 0) F.glint = C.GLINT; return; }
@@ -526,13 +556,13 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       F.bolts.push(...A.shoot(a, t));
       if (rocks) { const R = .6 * A.size(a) + 5; for (let i = Math.floor((a.x - R) / 10); i <= Math.floor((a.x + R) / 10); i++) for (let j = Math.floor((a.y - R) / 10); j <= Math.floor((a.y + R) / 10); j++) { const r = rockAt(i, j), d = r && A.graze(a, r); if (d) hurt(r, d); } }
       if (F.down) continue;
-      const h = A.ram(mine(), s, F.p.mass, a); if (!h || !h.alien) continue;
+      const h = A.ram(shape(F), s, F.p.mass, a); if (!h || !h.alien) continue;
       flash(h, Math.min(90, h.alien)); suffer(h.ship); if (A.wound(a, h.alien)) destroy(a);
     }
     F.bolts = F.bolts.filter(q => {
       const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
-      const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = !F.down && A.struck(a, b, [...F.pods.map(P.body), ...(open() ? [mine()] : [])], C.leastShot(q.damage).thick / 3);
-      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); const p = f.body.pod; if (!p) suffer(q.damage); else if ((p.shield -= q.damage) <= 0) breakPod(p); return false; }
+      const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = A.struck(a, b, F.down ? F.arms.map(W.body) : [...F.pods.map(P.body), ...F.arms.map(W.body), ...(open() ? [shape(F)] : [])], C.leastShot(q.damage).thick / 3);
+      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); const p = f.body.pod; if (f.body.arm) f.body.arm.shield -= q.damage; else if (!p) suffer(q.damage); else if ((p.shield -= q.damage) <= 0) breakPod(p); return false; }
       if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
       return true;
     });
@@ -579,8 +609,9 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const free = !F.down && !(F.duel && (F.duel.wait > 0 || F.duel.pause > 0));
     if (!F.down) { C.step(p, s, free ? u : { aim: s.r, rcs: true }); if (rocks) crash(F); }
     if (u.fire && free) shoot(F);
+    if ((u.launch || F.tap) && free) launch(); F.tap = false;
     leave(F, F.shots);
-    C.swing(F.lean); if (F.duel) duelTick(); if (!F) return; if (F.pods.length && !F.down) escort(); if (F.fight) battle();
+    C.swing(F.lean); if (F.duel) duelTick(); if (!F) return; if (F.pods.length && !F.down) escort(); if (F.fight) battle(); if (F.arms.length) weapons();
     F.podShots = F.podShots.filter(fly);
     if (F.tick % 60 === 0) F.hurt.forEach((w, k) => { if (w.back && w.back < F.tick) F.hurt.delete(k); });
     F.shots = F.shots.filter(fly); if (F.duel) settle(); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
@@ -601,6 +632,10 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const d = F.duel, e = d && (d.was || d.s), bars = [];
     if (d && !d.down) { const x = mid(e.x, d.s.x), y = mid(e.y, d.s.y); items.push({ model: d.model, x, y, r: e.r + C.wrap(d.s.r - e.r) * m, k: d.model.unit, lean: d.lean, lit: d.lit, flame: d.flame * (.92 + .08 * Math.random()), rival: true }); bars.push({ x, y, wide: Math.max(1.6, d.hull.reach), hue: 0, glow: d.shield / d.arm.full }); }
     if (!F.down) for (const p of F.pods) items.push({ model: StudioPods.model(p.type), x: p.x - p.vx * (1 - m), y: p.y - p.vy * (1 - m), z: p.z, r: p.r, k: StudioPods.model(p.type).unit });
+    for (const w of F.arms) {
+      const model = StudioArms.model(w.type), still = w.t.still, o = { model, x: w.x - w.vx * (1 - m), y: w.y - w.vy * (1 - m), z: still ? -w.t.wide : -1, r: w.r, k: Math.max(.001, model.unit * W.grown(w)) };
+      if (still) { const q = W.rock(w); Object.assign(o, { r: q.r, lean: q.lean, lit: W.light(w, calm.matches) }); } else Object.assign(o, { roll: 2 * Math.PI * w.age / 180, flame: .9 + .1 * Math.random() }); items.push(o);
+    }
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)];
     const [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
     if (rocks) for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const r = rockAt(i, j); if (r) items.push({ model: boulders[r.id % 4], x: r.x, y: r.y, r: r.id, k: r.r, spin: r.id + t / 9000, rock: true }); }
@@ -630,6 +665,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (d2) { $('fRivalSh').textContent = two(d2.shield); $('fRivalBar').style.width = 100 * d2.shield / d2.arm.full + '%'; }
     $('fShield').textContent = two(F.shield); $('fShBar').style.width = 100 * F.shield / F.arm.full + '%';
     $('fNow').textContent = two(v * C.TICK); $('fEn').textContent = two(s.energy);
+    const left = Math.max(0, F.armAt - F.tick); $('fArmWait').textContent = left ? (left / C.TICK).toFixed(1) : 'Ready'; $('fArmBar').style.width = 100 - 100 * left / (F.armWait || 1) + '%';
     // as in the game, the energy bar is bright when the main shot (a pulse, or a dash) can go off and dull while it cannot
     const d = p.dash, ready = d && !F.guns.length ? s.energy >= d.start && s.wait <= 0 && !s.dash : C.pulse(F.guns, s, F.tick, up);
     $('fEnBar').className = ready === null ? '' : ready ? 'ready' : 'wait'; $('fPulse').textContent = ready ? 'Ready' : 'Charging';
@@ -649,7 +685,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   /* ----- steering: the mouse and keys of the game ----- */
   // where the pointer is, from the middle of the view, in halves of its height; tick() turns the ship towards it
   const aimAt = e => { const r = viewer.rect(), h = Math.max(1, r.height / 2); F.at = { x: (e.clientX - r.left - r.width / 2) / h, y: (r.top + r.height / 2 - e.clientY) / h }; F.turn = 0; };
-  const release = () => { if (F) { Object.assign(F.u, { thrust: false, back: false, fire: false }); F.turn = 0; F.touch = null; } };
+  const release = () => { if (F) { Object.assign(F.u, { thrust: false, back: false, fire: false, launch: false }); F.turn = 0; F.touch = null; } };
   const setRcs = () => { F.u.rcs = !F.u.rcs; marks(); };
   // Mouse buttons as in the game: left fires, right thrusts. A second button pressed while the first is down only shows up as a move, so what counts is which buttons changed.
   const buttons = e => { const b = e.buttons, was = F.buttons || 0; F.buttons = b; if ((b ^ was) & 1) F.u.fire = !!(b & 1); if ((b ^ was) & 2) F.u.thrust = !!(b & 2); };
@@ -663,23 +699,28 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     on('pointermove', e => { if (e.pointerType !== 'touch') { aimAt(e); buttons(e); } else if (e.pointerId === F.touch) aimAt(e); });
     const lift = e => { if (e.pointerType !== 'touch') buttons(e); else if (e.pointerId === F.touch) { F.touch = null; F.u.thrust = false; } };
     on('pointerup', lift); on('pointercancel', lift);
-    for (const t of ['contextmenu', 'dblclick', 'wheel', 'click', 'auxclick']) on(t, () => {});
+    for (const t of ['contextmenu', 'dblclick', 'click', 'auxclick']) on(t, () => {});
+    on('wheel', e => { F.roll += e.deltaY * (e.deltaMode ? 33 : 1); if (Math.abs(F.roll) >= 90) { nextArm(Math.sign(F.roll)); F.roll = 0; } });       // (a touchpad sends many small steps)
     addEventListener('blur', release);
     const typing = t => t && (t.tagName === 'INPUT' && t.type !== 'checkbox' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.closest && t.closest('dialog, .menu')));
     const HELD = { ArrowUp: ['thrust'], ArrowDown: ['back'], ' ': ['fire'] }, TURN = { ArrowLeft: 1, ArrowRight: -1 };
     document.addEventListener('keydown', e => {
       if (!F || typing(e.target) || (document.querySelector('dialog[open]'))) return;
       if (e.key === 'Control') { if (!e.repeat) setRcs(); return; }
-      if ((e.ctrlKey || e.metaKey || e.altKey) && !HELD[e.key] && !TURN[e.key]) return;                                   // Ctrl+S, Ctrl+Z ... work as always
+      const digit = /^Digit([1-5])$/.exec(e.code), command = e.ctrlKey || e.metaKey;                              // the weapons as in the game: Alt launches, Shift takes the next; E and the digits too
+      if (!command && (e.key === 'Alt' || e.code === 'KeyE')) { if (!e.repeat) squeeze(true); eat(e); return; }
+      if (!command && (e.key === 'Shift' || digit)) { if (!e.repeat) { if (digit) setArm(W.KINDS[digit[1] - 1]); else nextArm(); } eat(e); return; }
+      if ((command || e.altKey) && !HELD[e.key] && !TURN[e.key]) return;                                   // Ctrl+S, Ctrl+Z ... work as always
       if (HELD[e.key]) F.u[HELD[e.key][0]] = true; else if (TURN[e.key]) { F.turn = TURN[e.key]; F.at = null; } else if (e.key === 'Escape' || e.key.toLowerCase() === 'v') { if (!e.repeat) stop(); } else if (e.key === 'Tab') return;
       eat(e);                                                                                                   // the letters of the editor (G, X ...) must not change the ship during a flight
     }, true);
     document.addEventListener('keyup', e => {
       if (!F) return;
-      if (HELD[e.key]) F.u[HELD[e.key][0]] = false; else if (TURN[e.key] === F.turn && F.turn) { F.turn = 0; F.u.aim = F.s.r; }
+      if (e.key === 'Alt' || e.code === 'KeyE') { squeeze(false); eat(e); } else if (HELD[e.key]) F.u[HELD[e.key][0]] = false; else if (TURN[e.key] === F.turn && F.turn) { F.turn = 0; F.u.aim = F.s.r; }
     }, true);
     const hold = (id, on2, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on2(); }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, off); };
     hold('tFire', () => { F.u.fire = true; }, () => { if (F) F.u.fire = false; });
+    hold('tArm', () => squeeze(true), () => squeeze(false));
     $('tRcs').onclick = setRcs;
     document.querySelectorAll('#flightHud [data-up]').forEach(b => { b.onclick = () => { up = +b.dataset.up; read(); F.s.energy = F.p.energy; marks(); if (F.duel) duel(); }; });
     $('fMode').onchange = () => { mod = +$('fMode').value; read(); if (F.duel) duel(); viewer.canvas.focus({ preventScroll: true }); };
@@ -693,6 +734,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (window.ResizeObserver) new ResizeObserver(() => { if (F) fit(); }).observe(viewer.canvas.parentElement);
     document.querySelectorAll('#podBox [data-add]').forEach(b => { const i = b.parentElement.querySelector('input'); b.onclick = () => { setPods(i.dataset.pod, F.pods.filter(p => p.type === i.dataset.pod).length + +b.dataset.add); done(); }; });
     document.querySelectorAll('#podBox input').forEach(i => { i.onchange = () => { i.blur(); setPods(i.dataset.pod, +i.value); }; });
+    document.querySelectorAll('#armBox [data-arm]').forEach(b => { b.onclick = () => { setArm(b.dataset.arm); armModels(); shut(); done(); }; }); $('armClear').onclick = () => { F.arms = []; armBox(); done(); };
     $('podClear').onclick = () => { for (const type in P.TYPES) setPods(type, 0); done(); };
     $('alienGo').onclick = () => { summon(+list.value, +level.value, +$('alienCount').value); shut(); done(); };
     $('alienClear').onclick = () => { F.foes = []; F.bolts = []; tally(); done(); };
@@ -707,7 +749,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
 
   function init(o) {
-    A = window.AlienCore; P = window.PodCore; D = window.DuelCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick; front = o.front;
+    A = window.AlienCore; P = window.PodCore; D = window.DuelCore; W = window.ArmsCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick; front = o.front;
     $('realBtn').onclick = () => { if (F) stop(); setReal(!viewer.isReal()); }; $('flyBtn').onclick = toggle;
     $('cmpBtn').onclick = () => { forRival = false; pick(); }; $('cmpOff').onclick = () => setCompare(null);
     viewer.onShow(() => {
@@ -718,5 +760,5 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     try { if (localStorage.getItem('ship-studio:real') === '1') setReal(true, false); } catch (e) {}
   }
   return { init, drawSizes, setCompare: s => { if (forRival) { forRival = false; setRival(s); return; } setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F,
-    test: { state: () => F, summon, setPods, duel, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
+    test: { state: () => F, summon, setPods, setArm, duel, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
 })();
