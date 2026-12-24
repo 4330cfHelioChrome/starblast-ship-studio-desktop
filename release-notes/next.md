@@ -7,4 +7,6 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
+- **Weapons in the test flight**: rockets, missiles, torpedoes, light mines and heavy mines, as many as you like. Choose one under **Weapons…** and launch it with Alt or E (on touch screens with the round button above Fire); Shift, the mouse wheel or 1 to 5 change it. They hurt aliens, the opponent of a duel and asteroids. Damage, blast radius, speed and delays are those of the game.
+
 ### Fixes
