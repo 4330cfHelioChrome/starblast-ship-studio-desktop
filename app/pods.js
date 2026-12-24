@@ -79,16 +79,18 @@
 
 /* ---------- the page: the models, read live ---------- */
 if (typeof document !== 'undefined') window.StudioPods = (function () {
-  const PAGE = 'https://starblast.io/', built = {}; let asked = null;
+  const PAGE = 'https://starblast.io/', built = {}; let asked = null, text = null;
+  // the text of the game's page, asked for once; the models of the weapons (arms.js) are in it too
+  const page = () => text || (text = fetch(PAGE, { credentials: 'omit' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).catch(e => { text = null; throw e; }));
   const build = o => ShipModel.build({ ...o, size: PodCore.SCALE, specs: undefined });
   const model = type => built[type] || (built[type] = build(PodCore.plain[type]));
   // run: runs a piece of code away from the page (the worker that also runs pasted ship code). -> true when the models are those of the game; without a connection the next call tries again
   function load(run) {
-    if (!asked) asked = fetch(PAGE, { credentials: 'omit' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(text => {
+    if (!asked) asked = page().then(text => {
       const parts = Object.entries(PodCore.TYPES).map(([k, t]) => k + ': ' + PodCore.find(text, t.look));
       return run('const deg = { DEG2RAD: Math.PI / 180, RAD2DEG: 180 / Math.PI }, THREE = { Math: deg, MathUtils: deg }; return { ' + parts.join(', ') + ' };');
     }).then(o => { const out = {}; for (const k in PodCore.TYPES) { out[k] = build(o[k]); if (!out[k].faces.length) throw new Error('empty model'); } Object.assign(built, out); return true; }).catch(() => { asked = null; return false; });
     return asked;
   }
-  return { load, model };
+  return { load, model, page };
 })();
