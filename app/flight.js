@@ -504,7 +504,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       if (h) {                                                  // as at an asteroid: sparks and light along the whole side that touches; a ship whose shield cannot take the blow also burns there
         const wide = Math.max(1, Math.min(7, Math.round(h.face.length * .15))), some = () => h.face[Math.floor(Math.random() * h.face.length)];
         if (h.blow) { along(h.face, wide, Math.max(4, Math.min(90, h.a + h.b)) / Math.sqrt(wide)); pierce(F, some(), h.a); pierce(d, some(), h.b); } else if (h.grind && F.tick % 3 === 0) along(h.face, Math.ceil(wide / 2), 3);
-        harm(h.a, h.b);
+        d.worn[0] += h.a; d.worn[1] += h.b;                     // (as at an asteroid, without the highlight of a hit)
       }
     }
     d.shots = d.shots.filter(q => duelShot(q, d));
