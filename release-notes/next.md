@@ -7,6 +7,6 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
-- **Gems in the test flight**: **Full gems** under Settings… fills the cargo as in the game (20 × tier × tier). When the shield is gone, damage costs gems instead of the ship; they fall out around it and can be picked up again after half a second, in a duel by either ship.
+- **Gems in the test flight**: **Full gems** under Settings… fills the cargo as in the game (20 × tier × tier). When the shield is gone, damage costs gems instead of the ship; they fall out around it and can be picked up again after half a second, in a duel by either ship. Each pick-up shows its number.
 
 ### Fixes
