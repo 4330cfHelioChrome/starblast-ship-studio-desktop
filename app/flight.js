@@ -353,7 +353,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, loose: [], owed: 0, gems: 0, cargo: 0, roll: 0, duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, loose: [], notes: [], owed: 0, gems: 0, cargo: 0, roll: 0, duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
     F.code = JSON.stringify(ship); read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); centre(); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); setWide(wideFirst());
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -553,12 +553,12 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function spill(o, all) {                                     // the gems that o lost: in small groups, so that a steady leak does not become a swarm of crumbs
     if (o.owed < 1 || !all && F.tick % G.BEAT) return; const n = all ? Math.round(o.owed) : Math.floor(o.owed), me = shape(o); o.owed = all ? 0 : o.owed - n;
-    F.loose.push(...G.drop(n, o.s, a => A.radius(me, a), me.reach, (x, y) => { if (!rocks) return true; const i = Math.floor(x / 10), j = Math.floor(y / 10); for (let k = -1; k < 2; k++) for (let l = -1; l < 2; l++) { const r = rockAt(i + k, j + l); if (r && Math.hypot(r.x - x, r.y - y) < r.r + .5) return false; } return true; }));
+    const L = G.drop(n, o.s, a => A.radius(me, a), me.reach, (x, y) => { if (!rocks) return true; const i = Math.floor(x / 10), j = Math.floor(y / 10); for (let k = -1; k < 2; k++) for (let l = -1; l < 2; l++) { const r = rockAt(i + k, j + l); if (r && Math.hypot(r.x - x, r.y - y) < r.r + .5) return false; } return true; }); for (const g of L) g.from = o; F.loose.push(...L);
   }
   function gemTick() {                                         // gems leave the ships, lie around and are picked up by the ship that touches them
     const ships = [F, F.duel].filter(o => o && !o.down); for (const o of ships) spill(o);
-    for (const o of ships) { const me = shape(o); o.touch = (x, y, r) => { const dx = x - o.s.x, dy = y - o.s.y, d = Math.hypot(dx, dy); return d < me.reach + r + .5 && d < A.radius(me, Math.atan2(dy, dx)) + r + .5; }; }
-    if (F.loose.length) F.loose = G.step(F.loose, laden ? ships : []);
+    for (const o of [F, F.duel]) if (o) { const me = shape(o); o.touch = (x, y, r) => { const dx = x - o.s.x, dy = y - o.s.y, d = Math.hypot(dx, dy); return d < me.reach + r + .5 && d < A.radius(me, Math.atan2(dy, dx)) + r + .5; }; }
+    F.notes = F.notes.filter(n => ++n.age < G.NOTE); if (F.loose.length) F.loose = G.step(F.loose, laden ? ships : [], (g, x, y) => F.notes.push({ n: g.value, x: x - F.cam.x, y: y - F.cam.y, age: 0 }));        // the number stays where it came up in the view
   }
   const load = () => { for (const o of [F, F.duel]) if (o) { o.gems = laden ? o.cargo : 0; o.owed = 0; } };
   function suffer(damage, quiet) {                             // damage to the ship itself; quiet: without the highlight
@@ -681,9 +681,9 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       const dx = a.x - cam.x, dy = a.y - cam.y, f = Math.max(Math.abs(dx) / (wide - 1), Math.abs(dy) / (half - 1)); if (f <= 1 + a.wide / half) continue;
       const w = k => Math.max(.06, Math.min(1, Math.abs(((a.hue / 60 + k) % 6) - 3) - 1)); sparks.push(cam.x + dx / f, cam.y + dy / f, 0, 1.1, w(0), w(4), w(2));
     }
-    const gems = F.loose.map(g => { const [x, y] = G.at(g, 1 - m); return { x, y, k: G.size(g), seed: g.seed, turn: t / 1600 + 6.3 * g.seed }; });
-    for (const g of gems) sparks.push(g.x, g.y, -.5, 1.9 * g.k, .2, .015, .03);
-    return { x: cam.x, y: cam.y, half, high, gems, items, foes, bolts: [...bolts], bars, rivalUnit: d ? d.model.unit : 1, small, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
+    const gems = F.loose.map(g => { const [x, y] = G.at(g, 1 - m); const o = G.out(g, 1 - m); return { x, y, z: -1 - 2 * (1 - o), k: G.size(g) * (.3 + .7 * o), out: o, seed: g.seed, turn: t / 1600 + 6.3 * g.seed }; });
+    for (const g of gems) sparks.push(g.x, g.y, -.5, 1.9 * g.k, .2 * g.out, .015 * g.out, .03 * g.out);
+    return { x: cam.x, y: cam.y, half, high, gems, notes: F.notes.map(q => ({ n: q.n, x: cam.x + q.x, y: cam.y + q.y, ...G.note(q.age - 1 + m) })), items, foes, bolts: [...bolts], bars, rivalUnit: d ? d.model.unit : 1, small, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
     if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy), d2 = F.duel;
