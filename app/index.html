@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=my49k1da"><script src="model.js?v=my49k1da"></script><script src="parse.js?v=my49k1da"></script><script src="textures.js?v=my49k1da"></script><script src="editor.js?v=my49k1da"></script><script src="ship-edit.js?v=my49k1da"></script><script src="templates.js?v=my49k1da"></script><script src="gif.js?v=my49k1da"></script><script src="dock.js?v=my49k1da"></script><script src="flight.js?v=my49k1da"></script><script src="aliens.js?v=my49k1da"></script><script src="pods.js?v=my49k1da"></script><script src="duel.js?v=my49k1da"></script><script src="arms.js?v=my49k1da"></script>
-<script src="workspace.js?v=my49k1da"></script><script src="ui.js?v=my49k1da"></script><script src="lang.js?v=my49k1da"></script><script src="i18n.js?v=my49k1da"></script></head><body>
+<link rel="stylesheet" href="style.css?v=my49yx6w"><script src="model.js?v=my49yx6w"></script><script src="parse.js?v=my49yx6w"></script><script src="textures.js?v=my49yx6w"></script><script src="editor.js?v=my49yx6w"></script><script src="ship-edit.js?v=my49yx6w"></script><script src="templates.js?v=my49yx6w"></script><script src="gif.js?v=my49yx6w"></script><script src="dock.js?v=my49yx6w"></script><script src="flight.js?v=my49yx6w"></script><script src="aliens.js?v=my49yx6w"></script><script src="pods.js?v=my49yx6w"></script><script src="duel.js?v=my49yx6w"></script><script src="arms.js?v=my49yx6w"></script><script src="gems.js?v=my49yx6w"></script>
+<script src="workspace.js?v=my49yx6w"></script><script src="ui.js?v=my49yx6w"></script><script src="lang.js?v=my49yx6w"></script><script src="i18n.js?v=my49yx6w"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -126,6 +126,7 @@
           <div class="fhset"><div id="setBox" class="alienrow" hidden><div class="alienbox" role="group" aria-label="Settings of the flight"><span class="seg" role="group" aria-label="Upgrades"><em>Upgrades</em><button type="button" data-up="0" title="The ship without upgrades">None</button><button type="button" data-up="1" title="The ship with all upgrades">Full</button></span>
             <label title="Team and Survival games make every ship 1.2 times as fast">Game mode <select id="fMode" class="snapstep"><option value="1.2">Team / Survival (×1.2)</option><option value="1">Normal speed</option></select></label>
             <label class="chk"><input type="checkbox" id="fRocks"> Asteroids</label>
+            <label class="chk" title="Fly with a full cargo of gems: when the shield is gone, damage costs gems instead of the ship. They fall out around it and can be picked up again after half a second"><input type="checkbox" id="fFull"> Full gems</label>
             <button type="button" id="fCmp" title="Put a second ship beside the start">Compare with a ship…</button><button type="button" id="fNoCmp" title="Take the second ship away" hidden>Remove</button></div></div>
             <button type="button" id="fAliens" title="Call aliens of the game and fight them" aria-expanded="false" aria-controls="alienBox">Aliens…</button><button type="button" id="fPods" title="Add pods that fly with the ship: attack, defense and mining" aria-expanded="false" aria-controls="podBox">Pods…</button><button type="button" id="fArms" title="Rockets, missiles, torpedoes and mines: choose one, then launch it with Alt or E" aria-expanded="false" aria-controls="armBox">Weapons…</button><button type="button" id="fDuel" title="Fight one ship that the computer flies" aria-expanded="false" aria-controls="duelBox">Duel…</button><button type="button" id="fSet" title="Upgrades, game mode, asteroids and a second ship" aria-label="Settings…" aria-expanded="false" aria-controls="setBox"><span class="long">Settings…</span><span class="short" aria-hidden="true">⚙</span></button>
             <button type="button" id="fWide" title="Let the flight fill the window, or put it back into its panel" aria-label="Fill the window" aria-pressed="false">⤢</button><button type="button" id="fEnd" title="Back to the editor (Esc)" aria-label="End flight"><span class="long">End flight</span><span class="short" aria-hidden="true">✕</span></button>
@@ -138,7 +139,7 @@
             <div id="alienBox" class="alienrow" hidden><div class="alienbox" role="group" aria-label="Aliens"><label>Alien <select id="alienType" data-noi18n></select></label><label title="The color tells the level, as in the game">Level <select id="alienLevel"></select></label><label>Number <select id="alienCount"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
             <button type="button" id="alienGo">Summon</button><button type="button" id="alienClear" title="Take all aliens away" disabled>Clear</button></div></div></div>
           <dl class="fhfig"><div class="stat"><dt>Top speed (units/s)</dt><dd id="fTop"></dd></div><div class="stat" title="Time from a standstill to 90 % of the top speed"><dt>To 90 % speed (s)</dt><dd id="f90"></dd></div><div class="stat" title="Time to turn round, from a standstill"><dt>Half turn (s)</dt><dd id="fHalf"></dd></div><div class="dashrow stat" hidden><dt>Dash start (units/s)</dt><dd id="fBurst"></dd></div><div class="dashrow stat" hidden><dt>Dash held (units/s)</dt><dd id="fDash"></dd></div>
-            <div class="fhbar"><dt>Speed</dt><dd id="fNow"></dd><i id="fNowBar"></i></div><div class="fhbar" title="What the ship can still take"><dt>Shield</dt><dd id="fShield"></dd><i id="fShBar"></i></div><div class="fhbar" id="fRivalRow" title="The shield of the opponent" hidden><dt>Opponent</dt><dd id="fRivalSh"></dd><i id="fRivalBar"></i></div><div class="fhbar"><dt>Energy</dt><dd id="fEn"></dd><i id="fEnBar"></i></div><div class="fhbar" title="The chosen weapon (Shift or the wheel changes it) and the seconds until the next one can be launched"><dt id="fArm">Rocket</dt><dd id="fArmWait"></dd><i id="fArmBar"></i></div><div id="fPulseRow" title="The pulse (cannon type 2) is ready when it is loaded and there is energy for it; the energy bar lights up then" hidden><dt>Pulse</dt><dd id="fPulse"></dd></div><div class="massrow stat" title="A light ship bounces off asteroids and is pushed back more by its guns; a heavy one digs into the rock"><dt>Mass</dt><dd id="fMass"></dd></div><div class="stat" title="RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)"><dt>RCS</dt><dd id="fRcs"></dd></div></dl>
+            <div class="fhbar"><dt>Speed</dt><dd id="fNow"></dd><i id="fNowBar"></i></div><div class="fhbar" title="What the ship can still take"><dt>Shield</dt><dd id="fShield"></dd><i id="fShBar"></i></div><div class="fhbar" id="fGemRow" title="The gems in the cargo: they take the damage when the shield is gone" hidden><dt>Gems</dt><dd id="fGems"></dd><i id="fGemBar"></i></div><div class="fhbar" id="fRivalRow" title="The shield of the opponent" hidden><dt>Opponent</dt><dd id="fRivalSh"></dd><i id="fRivalBar"></i></div><div class="fhbar"><dt>Energy</dt><dd id="fEn"></dd><i id="fEnBar"></i></div><div class="fhbar" title="The chosen weapon (Shift or the wheel changes it) and the seconds until the next one can be launched"><dt id="fArm">Rocket</dt><dd id="fArmWait"></dd><i id="fArmBar"></i></div><div id="fPulseRow" title="The pulse (cannon type 2) is ready when it is loaded and there is energy for it; the energy bar lights up then" hidden><dt>Pulse</dt><dd id="fPulse"></dd></div><div class="massrow stat" title="A light ship bounces off asteroids and is pushed back more by its guns; a heavy one digs into the rock"><dt>Mass</dt><dd id="fMass"></dd></div><div class="stat" title="RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)"><dt>RCS</dt><dd id="fRcs"></dd></div></dl>
           <div class="fhstick" id="tStick" title="Steering circle: the ship turns to where you push the knob; pushed past the inner ring it also thrusts"><i id="tKnob"></i></div>
           <div class="fhtouch"><button type="button" id="tArm">Rocket</button><button type="button" id="tRcs" aria-pressed="true">RCS</button><button type="button" id="tFire">Fire</button></div>
         </div></div>
@@ -770,7 +771,7 @@ const viewer = (() => {
     for (const { o, v, b } of seen) {
       if (o.rock) continue; paintHull(o.rival ? rivalHue() : hue); gl.uniform1f(loc(prog, 'uDark'), .5 * (o.lit || 0)); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
-    gl.uniform1f(loc(prog, 'uDark'), 0); endHulls(); drawAliens(S.foes, view); drawRocks(seen.filter(q => q.o.rock), S);
+    gl.uniform1f(loc(prog, 'uDark'), 0); endHulls(); drawAliens(S.foes, view); drawGems(S.gems, clip, uScale, dp); drawRocks(seen.filter(q => q.o.rock), S);
     for (const { o, v, b } of seen) if (o.lit > .02) drawShell(b, v, o.lit, o.rival ? rivalHue() : hue);
     for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85, o.rival ? rivalHue() : hue);
     if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * S.shotUnit, w, h, d);
@@ -818,6 +819,31 @@ const viewer = (() => {
       [b.pos, b.nor, b.uv].forEach((x, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.vertexAttribPointer(at[k], k < 2 ? 3 : 2, gl.FLOAT, false, 0, 0); }); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     });
     at.forEach(l => gl.disableVertexAttribArray(l)); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  }
+  // Gems: red stones of twenty facets that turn slowly, lit like the ships, with a hot edge where a facet faces away and now and then a flash; their soft halo is among the sparks.
+  let gemProg = null, gemBuf = null; const GEM = (() => {
+    const p = (1 + Math.sqrt(5)) / 2, V = []; for (const a of [-1, 1]) for (const b of [-p, p]) V.push([a, b, 0], [0, a, b], [b, 0, a]);
+    const n = Math.hypot(1, p), P = V.map(v => v.map(x => x / n)), near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1.1, F = [];
+    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) if (near(P[i], P[j]) && near(P[j], P[k]) && near(P[i], P[k])) F.push([i, j, k]);
+    return { P, F };
+  })();
+  function drawGems(list, clip, uScale, dp) {
+    if (!list || !list.length) return; const V = [];
+    for (const g of list) {
+      const a = g.turn, b = 9 * g.seed, c = Math.cos(a), s = Math.sin(a), d = Math.cos(b), e = Math.sin(b), flash = Math.pow(Math.max(0, Math.sin(a * 2.3 + 40 * g.seed)), 24);
+      const Q = GEM.P.map(([x, y, z], i) => { const w = 1 + .28 * Math.abs(Math.sin(i * 7.1 + 50 * g.seed)), Y = y * d - z * e, Z = y * e + z * d; return [w * (x * c - Y * s), w * (x * s + Y * c), w * Z]; });
+      for (const f of GEM.F) {
+        const [A, B, D] = f.map(i => Q[i]), u = [0, 1, 2].map(k => B[k] - A[k]), v = [0, 1, 2].map(k => D[k] - A[k]); let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = (N[0] * A[0] + N[1] * A[1] + N[2] * A[2] < 0 ? -1 : 1) * Math.hypot(...N); N = N.map(x => x / l);
+        if (N[2] <= 0) continue; for (const q of [A, B, D]) { const [x, y] = clip(g.x + g.k * q[0], g.y + g.k * q[1], -1 + g.k * q[2]); V.push(x, y, (1 - g.k * q[2]) * dp, ...N, flash); }
+      }
+    }
+    if (!gemProg) { gemBuf = gl.createBuffer(); gemProg = compile('attribute vec3 aAt; attribute vec3 aNor; attribute float aFlash; varying vec3 vNor; varying float vFlash; void main() { vNor = aNor; vFlash = aFlash; gl_Position = vec4(aAt, 1.0); }',
+      `precision mediump float; varying vec3 vNor; varying float vFlash; uniform vec3 uLight;
+      void main() { vec3 n = normalize(vNor); float sun = max(dot(n, uLight), 0.0), shine = pow(max(dot(n, normalize(uLight + vec3(0.0, 0.0, 1.0))), 0.0), 18.0), edge = pow(1.0 - n.z, 2.0);
+        gl_FragColor = vec4(vec3(0.26, 0.0, 0.02) + vec3(0.66, 0.03, 0.06) * sun + vec3(0.5, 0.12, 0.17) * edge + vec3(1.0, 0.75, 0.75) * (shine * 0.8 + vFlash * 0.45), 1.0); }`); }
+    gl.useProgram(gemProg); gl.uniform3f(loc(gemProg, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL); gl.bindBuffer(gl.ARRAY_BUFFER, gemBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+    const at = ['aAt', 'aNor', 'aFlash'].map(n => gl.getAttribLocation(gemProg, n)); at.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k < 2 ? 3 : 1, gl.FLOAT, false, 28, k * 12); });
+    gl.drawArrays(gl.TRIANGLES, 0, V.length / 7); at.forEach(l => gl.disableVertexAttribArray(l));
   }
   let barProg = null, barBuf = null;
   function drawBars(list, clip, uScale) {                      // the shield left, under every alien that was hit
