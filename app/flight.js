@@ -366,7 +366,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function stop() {
     if (!F) return; if (F.duel) viewer.dropMesh(F.duel.model); cancelAnimationFrame(F.raf); viewer.dropMesh(F.model); boulders.forEach(viewer.dropMesh); for (const k in P.TYPES) viewer.dropMesh(StudioPods.model(k)); for (const k of W.KINDS) viewer.dropMesh(StudioArms.model(k)); F = null;
-    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); shut(); $('fBattle').hidden = $('fScore').hidden = $('fRivalRow').hidden = true; document.body.classList.remove('flywide'); window.dispatchEvent(new Event('resize')); quick(0);
+    document.body.classList.remove('flying'); $('flightHud').hidden = true; $('flyBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); sizes(); shut(); $('fBattle').hidden = $('fScore').hidden = true; document.body.classList.remove('flywide'); window.dispatchEvent(new Event('resize')); quick(0);
   }
   function marks() {                                            // the switches of the flight box
     document.querySelectorAll('#flightHud [data-up]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.up === up)));
@@ -471,7 +471,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function endDuel() { if (!F.duel) return; viewer.dropMesh(F.duel.model); F.duel = null; F.down = 0; F.shield = F.arm.full; F.loose = []; load(); placeOther(); marks(); score(); duelBox(); }
   function score() {
-    const d = F.duel; $('fScore').hidden = $('fRivalRow').hidden = !d; $('fAliens').disabled = $('fPods').disabled = !!d; if (!d) return;
+    const d = F.duel; $('fScore').hidden = !d; $('fAliens').disabled = $('fPods').disabled = !!d; if (!d) return;
     $('fWon').textContent = d.won[0]; $('fWon2').textContent = d.won[1]; $('fRival').textContent = d.name; $('fGoalRow').hidden = !goal; $('fGoal').textContent = goal;
   }
   function burst(o) { F.sparks.push(...C.explosion({ x: o.s.x, y: o.s.y, r: Math.max(1.5, Math.min(7, o.hull.reach)) })); glow({ x: o.s.x, y: o.s.y, out: 0 }, 5); o.down = 1e9; o.glint = 0; o.queue = []; Object.assign(o.s, { vx: 0, vy: 0, dash: false }); }
@@ -694,8 +694,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     return { x: cam.x, y: cam.y, half, high, gems, notes: F.notes.map(q => ({ n: q.n, x: cam.x + q.x, y: cam.y + q.y, ...G.note(q.age - 1 + m) })), items, foes, bolts: [...bolts], bars, rivalUnit: d ? d.model.unit : 1, small, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
-    if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy), d2 = F.duel;
-    if (d2) { $('fRivalSh').textContent = two(d2.shield) + (laden ? ' ◆' + Math.floor(d2.gems) : ''); $('fRivalBar').style.width = 100 * d2.shield / d2.arm.full + '%'; $('fRivalGem').style.width = laden ? 100 * d2.gems / d2.cargo + '%' : 0; }
+    if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy);
     $('fShield').textContent = two(F.shield); $('fShBar').style.width = 100 * F.shield / F.arm.full + '%';
     $('fGems').textContent = Math.floor(F.gems) + ' / ' + F.cargo; $('fGemBar').style.width = 100 * F.gems / F.cargo + '%';
     $('fNow').textContent = two(v * C.TICK); $('fEn').textContent = two(s.energy);
