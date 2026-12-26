@@ -459,12 +459,12 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function duel() {                                            // a new match
     const ship = rival || getShip(); if (!ship) return; if (F.duel) viewer.dropMesh(F.duel.model);
     for (const type in P.TYPES) setPods(type, 0); F.foes = []; F.bolts = []; F.podShots = []; F.fight = false; F.lost = F.kills = 0; $('fBattle').hidden = true;
-    F.duel = { ...gear(ship), name: rivalName(), brain: D.brain(level2), won: [0, 0], harm: [0, 0], worn: [0, 0], round: 0, over: false, shots: [], queue: [], kicks: [], s: null, held: 0 }; F.held = 0;
+    F.duel = { ...gear(ship), name: rivalName(), brain: D.brain(level2), won: [0, 0], harm: [0, 0], worn: [0, 0], round: 0, over: false, shots: [], queue: [], kicks: [], s: null };
     if (!(F.duel.p.speed > 0) || !(F.p.speed > 0)) { F.duel = null; viewer.toast('Both ships need a speed for a duel'); return; }
     placeOther(); F.clear = 0; marks(); round(); duelBox();
   }
   function round() {                                           // both ships face each other again, whole and loaded
-    const d = F.duel, put = (o, y, r) => { Object.assign(o, { s: { ...C.start(o.p), y, r }, shield: o.arm.full, gems: laden ? o.cargo : 0, owed: 0, queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), flame: 0, glint: 0, lit: 0 }); o.guns.forEach(q => { q.next = 0; }); };
+    const d = F.duel, put = (o, y, r) => { Object.assign(o, { s: { ...C.start(o.p), y, r }, shield: o.arm.full, gems: laden ? o.cargo : 0, owed: 0, queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), held: 0, on: 0, flame: 0, glint: 0, lit: 0 }); o.guns.forEach(q => { q.next = 0; }); };
     put(F, -D.APART / 2, Math.PI / 2); put(d, D.APART / 2, -Math.PI / 2); d.gun = D.mainGun(d.guns, up); d.brain = D.brain(level2); d.u = { aim: -Math.PI / 2, rcs: true };
     d.round++; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.loose = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
     score(); viewer.toast('Round ' + d.round);
@@ -498,10 +498,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (!d.down) { C.step(d.p, s, d.u); if (rocks) crash(d); if (d.u.fire) shoot(d); }
     leave(d, d.shots); C.swing(d.lean); d.flame += ((!d.down && (d.u.thrust || s.dash) ? 1 : 0) - d.flame) * .15;
     if (!still) { F.shield = Math.min(F.arm.full, F.shield + F.arm.back); d.shield = Math.min(d.arm.full, d.shield + d.arm.back); }
-    if (F.held > 0) F.held--; if (d.held > 0) d.held--;
+    D.count(F); D.count(d);
     if (!F.down && !d.down) {
-      const a = { s: F.s, hull: F.hull, mass: F.p.mass, held: F.held }, b = { s, hull: d.hull, mass: d.p.mass, held: d.held }, h = D.clash(a, b);
-      if (h) { F.held = a.held; d.held = b.held; if (h.a || h.b) { flash(h, Math.min(90, h.a + h.b)); harm(h.a, h.b); } }
+      const h = D.clash(F, d);
+      if (h) {                                                  // as at an asteroid: sparks and light along the whole side that touches; a ship whose shield cannot take the blow also burns there
+        const wide = Math.max(1, Math.min(7, Math.round(h.face.length * .15))), some = () => h.face[Math.floor(Math.random() * h.face.length)];
+        if (h.blow) { along(h.face, wide, Math.max(4, Math.min(90, h.a + h.b)) / Math.sqrt(wide)); pierce(F, some(), h.a); pierce(d, some(), h.b); } else if (h.grind && F.tick % 3 === 0) along(h.face, Math.ceil(wide / 2), 3);
+        harm(h.a, h.b);
+      }
     }
     d.shots = d.shots.filter(q => duelShot(q, d));
   }
@@ -611,9 +615,10 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function along(face, n, damage) { for (let i = 0; i < n; i++) flash(face[Math.floor((i + Math.random()) * face.length / n)], damage); }
   function crash(o) {
     const { s, u, p } = o, R = o.hull.reach, a = v => Math.floor((v - R) / 10), b = v => Math.floor((v + R) / 10), way = u.thrust || s.dash ? 1 : u.back ? -1 : 0;
+    const by = F.duel && o.on > 0 && (o === F ? F.duel : F), shove = by && (by.u.thrust || by.s.dash);      // the other ship of a duel, when it pushes this one against the rock
     for (let i = a(s.x); i <= b(s.x); i++) for (let j = a(s.y); j <= b(s.y); j++) {
       const r = rockAt(i, j); if (!r) continue; const w = F.hurt.get(r.key), h = C.bump(o.hull, s, p.mass, r, w ? w.hp / C.health(r.r) : 1); if (!h) continue;
-      const t = o.contacts.get(r.key) || { last: -99, hit: -99 }, fresh = F.tick - t.last > 6, press = way !== 0 && way * (Math.cos(s.r) * h.ox + Math.sin(s.r) * h.oy) < .15, v = Math.hypot(s.vx, s.vy), wide = Math.max(1, Math.min(7, Math.round(h.face.length * .3)));
+      const t = o.contacts.get(r.key) || { last: -99, hit: -99 }, fresh = F.tick - t.last > 6, press = way !== 0 && way * (Math.cos(s.r) * h.ox + Math.sin(s.r) * h.oy) < .15 || shove && Math.cos(by.s.r) * h.ox + Math.sin(by.s.r) * h.oy < -.15, v = Math.hypot(s.vx, s.vy), wide = Math.max(1, Math.min(7, Math.round(h.face.length * .3)));
       t.last = F.tick; o.contacts.set(r.key, t); let damage = 0;
       if (fresh && (press || h.speed > .06) || press && F.tick - t.hit >= C.BEAT) { t.hit = F.tick; damage = C.strike(h, s, p.mass, s.dash ? p.dash.speed : p.speed, press); along(h.face, wide, Math.min(90, damage) / Math.sqrt(wide)); }
       if (press || v > .05) { damage += C.grindDamage(h); if (h.grind > .1 && F.tick % 3 === 0) along(h.face, Math.ceil(wide / 2), 1 + 4 * h.grind); }
