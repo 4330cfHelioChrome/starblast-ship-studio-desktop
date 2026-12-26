@@ -78,33 +78,40 @@
     u.aim = wrap(u.aim); return u;
   }
 
-  // Two ships touch: a, b = { s, hull, mass, held }. Both are pushed apart, the lighter one more, and a hard blow hurts both by the mass of the other. A dash is made to ram:
-  // the ship that dashes gives twice the damage and takes half. Returns { a, b: the damage to each, x, y, out: from b to a } or null.
+  // Two ships touch: a, b = { s, hull, p, u: its controls, held: ticks until the next blow, on: more than 0 while they touched a moment ago } (count() lets the last two run down).
+  // Both are pushed apart, the lighter one more. As at an asteroid there is one bounce when they meet; ships that press on stay together and grind: a blow every 0.4 seconds and wear in every tick.
+  // Both are hurt by the mass of the other. A dash is made to ram: the ship that dashes gives twice the damage and takes half.
+  // Returns { a, b: the damage to each, blow: whether it was a blow, grind: whether they wear each other down, face: the points that touch, each with its way out, out: from b to a } or null.
+  const WEAR = .3 / TICK;                                      // the damage of a second of grinding, as a share of the reduced mass of the two ships (an estimate, like RAM)
+  const count = o => { if (o.held > 0) o.held--; if (o.on > 0) o.on--; };
+  const presses = (o, x, y) => { const w = o.u && o.u.thrust || o.s.dash ? 1 : o.u && o.u.back ? -1 : 0; return w && w * (Math.cos(o.s.r) * x + Math.sin(o.s.r) * y) > .15 ? .3 * (o.s.dash && o.p.dash ? o.p.dash.speed : o.p.speed) : 0; };      // how hard o drives itself towards (x, y), as a speed
   function clash(a, b) {
     const p = a.s, q = b.s, dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1e-6; if (d > a.hull.reach + b.hull.reach) return null;
-    const at = o => ({ x: o.s.x, y: o.s.y, r: o.s.r, k: 1, radii: o.hull.radii }); let n = 0, x = 0, y = 0, deep = 0;
+    const at = o => ({ x: o.s.x, y: o.s.y, r: o.s.r, k: 1, radii: o.hull.radii }), face = []; let deep = 0;
     for (const [m, o] of [[a, at(b)], [b, at(a)]]) {
       const c = Math.cos(m.s.r), e = Math.sin(m.s.r);
-      for (const w of m.hull.pts) { const X = m.s.x + w[0] * c - w[1] * e, Y = m.s.y + w[0] * e + w[1] * c, gx = X - o.x, gy = Y - o.y, l = Math.hypot(gx, gy), gap = A.radius(o, Math.atan2(gy, gx)) - l; if (gap > 0) { n++; x += X; y += Y; deep = Math.max(deep, gap); } }
+      for (const w of m.hull.pts) { const X = m.s.x + w[0] * c - w[1] * e, Y = m.s.y + w[0] * e + w[1] * c, gx = X - o.x, gy = Y - o.y, l = Math.hypot(gx, gy), gap = A.radius(o, Math.atan2(gy, gx)) - l; if (gap > 0) { face.push({ x: X, y: Y, out: Math.atan2(gy, gx) }); deep = Math.max(deep, gap); } }
     }
-    if (!n) return null;
-    const ux = dx / d, uy = dy / d, M = a.mass + b.mass, v = Math.max(0, -((p.vx - q.vx) * ux + (p.vy - q.vy) * uy)), j = 1.4 * v + .04 * Math.min(3, deep), hard = a.held <= 0 && v > .05;
-    p.vx += j * b.mass / M * ux; p.vy += j * b.mass / M * uy; q.vx -= j * a.mass / M * ux; q.vy -= j * a.mass / M * uy;
-    const E = hard ? RAM * a.mass * b.mass / M * Math.min(1.2, v) ** 2 : 0, da = p.dash, db = q.dash; if (hard) a.held = b.held = 20;
-    return { a: E * b.mass / M * (db ? 2 : 1) * (da ? .5 : 1), b: E * a.mass / M * (da ? 2 : 1) * (db ? .5 : 1), x: x / n, y: y / n, out: Math.atan2(uy, ux) };
+    if (!face.length) return null;
+    const ux = dx / d, uy = dy / d, ma = a.p.mass, mb = b.p.mass, M = ma + mb, wx = p.vx - q.vx, wy = p.vy - q.vy, vn = wx * ux + wy * uy, v = Math.max(0, -vn), fresh = !(a.on > 0), press = Math.max(presses(a, -ux, -uy), presses(b, ux, uy));
+    const j = (fresh ? 1.4 : 1) * v + .04 * Math.min(3, deep) * (vn > 0 && !fresh ? .1 : 1); a.on = b.on = 6;
+    p.vx += j * mb / M * ux; p.vy += j * mb / M * uy; q.vx -= j * ma / M * ux; q.vy -= j * ma / M * uy;
+    const blow = !(a.held > 0) && (v > .05 || press > 0), grind = press > 0 || !fresh && Math.hypot(wx, wy) > .08, da = p.dash, db = q.dash; if (blow) a.held = b.held = C.BEAT;
+    const E = ma * mb / M * ((blow ? RAM * Math.min(1.2, Math.max(v, press)) ** 2 : 0) + (press ? WEAR : grind ? .4 * WEAR : 0));
+    return { a: E * mb / M * (db ? 2 : 1) * (da ? .5 : 1), b: E * ma / M * (da ? 2 : 1) * (db ? .5 : 1), blow, grind, face, out: Math.atan2(uy, ux) };
   }
   // One round of a quick test, worked out without a picture: a, b are ships as gear() of flight.js makes them (p, arm, guns, hull, model); the same pilot flies both, in open space, by the rules above.
   // Returns { won: 0 (a), 1 (b) or null (both destroyed, or nobody after a minute), time (seconds), ships: for each { dealt: the damage it did, fired and hit: that of its shots, left: the share of its shield at the end } }.
   const LONGEST = 60 * TICK, SHOT = 1 / TICK;
   function bout(a, b, up = 1, level = 'normal', rnd = Math.random) {
-    const S = [a, b].map((o, k) => ({ p: o.p, arm: o.arm, hull: o.hull, unit: o.model.unit, mass: o.p.mass, held: 0, s: { ...C.start(o.p), y: (k ? .5 : -.5) * APART, r: k ? -Math.PI / 2 : Math.PI / 2 }, guns: o.guns.map(q => ({ g: q.g, v: q.v, next: 0 })), gun: mainGun(o.guns, up),
+    const S = [a, b].map((o, k) => ({ p: o.p, arm: o.arm, hull: o.hull, unit: o.model.unit, held: 0, on: 0, s: { ...C.start(o.p), y: (k ? .5 : -.5) * APART, r: k ? -Math.PI / 2 : Math.PI / 2 }, guns: o.guns.map(q => ({ g: q.g, v: q.v, next: 0 })), gun: mainGun(o.guns, up),
       brain: brain(level, rnd), shield: o.arm.full, reach: o.hull.reach, queue: [], shots: [], dealt: 0, fired: 0, hit: 0 }));
     const see = o => ({ s: o.s, p: o.p, reach: o.reach, gun: o.gun, share: o.shield / o.arm.full }), tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
     let t = 0;
     while (t < LONGEST && S[0].shield > 0 && S[1].shield > 0) {
       t++; const U = S.map((o, k) => pilot(o.brain, see(o), see(S[1 - k]), t, undefined, rnd));       // both look first and move then
       S.forEach((o, k) => {
-        const s = o.s; C.step(o.p, s, U[k]); o.shield = Math.min(o.arm.full, o.shield + o.arm.back); if (o.held > 0) o.held--;
+        const s = o.s; C.step(o.p, s, U[k]); o.shield = Math.min(o.arm.full, o.shield + o.arm.back); o.u = U[k]; count(o);
         const kicks = U[k].fire ? C.trigger(o.guns, s, t, up) : []; for (const q of kicks) q.v.shots.forEach((w, j) => o.queue.push({ q, j, from: { r: s.r, vx: s.vx, vy: s.vy }, at: t + Math.round(w.delay * TICK) }));
         o.queue = o.queue.filter(w => { if (w.at > t) return true; const q = C.shot(w.q.g, w.q.v, w.j, { ...s, ...w.from }, o.unit, up, rnd); q.wide = C.leastShot(q.damage).thick / 3; q.old = [q.x, q.y]; o.fired += q.damage; o.shots.push(q); return false; });
         for (const q of kicks) C.recoil(q.g, s);
@@ -133,5 +140,5 @@
   function trial(a, b, k, up, level) {
     const odd = k % 2, r = bout(odd ? b : a, odd ? a : b, up, level, dice(1 + (k - odd) / 2)); return odd ? { ...r, won: r.won === null ? null : 1 - r.won, ships: r.ships.slice().reverse() } : r;
   }
-  return { LEVELS, APART, READY, PAUSE, mainGun, lead, brain, pilot, clash, bout, trial, tally };
+  return { LEVELS, APART, READY, PAUSE, mainGun, lead, brain, pilot, count, clash, bout, trial, tally };
 });
