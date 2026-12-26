@@ -154,6 +154,12 @@
     c.pace += (Math.hypot(s.vx, s.vy) - c.pace) * .1; const q = Math.min(1, .1 + .2 * c.pace);
     c.x += (s.x - c.x) * q; c.y += (s.y - c.y) * q; return c;
   }
+  // The steering circle: the thumb at (x, y) from its middle, y up, in a circle of radius `size`. Returns where the knob goes (it stays inside), the heading (null in the very middle)
+  // and whether the ship thrusts: from 60 % of the radius on, and until the thumb is back under 50 %, so that it does not flicker at the ring.
+  function stick(x, y, size, thrusting) {
+    const d = Math.hypot(x, y), k = d > size * .72 ? size * .72 / d : 1;
+    return { x: x * k, y: y * k, aim: d < size * .15 ? null : Math.atan2(y, x), thrust: d >= size * (thrusting ? .5 : .6) };
+  }
   // The heading towards the pointer. Pointer (px, py) and ship (ox, oy) are seen from the middle of the view. A ship turns about its own place, so the heading counts from there and not from the middle
   // of the view, which the ship leaves at speed. Close to the middle the starting point moves there, so a ship never flies past the pointer and turns round. null: the pointer is in the very middle.
   function headingTo(px, py, ox, oy) {
@@ -248,7 +254,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint, GLINT };
+  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint, GLINT };
 });
 
 /* ---------- the page ---------- */
@@ -347,9 +353,9 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, roll: 0, duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, roll: 0, duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
     F.code = JSON.stringify(ship); read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
-    viewer.setStage(true); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); setWide(wideFirst());
+    viewer.setStage(true); centre(); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); setWide(wideFirst());
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
   }
   function stop() {
@@ -685,7 +691,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   /* ----- steering: the mouse and keys of the game ----- */
   // where the pointer is, from the middle of the view, in halves of its height; tick() turns the ship towards it
   const aimAt = e => { const r = viewer.rect(), h = Math.max(1, r.height / 2); F.at = { x: (e.clientX - r.left - r.width / 2) / h, y: (r.top + r.height / 2 - e.clientY) / h }; F.turn = 0; };
-  const release = () => { if (F) { Object.assign(F.u, { thrust: false, back: false, fire: false, launch: false }); F.turn = 0; F.touch = null; } };
+  const release = () => { if (F) { Object.assign(F.u, { thrust: false, back: false, fire: false, launch: false }); F.turn = 0; F.touch = null; centre(); } };
+  // The steering circle of touch screens. It gives a direction, not a place in the view: the ship turns there and keeps the heading when the thumb lifts. The inner part only turns; past the ring the ship also thrusts.
+  const centre = () => { F.stick = null; $('tKnob').style.transform = ''; $('tStick').classList.remove('on', 'go'); };
+  const steer = e => {
+    const r = $('tStick').getBoundingClientRect(), v = C.stick(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY, r.width / 2, F.u.thrust);
+    $('tKnob').style.transform = `translate(${v.x}px, ${-v.y}px)`; $('tStick').classList.toggle('go', v.thrust);
+    F.at = null; F.turn = 0; F.u.thrust = v.thrust; if (v.aim != null) F.u.aim = v.aim;
+  };
   const setRcs = () => { F.u.rcs = !F.u.rcs; marks(); };
   // Mouse buttons as in the game: left fires, right thrusts. A second button pressed while the first is down only shows up as a move, so what counts is which buttons changed.
   const buttons = e => { const b = e.buttons, was = F.buttons || 0; F.buttons = b; if ((b ^ was) & 1) F.u.fire = !!(b & 1); if ((b ^ was) & 2) F.u.thrust = !!(b & 2); };
@@ -693,10 +706,11 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const box = viewer.canvas.parentElement, own = e => F && e.target === viewer.canvas, eat = e => { e.preventDefault(); e.stopPropagation(); };
     const on = (type, f) => box.addEventListener(type, e => { if (own(e)) { eat(e); f(e); } }, { capture: true, passive: false });
     on('pointerdown', e => {
-      viewer.canvas.focus({ preventScroll: true }); try { viewer.canvas.setPointerCapture(e.pointerId); } catch (er) {} aimAt(e);
-      if (e.pointerType === 'touch') { if ($('flightHud').classList.contains('small')) shut(); if (F.touch == null) { F.touch = e.pointerId; F.u.thrust = true; } } else buttons(e);
+      viewer.canvas.focus({ preventScroll: true }); try { viewer.canvas.setPointerCapture(e.pointerId); } catch (er) {} if (e.pointerType !== 'touch' || !circle()) aimAt(e);
+      if (e.pointerType === 'touch') { if ($('flightHud').classList.contains('small')) shut(); if (F.touch == null && !circle()) { F.touch = e.pointerId; F.u.thrust = true; } } else buttons(e);
     });
     on('pointermove', e => { if (e.pointerType !== 'touch') { aimAt(e); buttons(e); } else if (e.pointerId === F.touch) aimAt(e); });
+    const circle = () => $('tStick').getClientRects().length > 0;                                            // where the steering circle is shown, a finger on the view does not steer
     const lift = e => { if (e.pointerType !== 'touch') buttons(e); else if (e.pointerId === F.touch) { F.touch = null; F.u.thrust = false; } };
     on('pointerup', lift); on('pointercancel', lift);
     for (const t of ['contextmenu', 'dblclick', 'click', 'auxclick']) on(t, () => {});
@@ -719,6 +733,10 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       if (e.key === 'Alt' || e.code === 'KeyE') { squeeze(false); eat(e); } else if (HELD[e.key]) F.u[HELD[e.key][0]] = false; else if (TURN[e.key] === F.turn && F.turn) { F.turn = 0; F.u.aim = F.s.r; }
     }, true);
     const hold = (id, on2, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on2(); }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, off); };
+    const st = $('tStick'), letGo = e => { if (F && e.pointerId === F.stick) { F.u.thrust = false; centre(); } };
+    st.addEventListener('pointerdown', e => { e.preventDefault(); if (!F || F.stick != null) return; if ($('flightHud').classList.contains('small')) shut(); st.setPointerCapture(e.pointerId); F.stick = e.pointerId; st.classList.add('on'); steer(e); });
+    st.addEventListener('pointermove', e => { if (F && e.pointerId === F.stick) steer(e); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, letGo);
     hold('tFire', () => { F.u.fire = true; }, () => { if (F) F.u.fire = false; });
     hold('tArm', () => squeeze(true), () => squeeze(false));
     $('tRcs').onclick = setRcs;
