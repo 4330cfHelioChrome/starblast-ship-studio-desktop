@@ -126,6 +126,12 @@
     }
     return out;
   }
+  // A shot that reaches the hull because the shield cannot take it: the sparks of a hit on a rock and a small fireball; as in the game it grows faster with the damage than a hit on a rock
+  function burn(h, damage, rnd = Math.random) {
+    const p = Math.min(5, Math.max(power(damage), damage / 10)), out = sparks(h, 10 * p * p, rnd);
+    for (let i = 0, n = 5 + Math.round(3 * p); i < n; i++) { const a = h.out + (rnd() + rnd() - 1) * 2.4, v = (.5 + 2.5 * rnd()) * (.6 + .4 * p); out.push({ x: h.x + (rnd() - .5) * .6, y: h.y + (rnd() - .5) * .6, z: 1.2 + rnd(), vx: v * Math.cos(a), vy: v * Math.sin(a), vz: 2 * rnd(), age: 0, life: .15 + .25 * rnd() + .04 * p, size: (.4 + .4 * rnd()) * (.7 + .3 * p) }); }
+    return out;
+  }
   // An asteroid that breaks: a fireball and sparks in every direction, no pieces of rock. Everything grows with the rock, the fireball faster than the rock itself:
   // a puff smaller than a small rock (radius 1), a blast well past the edge of a large one (radius 5)
   function explosion(r, rnd = Math.random) {
@@ -254,7 +260,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint, GLINT };
+  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, burn, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint, GLINT };
 });
 
 /* ---------- the page ---------- */
@@ -472,7 +478,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const life = o => (o.shield + o.gems) / (o.arm.full + (laden ? o.cargo : 0));       // what a ship can still take, as a share: the pilot goes by it
   const harm = (mine, its) => { F.duel.harm[0] += mine; F.duel.harm[1] += its; };
   function settle() {                                          // the damage of this tick to your ship and to the opponent, both at once: neither has the first blow, and both can be destroyed together
-    const d = F.duel, [mine, its] = d.harm, [mineWorn, itsWorn] = d.worn; d.harm = [0, 0]; d.worn = [0, 0]; if (d.wait > 0 || d.pause > 0 || !(mine || its || mineWorn || itsWorn)) return; const w1 = wound(F, mine + mineWorn), w2 = wound(d, its + itsWorn), lost = w1.dead, won = w2.dead; if (mine > 0 && w1.soaked >= .5) F.glint = C.GLINT; if (its > 0 && w2.soaked >= .5) d.glint = C.GLINT; if (!lost && !won) return;
+    const d = F.duel, [mine, its] = d.harm, [mineWorn, itsWorn] = d.worn; d.harm = [0, 0]; d.worn = [0, 0]; if (d.wait > 0 || d.pause > 0 || !(mine || its || mineWorn || itsWorn)) return; const w1 = wound(F, mine + mineWorn), w2 = wound(d, its + itsWorn), lost = w1.dead, won = w2.dead; if (mine > 0 && w1.soaked === 1) F.glint = C.GLINT; if (its > 0 && w2.soaked === 1) d.glint = C.GLINT; if (!lost && !won) return;
     if (lost) { F.shield = 0; burst(F); d.won[1]++; } if (won) { d.shield = 0; burst(d); d.won[0]++; }
     d.pause = D.PAUSE; const [a, b] = d.won, end = goal && Math.max(a, b) >= goal && a !== b; score();
     viewer.toast(end ? (a > b ? 'You win the duel' : 'The opponent wins the duel') : lost && won ? 'Both ships were destroyed' : won ? 'You win the round' : 'The opponent wins the round'); d.over = !!end;
@@ -480,7 +486,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function duelShot(q, d) {                                    // one tick of a shot of either ship
     const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
     const o = q.rival ? F : d, b = tip(q), h = rocks && C.hit(a, b, rockAt), f = A.struck(a, b, [...(q.rival ? F.arms.map(W.body) : []), ...(o.down ? [] : [shape(o)])], C.leastShot(q.damage).thick / 3);
-    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); if (f.body.arm) f.body.arm.shield -= q.damage; else if (q.rival) harm(q.damage, 0); else harm(0, q.damage); return false; }
+    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { if (f.body.arm) { flash(f, q.damage); f.body.arm.shield -= q.damage; } else { pierce(o, f, q.damage); if (q.rival) harm(q.damage, 0); else harm(0, q.damage); } return false; }
     if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
     return true;
   }
@@ -563,7 +569,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const load = () => { for (const o of [F, F.duel]) if (o) { o.gems = laden ? o.cargo : 0; o.owed = 0; } };
   function suffer(damage, quiet) {                             // damage to the ship itself; quiet: without the highlight
     if (F.duel) { harm(damage, 0); return; }
-    if (!open() || !(damage > 0)) return; const w = wound(F, damage); if (!w.dead) { if (w.soaked >= .5 && !quiet) F.glint = C.GLINT; return; }
+    if (!open() || !(damage > 0)) return; const w = wound(F, damage); if (!w.dead) { if (w.soaked === 1 && !quiet) F.glint = C.GLINT; return; }
     F.lost++; F.pods.slice().forEach(breakPod); F.down = GONE; F.glint = 0; F.queue = []; Object.assign(F.s, { vx: 0, vy: 0, dash: false }); tally();
     F.sparks.push(...C.explosion({ x: F.s.x, y: F.s.y, r: Math.max(1.5, Math.min(7, F.hull.reach)) })); glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); viewer.toast('Your ship was destroyed; it is back in 3 seconds');
   }
@@ -585,7 +591,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     F.bolts = F.bolts.filter(q => {
       const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
       const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = A.struck(a, b, F.down ? F.arms.map(W.body) : [...F.pods.map(P.body), ...F.arms.map(W.body), ...(open() ? [shape(F)] : [])], C.leastShot(q.damage).thick / 3);
-      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { flash(f, q.damage); const p = f.body.pod; if (f.body.arm) f.body.arm.shield -= q.damage; else if (!p) suffer(q.damage); else if ((p.shield -= q.damage) <= 0) breakPod(p); return false; }
+      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { const p = f.body.pod; if (f.body.arm || p) flash(f, q.damage); else pierce(F, f, q.damage); if (f.body.arm) f.body.arm.shield -= q.damage; else if (!p) suffer(q.damage); else if ((p.shield -= q.damage) <= 0) breakPod(p); return false; }
       if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
       return true;
     });
@@ -593,6 +599,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function flash(h, damage) {                                  // sparks and light on an asteroid
     F.sparks.push(...C.sparks(h, damage)); glow(h, C.power(damage));
   }
+  // a shot hits the ship o at h: a shield that can take it only lights up (see GLINT), else the shot explodes on the hull
+  function pierce(o, h, damage) { if (o.shield > damage) return; F.sparks.push(...C.burn(h, damage)); glow(h, Math.max(C.power(damage), Math.min(5, damage / 10))); }
   function glow(h, p) {
     // the light sits just above the rock. Hits close together share one, so a fast gun keeps it burning; only the 8 brightest are kept (the shader knows no more)
     const l = F.lights.find(l => Math.hypot(l.x - h.x, l.y - h.y) < 2.5);
@@ -653,7 +661,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const items = F.down || F.safe > 0 && F.safe % 16 < 6 ? [] : [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, lit: F.lit, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     const d = F.duel, e = d && (d.was || d.s), bars = [];
-    if (d && !d.down) { const x = mid(e.x, d.s.x), y = mid(e.y, d.s.y); items.push({ model: d.model, x, y, r: e.r + C.wrap(d.s.r - e.r) * m, k: d.model.unit, lean: d.lean, lit: d.lit, flame: d.flame * (.92 + .08 * Math.random()), rival: true }); bars.push({ x, y, wide: Math.max(1.6, d.hull.reach), hue: 0, glow: d.shield / d.arm.full }); }
+    if (d && !d.down) { const x = mid(e.x, d.s.x), y = mid(e.y, d.s.y); items.push({ model: d.model, x, y, r: e.r + C.wrap(d.s.r - e.r) * m, k: d.model.unit, lean: d.lean, lit: d.lit, flame: d.flame * (.92 + .08 * Math.random()), rival: true }); bars.push({ x, y, wide: Math.max(1.6, d.hull.reach), hue: 0, shield: d.shield / d.arm.full, gems: laden ? d.gems / d.cargo : 0 }); }
     if (!F.down) for (const p of F.pods) items.push({ model: StudioPods.model(p.type), x: p.x - p.vx * (1 - m), y: p.y - p.vy * (1 - m), z: p.z, r: p.r, k: StudioPods.model(p.type).unit });
     for (const w of F.arms) {
       const model = StudioArms.model(w.type), still = w.t.still, o = { model, x: w.x - w.vx * (1 - m), y: w.y - w.vy * (1 - m), z: still ? -w.t.wide : -1, r: w.r, k: Math.max(.001, model.unit * W.grown(w)) };
@@ -687,7 +695,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function hud(t) {
     if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy), d2 = F.duel;
-    if (d2) { $('fRivalSh').textContent = two(d2.shield) + (laden ? ' ◆' + Math.floor(d2.gems) : ''); $('fRivalBar').style.width = 100 * d2.shield / d2.arm.full + '%'; }
+    if (d2) { $('fRivalSh').textContent = two(d2.shield) + (laden ? ' ◆' + Math.floor(d2.gems) : ''); $('fRivalBar').style.width = 100 * d2.shield / d2.arm.full + '%'; $('fRivalGem').style.width = laden ? 100 * d2.gems / d2.cargo + '%' : 0; }
     $('fShield').textContent = two(F.shield); $('fShBar').style.width = 100 * F.shield / F.arm.full + '%';
     $('fGems').textContent = Math.floor(F.gems) + ' / ' + F.cargo; $('fGemBar').style.width = 100 * F.gems / F.cargo + '%';
     $('fNow').textContent = two(v * C.TICK); $('fEn').textContent = two(s.energy);
