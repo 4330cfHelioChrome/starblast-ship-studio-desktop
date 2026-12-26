@@ -20,7 +20,7 @@
       dash: d && typeof d === 'object' ? { speed: .004 * stat(d.speed, up) * mod, burst: .004 * stat(d.burst_speed, up) * mod, hold: keep(stat(d.acceleration, up)), start: stat(d.initial_energy, up), cost: stat(d.energy, up) / TICK, wait: TICK / Math.max(.1, stat(d.rate, up) || 1) } : null,
     };
   }
-  // what the ship can take from the aliens, and how much of it comes back in one tick
+  // what the ship can take, and how much of it comes back in one tick
   const armour = (ship, up = 1) => { const h = (ship && ship.specs && ship.specs.shield) || {}; return { full: Math.max(1, stat(h.capacity, up)), back: stat(h.reload, up) / TICK }; };
   const start = p => ({ x: 0, y: 0, vx: 0, vy: 0, r: Math.PI / 2, w: 0, energy: p.energy, dash: false, held: false, wait: 0 });
   const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
@@ -374,12 +374,12 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (left <= 0) F.hurt.delete(r.key); else r.r *= Math.sqrt(1 - left / C.TICK);
     return r;
   }
-  // damage to an asteroid; at the end of its health it explodes
+  // damage to an asteroid; at the end of its health it explodes. Returns the damage it really took: never more than it had left.
   function hurt(r, damage) {
-    const w = F.hurt.get(r.key) || { hp: C.health(r.r), back: 0 }; if (w.back) return; F.hurt.set(r.key, w);
-    w.hp -= damage; if (w.hp > 0) return;
+    const w = F.hurt.get(r.key) || { hp: C.health(r.r), back: 0 }; if (w.back) return 0; F.hurt.set(r.key, w);
+    const took = Math.min(damage, w.hp); w.hp -= damage; if (w.hp > 0) return took;
     w.back = F.tick + C.BACK;
-    F.sparks.push(...C.explosion(r)); glow({ x: r.x, y: r.y, out: 0 }, r.r);
+    F.sparks.push(...C.explosion(r)); glow({ x: r.x, y: r.y, out: 0 }, r.r); return took;
   }
   const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
   function fly(q) {                                            // one tick of a shot; false: it is gone
@@ -552,11 +552,13 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     F.shield = 0; F.lost++; F.pods.slice().forEach(breakPod); F.down = GONE; F.glint = 0; F.queue = []; Object.assign(F.s, { vx: 0, vy: 0, dash: false }); tally();
     F.sparks.push(...C.explosion({ x: F.s.x, y: F.s.y, r: Math.max(1.5, Math.min(7, F.hull.reach)) })); glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); viewer.toast('Your ship was destroyed; it is back in 3 seconds');
   }
+  function mend() {                                            // the shield comes back, and so does a destroyed ship (in a duel duelTick() and round() do this)
+    if (F.down) { if (--F.down === 0) { F.shield = F.arm.full; F.s.energy = F.p.energy; F.safe = SAFE; for (const type in F.want) setPods(type, F.want[type]); } } else F.shield = Math.min(F.arm.full, F.shield + F.arm.back);
+    if (F.safe > 0) F.safe--;
+  }
   const tally = () => { $('fFoes').textContent = F.foes.length; $('fKills').textContent = F.kills; $('fLost').textContent = F.lost; $('alienClear').disabled = !F.foes.length; };
   function battle() {
     const s = F.s, t = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, on: open(), reach: F.hull.reach };
-    if (F.down) { if (--F.down === 0) { F.shield = F.arm.full; s.energy = F.p.energy; F.safe = SAFE; for (const type in F.want) setPods(type, F.want[type]); } } else F.shield = Math.min(F.arm.full, F.shield + F.arm.back);
-    if (F.safe > 0) F.safe--;
     for (const a of F.foes.slice()) {
       const young = A.step(a, t, F.foes); if (young && F.young) A.ring(young.length, a.x, a.y, .8 * A.size(a)).forEach(([x, y], k) => put(F.young, young[k][1], x, y, true)), tally();
       F.bolts.push(...A.shoot(a, t));
@@ -592,7 +594,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       t.last = F.tick; o.contacts.set(r.key, t); let damage = 0;
       if (fresh && (press || h.speed > .06) || press && F.tick - t.hit >= C.BEAT) { t.hit = F.tick; damage = C.strike(h, s, p.mass, s.dash ? p.dash.speed : p.speed, press); along(h.face, wide, Math.min(90, damage) / Math.sqrt(wide)); }
       if (press || v > .05) { damage += C.grindDamage(h); if (h.grind > .1 && F.tick % 3 === 0) along(h.face, Math.ceil(wide / 2), 1 + 4 * h.grind); }
-      if (damage) hurt(r, damage);
+      if (damage) { const took = hurt(r, damage); if (o !== F) harm(0, took); else suffer(took); if (o.down) return; }       // ramming costs the ship as much shield as it takes from the rock
     }
     if (F.tick % 60 === 0) o.contacts.forEach((t, k) => { if (F.tick - t.last > 60) o.contacts.delete(k); });
   }
@@ -614,10 +616,10 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     else if (F.at) { const h = halfNow(), a = C.headingTo(F.at.x * h, F.at.y * h, s.x - F.cam.x, s.y - F.cam.y); if (a != null) u.aim = a; }
     const free = !F.down && !(F.duel && (F.duel.wait > 0 || F.duel.pause > 0));
     if (!F.down) { C.step(p, s, free ? u : { aim: s.r, rcs: true }); if (rocks) crash(F); }
-    if (u.fire && free) shoot(F);
-    if ((u.launch || F.tap) && free) launch(); F.tap = false;
+    if (u.fire && free && !F.down) shoot(F);
+    if ((u.launch || F.tap) && free && !F.down) launch(); F.tap = false;
     leave(F, F.shots);
-    C.swing(F.lean); if (F.duel) duelTick(); if (!F) return; if (F.pods.length && !F.down) escort(); if (F.fight) battle(); if (F.arms.length) weapons();
+    C.swing(F.lean); if (F.duel) duelTick(); if (!F) return; if (F.pods.length && !F.down) escort(); if (!F.duel) mend(); if (F.fight) battle(); if (F.arms.length) weapons();
     F.podShots = F.podShots.filter(fly);
     if (F.tick % 60 === 0) F.hurt.forEach((w, k) => { if (w.back && w.back < F.tick) F.hurt.delete(k); });
     F.shots = F.shots.filter(fly); if (F.duel) settle(); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
