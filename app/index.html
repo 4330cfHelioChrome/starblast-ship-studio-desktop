@@ -8,8 +8,8 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=myabx8ya"><script src="model.js?v=myabx8ya"></script><script src="parse.js?v=myabx8ya"></script><script src="textures.js?v=myabx8ya"></script><script src="editor.js?v=myabx8ya"></script><script src="ship-edit.js?v=myabx8ya"></script><script src="templates.js?v=myabx8ya"></script><script src="gif.js?v=myabx8ya"></script><script src="dock.js?v=myabx8ya"></script><script src="flight.js?v=myabx8ya"></script><script src="aliens.js?v=myabx8ya"></script><script src="pods.js?v=myabx8ya"></script><script src="duel.js?v=myabx8ya"></script><script src="arms.js?v=myabx8ya"></script><script src="gems.js?v=myabx8ya"></script>
-<script src="workspace.js?v=myabx8ya"></script><script src="ui.js?v=myabx8ya"></script><script src="lang.js?v=myabx8ya"></script><script src="i18n.js?v=myabx8ya"></script></head><body>
+<link rel="stylesheet" href="style.css?v=myadl8e1"><script src="model.js?v=myadl8e1"></script><script src="parse.js?v=myadl8e1"></script><script src="textures.js?v=myadl8e1"></script><script src="editor.js?v=myadl8e1"></script><script src="ship-edit.js?v=myadl8e1"></script><script src="templates.js?v=myadl8e1"></script><script src="gif.js?v=myadl8e1"></script><script src="dock.js?v=myadl8e1"></script><script src="flight.js?v=myadl8e1"></script><script src="aliens.js?v=myadl8e1"></script><script src="pods.js?v=myadl8e1"></script><script src="duel.js?v=myadl8e1"></script><script src="arms.js?v=myadl8e1"></script><script src="gems.js?v=myadl8e1"></script>
+<script src="workspace.js?v=myadl8e1"></script><script src="ui.js?v=myadl8e1"></script><script src="lang.js?v=myadl8e1"></script><script src="i18n.js?v=myadl8e1"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -1672,7 +1672,19 @@ StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); 
 if (window.ResizeObserver) new ResizeObserver(() => viewer.redraw()).observe(viewer.canvas);
 pane('model');
 loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');                  // ready for writing code after a mouse edit
-(async () => { if (!first) first = await startCode(); clean = first; $('codeText').value = first; applyCode(false); })();
+// a link with a ship in it (index.html#ship=..., made by the MCP server, see mcp/): the ship as JSON, packed (deflate, base64url). The part after # stays in the browser. It is data, never code to run.
+async function linkedShip() {
+  const m = /^#ship=([\w-]+)$/.exec(location.hash); if (!m) return null; history.replaceState(null, '', location.pathname + location.search);       // (a reload must not bring it back over later edits)
+  const packed = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), reader = new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = [];
+  for (let size = 0; ;) { const { done, value } = await reader.read(); if (done) break; if ((size += value.length) > 4e6) throw new Error('the ship is too large'); parts.push(value); }
+  const d = ShipParse.detectCode(await new Blob(parts).text()); if (d.kind !== 'json') throw new Error('there is no ship in the link'); return d.ships[0];
+}
+(async () => {
+  let linked = null, bad = ''; try { const s = await linkedShip(); if (s) linked = { name: s.name, code: await toEditorCode(s.ship) }; } catch (e) { bad = 'Not applied: ' + e.message; }
+  if (linked && first && first.trim() !== linked.code.trim() && !confirm(`Replace the code with ${linked.name}? Your current code will be lost.`)) linked = null;
+  if (linked) { first = linked.code; save(); } else if (!first) first = await startCode();
+  clean = first; $('codeText').value = first; await applyCode(false); if (bad) $('codeStatus').textContent = bad;
+})();
 
 /* Only one pop-up at a time: opening a menu (New, Export, Add, Link, More, Options, Show ...) or the right-click menu closes the others */
 (function () {
