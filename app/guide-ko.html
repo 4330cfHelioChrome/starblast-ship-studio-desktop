@@ -31,7 +31,7 @@
 <div class="glang"><a href="guide.html" hreflang="en">English</a> · <b>한국어</b> · <a href="guide-es.html" hreflang="es">Español</a> · <a href="guide-ru.html" hreflang="ru">Русский</a> · <a href="guide-pt.html" hreflang="pt">Português</a> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · 가이드</h1>
 <p class="lead">Starblast 함선 코드를 위한 3D 에디터. 이 가이드는 화면, 모든 도구, 모든 단축키를 차례로 설명한다. 작업한 내용은 브라우저 밖으로 나가지 않는다. UI 버튼과 메뉴 이름은 화면에 보이는 그대로 영어로 적는다.</p>
-<div class="gtoc"><a href="#start">빠른 시작</a><a href="#screen">화면 구성</a><a href="#select">선택</a><a href="#transform">이동, 회전, 크기</a><a href="#camera">카메라</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">부품 만들기와 다듬기</a><a href="#ctx">우클릭 메뉴</a><a href="#parent">Parent와 Group</a><a href="#mirror">Mirror</a><a href="#textures">텍스처</a><a href="#stats">스탯, 업그레이드, Fire</a><a href="#ram">박치기 함선</a><a href="#game">실제 크기, 시험 비행</a><a href="#reference">참고 이미지</a><a href="#check">Check</a><a href="#windows">창과 기기</a><a href="#code">코드 상자</a><a href="#save">저장과 내보내기</a><a href="#keys">전체 단축키</a><a href="#speed">느릴 때</a><a href="#tips">팁</a></div>
+<div class="gtoc"><a href="#start">빠른 시작</a><a href="#screen">화면 구성</a><a href="#select">선택</a><a href="#transform">이동, 회전, 크기</a><a href="#camera">카메라</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">부품 만들기와 다듬기</a><a href="#ctx">우클릭 메뉴</a><a href="#parent">Parent와 Group</a><a href="#mirror">Mirror</a><a href="#textures">텍스처</a><a href="#stats">스탯, 업그레이드, Fire</a><a href="#ram">박치기 함선</a><a href="#game">실제 크기, 시험 비행</a><a href="#reference">참고 이미지</a><a href="#check">Check</a><a href="#windows">창과 기기</a><a href="#code">코드 상자</a><a href="#save">저장과 내보내기</a><a href="#mcp">AI로 만들기 (MCP)</a><a href="#keys">전체 단축키</a><a href="#speed">느릴 때</a><a href="#tips">팁</a></div>
 
 <h2 id="start">빠른 시작</h2>
 <figure><img src="guide-img/overview.jpg" alt="Studio: 왼쪽에 Workspace, 가운데에 3D 뷰, 오른쪽에 Properties와 Code." loading="lazy"><figcaption>Studio: 왼쪽 Workspace, 가운데 3D 뷰, 오른쪽 Properties와 Code.</figcaption></figure>
@@ -336,6 +336,21 @@
 <p>작업은 이 브라우저에도 자동 저장되어 다음 방문 때 복원된다. 저장, 복사, 내보내기를 하지 않은 변경이 있는 채로 페이지를 새로고침하거나 닫으면 먼저 묻는다.</p>
 
 <h3>데스크톱 프로그램</h3><p>Windows와 Linux용으로 같은 Studio를 담은 프로그램도 있다. 거기에는 <b>쉽 라이브러리</b>(이름, 날짜, 그림이 보이는 쉽 폴더와, 프로젝트처럼 쓰는 하위 폴더), 더블클릭으로 쉽 파일 열기, 제자리 저장, 오프라인 동작, 단축키 변경이 더해져 있다. <a href="download.html">다운로드 페이지</a>에서 받는다.</p>
+<h2 id="mcp">AI로 만들기 (MCP)</h2>
+<figure><img src="guide-img/mcp.jpg" alt="AI가 보는 것: 네 방향에서 본 함선과, 소행성을 부숴 보석을 모은 시험 비행의 경로." loading="lazy"><figcaption>AI가 보는 것: 네 방향에서 본 함선과, 소행성을 부숴 보석을 모은 시험 비행의 경로.</figcaption></figure>
+
+<p>Claude 같은 AI가 스스로 함선을 만들고 시험 비행까지 할 수 있다. 원하는 것을 말하면 AI가 코드를 쓰고, 함선 그림을 보고, 고치고, 성능을 재고, 전투를 시킨다. 이를 위한 것이 <b>MCP 서버</b>다. 컴퓨터에서 도는 작은 프로그램으로, AI에게 도구를 준다. MCP는 프로그램을 AI에 연결하는 공통 규격이다. 컴퓨터가 필요하고 휴대폰에서는 안 된다.</p>
+<p><b>Claude Desktop</b>: <a href="ship-studio.mcpb" download>ship-studio.mcpb</a>를 내려받는다. Claude에서 <b>Settings → Desktop app</b>을 열고 <b>Extensions</b> 옆의 <b>Manage</b>를 누른 뒤(예전 버전은 <b>Settings → Extensions</b>) <b>Advanced settings → Install Extension…</b>에서 그 파일을 고른다. 다른 것은 설치할 필요가 없다.</p>
+<p><b>Claude Code</b>와 MCP를 쓰는 다른 프로그램: <a href="https://nodejs.org">Node.js</a> 20 이상을 설치하고 <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio">저장소</a>를 내려받은 뒤, 자기 폴더의 경로로 서버를 추가한다:</p>
+<pre style="overflow-x:auto"><code>claude mcp add --scope user ship-studio -- node "/path/to/starblast-ship-studio/mcp/server.js"</code></pre>
+<p>그다음 이렇게 부탁한다: <i>“펄스포 두 개를 단 빠른 3티어 함선을 만들고, Pulse-Fighter와 듀얼해서 라운드의 절반쯤 이길 때까지 고친 다음 Studio에서 열어 줘.”</i></p>
+<table class="keys">
+<tr><td><b>만들기</b></td><td>템플릿이나 게임 함선의 복사본에서 시작하기, 코드 쓰기와 고치기, 되돌리기, 문제 검사, 모든 방향의 그림.</td></tr>
+<tr><td><b>시험 비행</b></td><td>속도, 회전, 에너지, 초당 피해, 소행성을 부수는 시간. 단계별 비행이나 보석을 찾는 비행과 그 지도. 모든 외계인과의 전투. Ship Index의 어떤 함선이나 고치기 전 버전과 200라운드 듀얼.</td></tr>
+<tr><td><b>Studio</b></td><td>함선을 브라우저의 이 Studio에서 열어 직접 날아 볼 수 있다. 여기에 다른 코드가 있으면 먼저 묻는다.</td></tr>
+</table>
+<p>비행은 여기의 시험 비행과 같은 규칙을 쓰므로 추정한 값도 같다. 함선은 홈 폴더의 <i>Starblast Ships</i> 폴더에 함선 에디터 코드 .txt 파일로 저장된다. 코드는 데이터로 읽기만 하고 실행하지 않으며, 아무것도 업로드하지 않는다. Studio를 여는 링크는 함선을 # 뒤에 담는데, 이 부분은 브라우저를 벗어나지 않는다.</p>
+
 <h2 id="keys">전체 단축키</h2>
 <h3>파일과 일반</h3>
 <table class="keys">
