@@ -31,7 +31,7 @@
 <div class="glang"><a href="guide.html" hreflang="en">English</a> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <a href="guide-ru.html" hreflang="ru">Русский</a> · <b>Português</b> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · Guia</h1>
 <p class="lead">Um editor 3D para o código de naves do Starblast. Este guia percorre a tela, cada ferramenta e cada atalho. Nada do que você faz sai do seu navegador. Os nomes de botões e menus ficam em inglês, como aparecem na tela.</p>
-<div class="gtoc"><a href="#start">Início rápido</a><a href="#screen">A tela</a><a href="#select">Selecionar</a><a href="#transform">Mover, girar, escalar</a><a href="#camera">Câmera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Criar e modelar peças</a><a href="#ctx">Menu do botão direito</a><a href="#parent">Parent e grupos</a><a href="#mirror">Mirror</a><a href="#textures">Texturas</a><a href="#stats">Stats, melhorias, Fire</a><a href="#ram">Naves de abalroamento</a><a href="#game">Tamanho real, voo de teste</a><a href="#reference">Imagens de referência</a><a href="#check">Check</a><a href="#windows">Janelas e dispositivos</a><a href="#code">A caixa de código</a><a href="#save">Salvar e exportar</a><a href="#keys">Todos os atalhos</a><a href="#speed">Se estiver lento</a><a href="#tips">Dicas</a></div>
+<div class="gtoc"><a href="#start">Início rápido</a><a href="#screen">A tela</a><a href="#select">Selecionar</a><a href="#transform">Mover, girar, escalar</a><a href="#camera">Câmera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Criar e modelar peças</a><a href="#ctx">Menu do botão direito</a><a href="#parent">Parent e grupos</a><a href="#mirror">Mirror</a><a href="#textures">Texturas</a><a href="#stats">Stats, melhorias, Fire</a><a href="#ram">Naves de abalroamento</a><a href="#game">Tamanho real, voo de teste</a><a href="#reference">Imagens de referência</a><a href="#check">Check</a><a href="#windows">Janelas e dispositivos</a><a href="#code">A caixa de código</a><a href="#save">Salvar e exportar</a><a href="#mcp">Construir com uma IA (MCP)</a><a href="#keys">Todos os atalhos</a><a href="#speed">Se estiver lento</a><a href="#tips">Dicas</a></div>
 
 <h2 id="start">Início rápido</h2>
 <figure><img src="guide-img/overview.jpg" alt="O Studio: Workspace à esquerda, a visão 3D no meio, Properties e Code à direita." loading="lazy"><figcaption>O Studio: Workspace à esquerda, a visão 3D no meio, Properties e Code à direita.</figcaption></figure>
@@ -336,6 +336,21 @@
 <p>Seu trabalho também é salvo automaticamente neste navegador e restaurado na próxima visita. Recarregar ou fechar a página com alterações que não foram salvas, copiadas ou exportadas pergunta antes.</p>
 
 <h3>Programa para computador</h3><p>Para Windows e Linux há também um programa com o mesmo Studio. Além disso, ele guarda uma <b>biblioteca de naves</b> (uma pasta com suas naves, com nome, data e imagem, e pastas dentro dela que funcionam como projetos), abre arquivos de nave com duplo clique, salva no mesmo arquivo, funciona sem internet e deixa trocar as teclas. Baixe na <a href="download.html">página de download</a>.</p>
+<h2 id="mcp">Construir com uma IA (MCP)</h2>
+<figure><img src="guide-img/mcp.jpg" alt="O que a IA vê: sua nave de quatro lados e o trajeto de um voo de teste em que quebrou asteroides para pegar gemas." loading="lazy"><figcaption>O que a IA vê: sua nave de quatro lados e o trajeto de um voo de teste em que quebrou asteroides para pegar gemas.</figcaption></figure>
+
+<p>Uma IA como o Claude pode construir uma nave e testá-la em voo sozinha: você diz o que quer e ela escreve o código, olha imagens da nave, melhora, mede e a põe para lutar. Para isso existe um <b>servidor MCP</b>: um pequeno programa no seu computador que dá ferramentas à IA. MCP é a forma comum de ligar programas a uma IA. É preciso um computador; no celular não funciona.</p>
+<p><b>Claude Desktop</b>: baixe <a href="ship-studio.mcpb" download>ship-studio.mcpb</a>. No Claude, abra <b>Settings → Desktop app</b>, clique em <b>Manage</b> ao lado de <b>Extensions</b> (em versões antigas, <b>Settings → Extensions</b>), depois <b>Advanced settings → Install Extension…</b>, e escolha o arquivo. Não é preciso instalar mais nada.</p>
+<p><b>Claude Code</b> e outros programas com MCP: instale o <a href="https://nodejs.org">Node.js</a> 20 ou mais novo, baixe o <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio">repositório</a> e adicione o servidor com o caminho da sua pasta:</p>
+<pre style="overflow-x:auto"><code>claude mcp add --scope user ship-studio -- node "/path/to/starblast-ship-studio/mcp/server.js"</code></pre>
+<p>Depois peça, por exemplo: <i>“Construa uma nave rápida de nível 3 com dois canhões de pulso, faça-a duelar com a Pulse-Fighter até ganhar cerca de metade das rodadas e abra-a no Studio.”</i></p>
+<table class="keys">
+<tr><td><b>Construir</b></td><td>Começar de um modelo ou de uma cópia de uma nave do jogo, escrever ou editar o código, desfazer, procurar problemas, desenhar a nave de qualquer lado.</td></tr>
+<tr><td><b>Voo de teste</b></td><td>Velocidade, giro, energia, dano por segundo e tempo para quebrar asteroides; voos passo a passo ou em busca de gemas, com um mapa; lutas com todos os alienígenas; duelos de 200 rodadas contra qualquer nave do Ship Index ou a versão anterior.</td></tr>
+<tr><td><b>Studio</b></td><td>Abre a nave aqui, no seu navegador, para você mesmo pilotar. Se houver outro código aqui, você é perguntado antes.</td></tr>
+</table>
+<p>Os voos usam as mesmas regras do voo de teste daqui, então as estimativas também valem. Cada nave é um arquivo .txt com código do editor na pasta <i>Starblast Ships</i> da sua pasta pessoal. O código só é lido como dados, nunca executado, e nada é enviado: o link que abre o Studio leva a nave na parte depois do #, que fica no navegador.</p>
+
 <h2 id="keys">Todos os atalhos</h2>
 <h3>Arquivo e geral</h3>
 <table class="keys">
