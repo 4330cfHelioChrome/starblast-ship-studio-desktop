@@ -31,7 +31,7 @@
 <div class="glang"><b>English</b> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <a href="guide-ru.html" hreflang="ru">Русский</a> · <a href="guide-pt.html" hreflang="pt">Português</a> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · Guide</h1>
 <p class="lead">A 3D editor for Starblast ship code. This guide goes through the screen, every tool and every shortcut. Nothing you do leaves your browser.</p>
-<div class="gtoc"><a href="#start">Quick start</a><a href="#screen">The screen</a><a href="#select">Selecting</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Making and shaping parts</a><a href="#ctx">Right-click menu</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#textures">Textures</a><a href="#stats">Stats, upgrades, Fire</a><a href="#ram">Ramming ships</a><a href="#game">Real size, test flight</a><a href="#reference">Reference images</a><a href="#check">Check</a><a href="#windows">Windows and devices</a><a href="#code">The code box</a><a href="#save">Saving and export</a><a href="#keys">All shortcuts</a><a href="#speed">If it feels slow</a><a href="#tips">Tips</a></div>
+<div class="gtoc"><a href="#start">Quick start</a><a href="#screen">The screen</a><a href="#select">Selecting</a><a href="#transform">Move, turn, scale</a><a href="#camera">Camera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Making and shaping parts</a><a href="#ctx">Right-click menu</a><a href="#parent">Parent and groups</a><a href="#mirror">Mirror</a><a href="#textures">Textures</a><a href="#stats">Stats, upgrades, Fire</a><a href="#ram">Ramming ships</a><a href="#game">Real size, test flight</a><a href="#reference">Reference images</a><a href="#check">Check</a><a href="#windows">Windows and devices</a><a href="#code">The code box</a><a href="#save">Saving and export</a><a href="#mcp">Building with an AI (MCP)</a><a href="#keys">All shortcuts</a><a href="#speed">If it feels slow</a><a href="#tips">Tips</a></div>
 
 <h2 id="start">Quick start</h2>
 <figure><img src="guide-img/overview.jpg" alt="The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right." loading="lazy"><figcaption>The Studio: Workspace on the left, the 3D view in the middle, Properties and Code on the right.</figcaption></figure>
@@ -336,6 +336,21 @@
 <p>Your work is also autosaved in this browser and restored on your next visit. Reloading or closing the page with changes that were not saved, copied or exported asks first.</p>
 
 <h3>Desktop program</h3><p>For Windows and Linux there is also a program with the same Studio. On top of it, it keeps a <b>ship library</b> (a folder of your ships with their name, date and picture, and folders inside it that work like projects), opens ship files by double click, saves in place, works offline and lets you change the keys. Get it from the <a href="download.html">download page</a>.</p>
+<h2 id="mcp">Building with an AI (MCP)</h2>
+<figure><img src="guide-img/mcp.jpg" alt="What the AI sees: its ship from four sides, and the path of a test flight in which it broke asteroids for gems." loading="lazy"><figcaption>What the AI sees: its ship from four sides, and the path of a test flight in which it broke asteroids for gems.</figcaption></figure>
+
+<p>An AI such as Claude can build a ship and test fly it by itself: you say what you want, and it writes the code, looks at pictures of the ship, improves it, measures it and lets it fight. For this there is an <b>MCP server</b>: a small program on your computer that gives the AI tools. MCP is the common way to connect programs to an AI. It needs a computer; it does not work on a phone.</p>
+<p><b>Claude Desktop</b>: download <a href="ship-studio.mcpb" download>ship-studio.mcpb</a>. In Claude open <b>Settings → Desktop app</b>, press <b>Manage</b> beside <b>Extensions</b> (in older versions <b>Settings → Extensions</b>), then <b>Advanced settings → Install Extension…</b>, and choose the file. Nothing else has to be installed.</p>
+<p><b>Claude Code</b> and other programs with MCP: install <a href="https://nodejs.org">Node.js</a> 20 or newer, download the <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio">repository</a> and add the server, with the path of your folder:</p>
+<pre style="overflow-x:auto"><code>claude mcp add --scope user ship-studio -- node "/path/to/starblast-ship-studio/mcp/server.js"</code></pre>
+<p>Then ask, for example: <i>“Build a fast tier 3 ship with two pulse cannons, let it duel the Pulse-Fighter until it wins about half of the rounds, and open it in the Studio.”</i></p>
+<table class="keys">
+<tr><td><b>Build</b></td><td>Start from a template or a copy of a ship of the game, write or edit the code, undo, check for problems, draw the ship from any side.</td></tr>
+<tr><td><b>Test flight</b></td><td>Speed, turning, energy, damage per second and the time to break asteroids; flights step by step or in search of gems, with a map; fights with every alien; duels of 200 rounds against any ship of the Ship Index or the version before.</td></tr>
+<tr><td><b>Studio</b></td><td>Opens the ship here in your browser, so that you can fly it yourself. If you have other code here, you are asked first.</td></tr>
+</table>
+<p>The flights use the same rules as the test flight here, so its estimates apply too. Every ship is a .txt file with ship editor code in the folder <i>Starblast Ships</i> in your home folder. Code is only read as data, never run, and nothing is uploaded: the link that opens the Studio carries the ship in its part after #, which stays in the browser.</p>
+
 <h2 id="keys">All shortcuts</h2>
 <h3>File and general</h3>
 <table class="keys">
