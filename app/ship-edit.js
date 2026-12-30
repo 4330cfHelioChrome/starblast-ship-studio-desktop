@@ -548,6 +548,10 @@ function validate(ship) {
   const hasGun = P.some(q => { const p = partOf(ship, q.id); return p && p.laser; }) || (Array.isArray(ship.lasers) && ship.lasers.length > 0);
   if (!hasGun && !hasDash(ship)) add('', 'warn', 'No part has a cannon (laser): the ship cannot shoot. (A ramming ship has a dash: set Attack to Ramming in Basics.)');
   if (!(Number(ship.size) > 0)) add('', 'warn', 'The ship has no size.');
+  if (hasDash(ship)) {
+    const ends = v => (Array.isArray(v) ? [v[0], v[v.length - 1]] : [v, v]).map(Number), need = ends(ship.specs.ship.dash.initial_energy), have = ends((ship.specs.generator || {}).capacity);
+    if (need.some((n, i) => n > have[i])) add('', 'warn', 'The dash needs more energy to start (Initial energy) than the ship can hold (Energy): it can never dash.');
+  }
   if (!(Number(ship.mass) > 0) && !(ship.specs && ship.specs.ship && ship.specs.ship.mass)) add('', 'warn', 'The ship has no mass.');
   for (const q of P) {
     const p = partOf(ship, q.id), [g, k] = split(q.id), name = k;
