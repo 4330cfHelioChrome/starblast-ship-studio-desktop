@@ -121,8 +121,9 @@
   }
 
   // one canvas holding all 64 textures: 8 columns x 8 rows of TW x TH tiles, number n at column n % 8, row floor(n / 8)
-  function atlas() {
-    const cv = document.createElement('canvas'); cv.width = COLS * TW; cv.height = ROWS * TH;
+  // (cv: another canvas to draw on; the MCP server, which has no page, brings its own)
+  function atlas(cv = document.createElement('canvas')) {
+    cv.width = COLS * TW; cv.height = ROWS * TH;
     const g = cv.getContext('2d');
     for (let n = 0; n < COLS * ROWS; n++) {
       g.save(); g.translate((n % COLS) * TW, Math.floor(n / COLS) * TH); g.beginPath(); g.rect(0, 0, TW, TH); g.clip(); draw(g, n); g.restore();
