@@ -152,12 +152,14 @@
   }
   // the shape used when the model cannot be read: a flat body with six corners
   const plain = r => { const V = [[0, 0, .35 * r], [0, 0, -.35 * r]]; for (let k = 0; k < 6; k++) V.push([-r * Math.cos(k * Math.PI / 3), r * Math.sin(k * Math.PI / 3), 0]); return { vertices: V, uv: [], normals: [], unit: 1, faces: [0, 1, 2, 3, 4, 5].flatMap(k => [{ i: [0, 2 + k, 2 + (k + 1) % 6] }, { i: [1, 2 + (k + 1) % 6, 2 + k] }]) }; };
-  return { TYPES, MOST, levels, stats, colour, make, grown, heading, body, size, radius, step, lead, shoot, look, struck, wound, remains, ram, graze, ring, parse, plain };
+  // where the models are read from, and how large the plain shape of each type is
+  const HOME = 'https://starblast.data.neuronality.com/models/aliens/', WIDE = { 10: 6, 11: 8, 12: 15, 13: 4, 14: 5, 15: 7, 16: 6, 17: 9, 18: 3, 19: 9, 20: 32 };
+  return { HOME, WIDE, TYPES, MOST, levels, stats, colour, make, grown, heading, body, size, radius, step, lead, shoot, look, struck, wound, remains, ram, graze, ring, parse, plain };
 });
 
 /* ---------- the page: the models, read live ---------- */
 if (typeof document !== 'undefined') window.StudioAliens = (function () {
-  const HOME = 'https://starblast.data.neuronality.com/models/aliens/', kept = new Map(), WIDE = { 10: 6, 11: 8, 12: 15, 13: 4, 14: 5, 15: 7, 16: 6, 17: 9, 18: 3, 19: 9, 20: 32 };
+  const { HOME, WIDE } = AlienCore, kept = new Map();
   const picture = url => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; });
   const text = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.text(); });
   // -> { code, model, hull, lambert, emissive, real }. Without a connection the alien gets a plain shape, and the next call tries again.
