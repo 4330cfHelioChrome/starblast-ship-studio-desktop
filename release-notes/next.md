@@ -7,6 +7,4 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
-- **Gems from asteroids**: an asteroid that breaks in the test flight drops gems, more and larger ones from a large asteroid. Without **Full gems** the ship starts with an empty cargo and can fill it this way.
-
 ### Fixes
