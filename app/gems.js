@@ -1,7 +1,7 @@
 // The gems of the test flight. GemCore holds the numbers and the rules and has no page in it, so it can be tested on its own; flight.js uses it and the 3D view draws the gems (drawGems).
 // A ship of tier L holds 20 x L x L gems. While it has some, damage that the shield cannot take costs that many gems instead of the ship; they fly off and any ship can pick them up.
 // The cargo, the size of a gem, how it drifts, how long it stays, how it flies into a ship and the number that rises where it was taken follow the public page of the game (December 2026), written anew here; the rules of damage are those of the wiki.
-// Into how many pieces a loss breaks, how far they fly and when they can be picked up are decided on the server of the game, so those are estimates.
+// Into how many pieces a loss breaks, how far they fly, when they can be picked up and how many an asteroid holds are decided on the server of the game, so those are estimates.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./flight.js'));
   else root.GemCore = factory(root.FlightCore);
@@ -35,6 +35,20 @@
       return q;
     });
   }
+  // An asteroid r (x, y, r) that breaks sets its gems free: more for a large one, also for the damage it takes, and in larger pieces (wiki). The number is decided on the server, so it is an estimate: 1 up to radius 1.9, 8 at 3, 63 at 5.
+  // They lie in the rock and drift apart to about its edge.
+  const ore = r => Math.max(1, Math.round(.1 * Math.pow(r, 4)));
+  function mine(r, free = () => true, rnd = Math.random) {
+    const P = split(ore(r.r), rnd), turn = rnd(), one = P.length === 1;
+    return P.map((value, i) => {
+      let q = null;
+      for (let t = 0; t < 8; t++) {
+        const a = 2 * Math.PI * (turn + (i + .6 * rnd()) / P.length + t / 8), far = (one ? .5 : r.r * (.5 + .5 * rnd()) + .8) * (1 - t / 10), c = Math.cos(a), k = Math.sin(a);
+        q = { value, x: r.x + .25 * far * c, y: r.y + .25 * far * k, ox: .25 * far * c, oy: .25 * far * k, vx: .5 * far * c, vy: .5 * far * k, age: 0, seed: rnd(), by: null, eaten: 0 }; if (free(r.x + far * c, r.y + far * k)) break;
+      }
+      return q;
+    });
+  }
   const size = g => .4 * Math.pow(g.value, .4) * (g.age > STAY ? Math.sqrt(Math.max(0, 1 - (g.age - STAY) / SHRINK)) : 1);
   const out = (g, late = 0) => 1 - Math.exp(-Math.max(0, g.age - late) / OUT);         // how far a gem has slid out from under the ship: 0 to 1
   // where a gem is, `late` ticks ago
@@ -54,5 +68,5 @@
   }
   // The number of a pick-up, `age` ticks old: { rise: how far it has moved up, in heights of the view, fade, size }
   function note(age) { const t = Math.max(0, Math.min(1, age / NOTE)); return { rise: .2 * (1 - Math.exp(-t)), fade: Math.sqrt(1 - t), size: Math.pow(1 - t, .1) }; }
-  return { capacity, hit, split, drop, size, out, at, step, note, NOTE, STAY, SHRINK, FLY, WAIT, BEAT, MOST };
+  return { capacity, hit, split, drop, ore, mine, size, out, at, step, note, NOTE, STAY, SHRINK, FLY, WAIT, BEAT, MOST };
 });
