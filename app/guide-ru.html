@@ -31,7 +31,7 @@
 <div class="glang"><a href="guide.html" hreflang="en">English</a> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <b>Русский</b> · <a href="guide-pt.html" hreflang="pt">Português</a> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · Руководство</h1>
 <p class="lead">3D-редактор кода кораблей Starblast. Это руководство описывает экран, каждый инструмент и каждое сочетание клавиш. Ничего из того, что вы делаете, не покидает ваш браузер. Названия кнопок и меню оставлены на английском, как они показаны на экране.</p>
-<div class="gtoc"><a href="#start">Быстрый старт</a><a href="#screen">Экран</a><a href="#select">Выделение</a><a href="#transform">Перемещение, поворот, масштаб</a><a href="#camera">Камера</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Создание и изменение деталей</a><a href="#ctx">Меню правой кнопки</a><a href="#parent">Parent и группы</a><a href="#mirror">Mirror</a><a href="#textures">Текстуры</a><a href="#stats">Характеристики, улучшения, Fire</a><a href="#ram">Корабли-тараны</a><a href="#game">Реальный размер, пробный полёт</a><a href="#reference">Референсные изображения</a><a href="#check">Check</a><a href="#windows">Окна и устройства</a><a href="#code">Окно кода</a><a href="#save">Сохранение и экспорт</a><a href="#keys">Все сочетания клавиш</a><a href="#speed">Если тормозит</a><a href="#tips">Советы</a></div>
+<div class="gtoc"><a href="#start">Быстрый старт</a><a href="#screen">Экран</a><a href="#select">Выделение</a><a href="#transform">Перемещение, поворот, масштаб</a><a href="#camera">Камера</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Создание и изменение деталей</a><a href="#ctx">Меню правой кнопки</a><a href="#parent">Parent и группы</a><a href="#mirror">Mirror</a><a href="#textures">Текстуры</a><a href="#stats">Характеристики, улучшения, Fire</a><a href="#ram">Корабли-тараны</a><a href="#game">Реальный размер, пробный полёт</a><a href="#reference">Референсные изображения</a><a href="#check">Check</a><a href="#windows">Окна и устройства</a><a href="#code">Окно кода</a><a href="#save">Сохранение и экспорт</a><a href="#mcp">Строить с ИИ (MCP)</a><a href="#keys">Все сочетания клавиш</a><a href="#speed">Если тормозит</a><a href="#tips">Советы</a></div>
 
 <h2 id="start">Быстрый старт</h2>
 <figure><img src="guide-img/overview.jpg" alt="Studio: Workspace слева, 3D-вид посередине, Properties и Code справа." loading="lazy"><figcaption>Studio: Workspace слева, 3D-вид посередине, Properties и Code справа.</figcaption></figure>
@@ -336,6 +336,21 @@
 <p>Ваша работа также автоматически сохраняется в этом браузере и восстанавливается при следующем визите. При перезагрузке или закрытии страницы с изменениями, которые не были сохранены, скопированы или экспортированы, сначала будет вопрос.</p>
 
 <h3>Программа для компьютера</h3><p>Для Windows и Linux есть и программа с той же Studio. Дополнительно в ней есть <b>библиотека кораблей</b> (папка с вашими кораблями с названием, датой и картинкой и вложенные папки, работающие как проекты), открытие файлов кораблей двойным щелчком, сохранение на месте, работа без сети и смена клавиш. Скачать можно на <a href="download.html">странице загрузки</a>.</p>
+<h2 id="mcp">Строить с ИИ (MCP)</h2>
+<figure><img src="guide-img/mcp.jpg" alt="Что видит ИИ: свой корабль с четырёх сторон и путь пробного полёта, в котором он разбивал астероиды ради самоцветов." loading="lazy"><figcaption>Что видит ИИ: свой корабль с четырёх сторон и путь пробного полёта, в котором он разбивал астероиды ради самоцветов.</figcaption></figure>
+
+<p>ИИ, например Claude, может сам построить корабль и испытать его в полёте: ты говоришь, что нужно, а он пишет код, смотрит на изображения корабля, улучшает его, измеряет и отправляет в бой. Для этого есть <b>сервер MCP</b>: небольшая программа на твоём компьютере, которая даёт ИИ инструменты. MCP — общий способ подключать программы к ИИ. Нужен компьютер; на телефоне это не работает.</p>
+<p><b>Claude Desktop</b>: скачай <a href="ship-studio.mcpb" download>ship-studio.mcpb</a>. В Claude открой <b>Settings → Desktop app</b>, нажми <b>Manage</b> рядом с <b>Extensions</b> (в старых версиях <b>Settings → Extensions</b>), затем <b>Advanced settings → Install Extension…</b> и выбери файл. Больше ничего ставить не нужно.</p>
+<p><b>Claude Code</b> и другие программы с MCP: установи <a href="https://nodejs.org">Node.js</a> 20 или новее, скачай <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio">репозиторий</a> и добавь сервер с путём к своей папке:</p>
+<pre style="overflow-x:auto"><code>claude mcp add --scope user ship-studio -- node "/path/to/starblast-ship-studio/mcp/server.js"</code></pre>
+<p>Затем попроси, например: <i>«Построй быстрый корабль 3 уровня с двумя импульсными пушками, проводи дуэли с Pulse-Fighter, пока он не будет выигрывать около половины раундов, и открой его в Studio».</i></p>
+<table class="keys">
+<tr><td><b>Постройка</b></td><td>Начать с шаблона или копии корабля из игры, писать и править код, отменять, искать проблемы, рисовать корабль с любой стороны.</td></tr>
+<tr><td><b>Пробный полёт</b></td><td>Скорость, поворот, энергия, урон в секунду и время на астероиды; полёты по шагам или в поисках самоцветов, с картой; бои со всеми пришельцами; дуэли по 200 раундов с любым кораблём из Ship Index или с прежней версией.</td></tr>
+<tr><td><b>Studio</b></td><td>Открывает корабль здесь, в твоём браузере, чтобы ты полетел сам. Если здесь уже есть другой код, сначала будет вопрос.</td></tr>
+</table>
+<p>Полёты идут по тем же правилам, что и пробный полёт здесь, поэтому и оценки те же. Каждый корабль — файл .txt с кодом редактора в папке <i>Starblast Ships</i> в домашней папке. Код только читается как данные и никогда не выполняется, и ничего не загружается в сеть: ссылка, открывающая Studio, несёт корабль в части после #, которая остаётся в браузере.</p>
+
 <h2 id="keys">Все сочетания клавиш</h2>
 <h3>Файл и общее</h3>
 <table class="keys">
