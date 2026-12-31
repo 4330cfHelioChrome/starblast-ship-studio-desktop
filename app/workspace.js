@@ -1822,6 +1822,7 @@ const Workspace = (() => {
       const s = E.clone(ship), name = ship.name || 'ship';
       switch (b.dataset.export) {
         case 'mod': save(E.modCode(s), E.fileName(s, '_mod.js'), 'text/javascript'); api.markSaved(); break;
+        case 'game': StudioMods.open('one'); break;
         case 'png': case 'pngt': viewer.snapshot(b.dataset.export === 'pngt', blob => { if (blob) save(blob, E.fileName(s, '.png')); else api.status('The picture needs WebGL.'); }); break;
         case 'gif': case 'webm': turningExport(b.dataset.export, s); break;
         case 'obj': save(E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), E.fileName(s, '.obj'), 'text/plain'); break;
