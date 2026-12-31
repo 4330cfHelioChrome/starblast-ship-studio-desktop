@@ -8,11 +8,11 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=myba8ke4"><script src="model.js?v=myba8ke4"></script><script src="parse.js?v=myba8ke4"></script><script src="textures.js?v=myba8ke4"></script><script src="editor.js?v=myba8ke4"></script><script src="ship-edit.js?v=myba8ke4"></script><script src="templates.js?v=myba8ke4"></script><script src="gif.js?v=myba8ke4"></script><script src="dock.js?v=myba8ke4"></script><script src="flight.js?v=myba8ke4"></script><script src="aliens.js?v=myba8ke4"></script><script src="pods.js?v=myba8ke4"></script><script src="duel.js?v=myba8ke4"></script><script src="arms.js?v=myba8ke4"></script><script src="gems.js?v=myba8ke4"></script>
-<script src="series.js?v=myba8ke4"></script>
-<script src="sets.js?v=myba8ke4"></script>
-<script src="match.js?v=myba8ke4"></script>
-<script src="match-ui.js?v=myba8ke4"></script><script src="workspace.js?v=myba8ke4"></script><script src="aibuild.js?v=myba8ke4"></script><script src="ui.js?v=myba8ke4"></script><script src="lang.js?v=myba8ke4"></script><script src="i18n.js?v=myba8ke4"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mybclpn2"><script src="model.js?v=mybclpn2"></script><script src="parse.js?v=mybclpn2"></script><script src="textures.js?v=mybclpn2"></script><script src="editor.js?v=mybclpn2"></script><script src="ship-edit.js?v=mybclpn2"></script><script src="templates.js?v=mybclpn2"></script><script src="gif.js?v=mybclpn2"></script><script src="dock.js?v=mybclpn2"></script><script src="flight.js?v=mybclpn2"></script><script src="aliens.js?v=mybclpn2"></script><script src="pods.js?v=mybclpn2"></script><script src="duel.js?v=mybclpn2"></script><script src="arms.js?v=mybclpn2"></script><script src="gems.js?v=mybclpn2"></script>
+<script src="series.js?v=mybclpn2"></script>
+<script src="sets.js?v=mybclpn2"></script>
+<script src="match.js?v=mybclpn2"></script>
+<script src="match-ui.js?v=mybclpn2"></script><script src="workspace.js?v=mybclpn2"></script><script src="aibuild.js?v=mybclpn2"></script><script src="ui.js?v=mybclpn2"></script><script src="lang.js?v=mybclpn2"></script><script src="i18n.js?v=mybclpn2"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -761,7 +761,7 @@ const viewer = (() => {
     gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
   }
   // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
-  // items: { hue (a match: the color of its team; else that of the ship), model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock, lit (0 .. 1: the highlight of a shield that was hit) }; shots: as from shots(), in map units (shotUnit: map units per model unit);
+  // items: { look (a material of its own: the stations of a match are always Alloy, as in the game, whatever the ships are made of), hue (a match: the color of its team; else that of the ship), model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock, lit (0 .. 1: the highlight of a shield that was hit) }; shots: as from shots(), in map units (shotUnit: map units per model unit);
   // foes: the aliens (kit, x, y, z, r, k, lean, roll, hue, glow, wide), bolts: their shots as [hue, shots, unit] ('rival': those of the opponent in a duel, whose unit is rivalUnit); bars: the opponent, for the two bars with its shield and its gems (0 to 1); small: the shots of the pods (unit 1);
   // sparks: 7 numbers each (x, y, z, radius, red, green, blue); lights: [x, y, z, power] of the hits, which light up the asteroids; dots / lines: the background
   function drawStage(S) {
@@ -779,8 +779,8 @@ const viewer = (() => {
     };
     const seen = S.items.map(o => ({ o, v: view(o), b: meshOf(o.model) }));
     startHulls(); gl.uniform1f(loc(prog, 'uAlpha'), 1);
-    for (const { o, v, b } of seen) {
-      if (o.rock) continue; paintHull(toneOf(o)); gl.uniform1f(loc(prog, 'uDark'), .5 * (o.lit || 0)); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+    let look = material; for (const { o, v, b } of seen) {
+      if (o.rock) continue; if ((o.look || material) !== look) useMaterial(look = o.look || material); paintHull(toneOf(o)); gl.uniform1f(loc(prog, 'uDark'), .5 * (o.lit || 0)); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
     gl.uniform1f(loc(prog, 'uDark'), 0); endHulls(); drawAliens(S.foes, view); drawGems(S.gems, clip, uScale, dp); drawRocks(seen.filter(q => q.o.rock), S);
     for (const { o, v, b } of seen) if (o.lit > .02) drawShell(b, v, o.lit, toneOf(o));
