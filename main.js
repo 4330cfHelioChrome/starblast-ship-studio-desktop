@@ -281,6 +281,7 @@ function buildMenu() {
     { label: 'Help', submenu: [
       item('guide'),
       { type: 'separator' },
+      { label: 'Build ships with an AI (MCP)…', click: () => require('./mcp.js').connect(ctx.focused()) },
       { label: 'Check for updates…', click: () => checkUpdates(true) },
       { label: `About (version ${app.getVersion()})`, click: () => dialog.showMessageBox({ type: 'info', title: 'About', message: 'Starblast Ship Studio', detail: `Desktop edition, version ${app.getVersion()}.\nUnofficial Starblast.io tool.\n${webVersion()}` }) },
     ] },
@@ -344,7 +345,7 @@ app.whenReady().then(() => {
   require('./library.js').init();
   require('./series.js').init();
   require('./settings.js').init();
-  if (!process.env.ELECTRON_USER_DATA || process.env.SHIP_STUDIO_LINK) require('./link.js').init();      // ships that an AI builds with the MCP server are shown here
+  if (!process.env.ELECTRON_USER_DATA || process.env.SHIP_STUDIO_LINK) { require('./link.js').init(); require('./mcp.js').init(); }      // ships that an AI builds with the MCP server are shown here
   buildMenu();
   const f = fileFromArgv(process.argv);                                     // started with a ship file (Open with ...)
   const rec = autoTake();
