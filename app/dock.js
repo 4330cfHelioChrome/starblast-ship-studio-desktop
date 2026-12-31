@@ -1,4 +1,4 @@
-// Window layout of the Studio on wide screens, like Roblox Studio: the Workspace, the 3D model, Properties and Code are four windows.
+// Window layout of the Studio on wide screens, like Roblox Studio: the Workspace, the 3D model, Properties and Code are four windows; the desktop program has Series as a fifth.
 // Windows can share a frame as tabs, sit side by side or above each other (split a frame in half), be resized by the gaps between them,
 // or float over the page. Drag a tab (or the empty part of a tab bar, for the whole frame) and docking guides appear: a compass on the
 // frame under the pointer (middle: join as a tab; edges: split that frame) and targets at the edges of the page area. The layout is remembered.
@@ -6,6 +6,7 @@
 (function () {
   const KEY = 'ship-studio:dock', MIN = 140;
   const PANELS = { work: 'Workspace', model: '3D model', props: 'Properties', code: 'Code' };
+  if (window.SeriesBridge) PANELS.series = 'Series';        // only the desktop program can look into folders (series.js)
   const ALL = Object.keys(PANELS);
   const $ = id => document.getElementById(id);
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -14,7 +15,7 @@
   /* ---------- the layout: a tree of splits and frames (stacks of tabs), plus floating frames ---------- */
   // node: { t: 'row' | 'col', c: [node], s: [size] } or { t: 'stack', p: [panel], a: active panel }; float: { x, y, w, h, z, n: stack }
   const stack = (p, a) => ({ t: 'stack', p: [...p], a: a || p[0] });
-  const DEFAULT = () => ({ root: { t: 'row', c: [stack(['work']), stack(['model']), stack(['props', 'code'])], s: [22, 46, 32] }, floats: [] });
+  const DEFAULT = () => ({ root: { t: 'row', c: [stack(PANELS.series ? ['work', 'series'] : ['work']), stack(['model']), stack(['props', 'code'])], s: [22, 46, 32] }, floats: [] });
 
   function stacksOf(n, out = []) { if (!n) return out; if (n.t === 'stack') out.push(n); else n.c.forEach(c => stacksOf(c, out)); return out; }
   const allStacks = () => [...stacksOf(L.root), ...L.floats.map(f => f.n)];
@@ -26,8 +27,12 @@
       return seen.length === ALL.length && ALL.every(k => seen.includes(k));
     } catch (e) { return false; }
   }
+  // a layout from before a window existed: the new window joins the frame of the Workspace, behind it
+  function complete(l) {
+    try { const have = []; const walk = n => { if (!n) return; if (n.t === 'stack') have.push(n); else n.c.forEach(walk); }; walk(l.root); l.floats.forEach(f => have.push(f.n)); for (const k of ALL) if (!have.some(n => n.p.includes(k))) (k === 'series' && have.find(n => n.p.includes('work')) || {}).p.push(k); } catch (e) {} return l;
+  }
   let L = DEFAULT();
-  try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); if (t && valid(t)) L = t; } catch (e) {}
+  try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); if (t && valid(complete(t))) L = t; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) {} };
 
   function parentOf(target, n = L.root, par = null) {
@@ -276,5 +281,5 @@
   function reset() { L = DEFAULT(); render(); save(); }
   window.StudioDock = { init, render, show, reset, panels: PANELS, isWide: wide, layout: () => JSON.parse(JSON.stringify(L)),
     float(k) { if (!wide()) return; take(k); L.floats.push({ x: 120, y: 120, w: 480, h: 480, z: ++topZ, n: stack([k]) }); render(); save(); },
-    _test: { norm, valid, DEFAULT } };
+    _test: { norm, valid, DEFAULT, complete } };
 })();
