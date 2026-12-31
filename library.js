@@ -9,7 +9,7 @@ const { cleanStyle, resolveInside, safeFolderName, safeFileName, copyName, stemO
 
 const SCHEME = 'studio';
 const MAX_FILE = 5 * 1024 * 1024;
-const S = () => ctx.settings;
+const S = () => ctx.settings, series = () => require('./series.js');           // (series.js needs this file too)
 
 const root = () => { const d = S().libraryDir; try { return d && fs.statSync(d).isDirectory() ? d : null; } catch (e) { return null; } };
 // the library folder the user is looking at (new ships are saved there), or null when there is no library
@@ -51,7 +51,7 @@ function list(rel) {
     try {
       if (d.isDirectory()) {
         let ships = 0, folders = 0; try { for (const x of fs.readdirSync(full, { withFileTypes: true })) { if (x.name.startsWith('.')) continue; if (x.isDirectory()) folders++; else if (OPENABLE.test(x.name)) ships++; } } catch (e) {}
-        entries.push({ type: 'dir', name: d.name, mtime: fs.statSync(full).mtimeMs, ships, folders, style: readStyle(full) });
+        entries.push({ type: 'dir', name: d.name, mtime: fs.statSync(full).mtimeMs, ships, folders, style: readStyle(full), series: series().isSeries(full) });
       } else if (OPENABLE.test(d.name)) { const st = fs.statSync(full); if (st.isFile()) entries.push({ type: 'file', name: d.name, mtime: st.mtimeMs, size: st.size }); }
     } catch (e) {}
   }
@@ -98,7 +98,8 @@ function thumbWindow() {
   return thumbReady;
 }
 const closeThumbs = () => { if (thumbWin) thumbWin.destroy(); };
-const inThumbs = fn => { const job = thumbQueue.then(fn).catch(() => null); thumbQueue = job.then(() => {}, () => {}); return job; };   // one job at a time in the hidden window
+const within = (job, ms) => Promise.race([job, new Promise(r => setTimeout(() => r(null), ms))]);
+const inThumbs = fn => { const job = thumbQueue.then(thumbWindow).then(fn).catch(() => null); thumbQueue = job.then(() => {}, () => {}); return job; };   // one job at a time in the hidden window
 function thumbFor(file, st) {
   const dir = path.join(app.getPath('userData'), 'thumbs'), key = crypto.createHash('sha1').update(`${THUMB_VERSION}|${file}|${st.mtimeMs}|${st.size}`).digest('hex'), cache = path.join(dir, key + '.png');
   try { return Promise.resolve('data:image/png;base64,' + fs.readFileSync(cache).toString('base64')); } catch (e) {}
@@ -143,24 +144,25 @@ function init() {
       if (!n) return { error: 'Use a plain name (no / \\ : * ? " < > |).' };
       const to = path.join(path.dirname(from), n); if (same(to, from)) return { ok: true };
       if (fs.existsSync(to) && to.toLowerCase() !== from.toLowerCase()) return { error: 'There is already something with that name.' };
-      fs.renameSync(from, to); return { ok: true };
+      fs.renameSync(from, to); series().moved(from, to); series().changed(); return { ok: true };
     } catch (err) { return { error: err.message }; }
   });
   ipcMain.handle('lib:copy', (e, rel) => {
     const r = root(), from = r && rel && resolveInside(r, rel); if (!from) return { error: 'Nothing to copy.' };
-    try { if (!fs.statSync(from).isFile()) return { error: 'Only ships can be copied.' }; const n = copyName(path.dirname(from), path.basename(from)); fs.copyFileSync(from, path.join(path.dirname(from), n), fs.constants.COPYFILE_EXCL); return { ok: true, name: n }; } catch (err) { return { error: err.message }; }
+    try { if (!fs.statSync(from).isFile()) return { error: 'Only ships can be copied.' }; const n = copyName(path.dirname(from), path.basename(from)); fs.copyFileSync(from, path.join(path.dirname(from), n), fs.constants.COPYFILE_EXCL); series().changed(); return { ok: true, name: n }; } catch (err) { return { error: err.message }; }
   });
   ipcMain.handle('lib:trash', async (e, rel) => {                                // to the recycle bin, so it can be taken back
     const r = root(), f = r && rel && resolveInside(r, rel); if (!f || same(f, r)) return { error: 'Nothing to delete.' };
-    try { await shell.trashItem(f); return { ok: true }; } catch (err) { return { error: 'Could not move it to the recycle bin: ' + err.message }; }
+    try { await shell.trashItem(f); series().changed(); return { ok: true }; } catch (err) { return { error: 'Could not move it to the recycle bin: ' + err.message }; }
   });
+  ipcMain.handle('lib:series', async (e, rel) => { try { const o = await series().adopt(rel, true); if (!o.error) { const w = ctx.winOf(e.sender); if (w) ctx.docOf(w).series = o.rel; series().changed(); } return o; } catch (err) { return { error: err.message }; } });
   ipcMain.handle('lib:folders', () => { const r = root(); return r ? folders(r) : []; });
   ipcMain.handle('lib:move', (e, rel, destRel) => {
     const r = root(), from = r && rel && resolveInside(r, rel), dest = r && resolveInside(r, destRel || ''); if (!from || !dest || same(from, r)) return { error: 'Cannot move that.' };
     try {
       if (path.dirname(from) === dest) return { ok: true };
       if (fs.statSync(from).isDirectory() && (dest === from || dest.startsWith(from + path.sep))) return { error: 'A folder cannot be moved into itself.' };
-      return moveEntry(from, dest);
+      const o = moveEntry(from, dest); if (o.ok) { series().moved(from, o.to); series().changed(); } return o;
     } catch (err) { return { error: err.message }; }
   });
   // the ship in the window goes into the library folder that is open (the file is named after the ship; nothing is overwritten)
@@ -243,4 +245,4 @@ async function exportFolder(win, rel, opts) {
   } finally { exporting = false; }
 }
 
-module.exports = { init, cwd, choose, saveHere, closeThumbs, list, search };
+module.exports = { root, ensureRoot, inThumbs, within, thumbFor, init, cwd, choose, saveHere, closeThumbs, list, search };
