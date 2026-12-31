@@ -82,6 +82,14 @@ function create(name) {
   const r = lib.ensureRoot(), n = safeFolderName(name); if (!r) return { error: 'No library folder.' }; if (!n) return { error: 'Use a plain name (no / \\ : * ? " < > |).' };
   const dir = path.join(r, n); if (fs.existsSync(dir)) return { error: 'That folder exists already.' }; fs.mkdirSync(dir); for (let t = 1; t <= C.TIERS; t++) fs.mkdirSync(path.join(dir, 'Tier ' + t)); writePlan(dir, { order: [], next: {} }); return { rel: n };
 }
+// a new series from ships that the page has read (an existing mod): ships: [{ name, level, code (text), next: [places in this list] }], in the order of their numbers
+function bring(name, ships) {
+  const L = (Array.isArray(ships) ? ships : []).filter(s => s && typeof s.code === 'string' && s.code.length <= MAX_FILE && s.level >= 1 && s.level <= C.TIERS).slice(0, 1000); if (!L.length) return { error: 'No ship of the series could be read.' };
+  const r = create(name); if (r.error) return r; const dir = path.join(lib.root(), r.rel), at = new Map(), plan = { order: [], next: {} };
+  for (const s of L) { const f = uniquePath(tierDir(dir, Math.round(s.level)), (safeFolderName(String(s.name).replace(/[\\/:*?"<>|]/g, ' ').trim()) || 'Ship') + '.txt'); fs.writeFileSync(f, s.code); const id = slash(path.relative(dir, f)); at.set(ships.indexOf(s), id); plan.order.push(id); }
+  for (const s of L) if (Array.isArray(s.next) && s.next.length) { const n = s.next.map(i => at.get(i)).filter(Boolean); if (n.length) plan.next[at.get(ships.indexOf(s))] = n.slice(0, 2); }
+  writePlan(dir, plan); return r;
+}
 async function adopt(rel, sort) {
   const r = lib.root(), dir = r && rel && resolveInside(r, rel); if (!dir || !isDir(dir) || dir === r) return { error: 'Not a folder of the library.' }; if (around(path.join(dir, 'x')) || around(dir)) return { error: 'This folder belongs to a series already.' };
   writePlan(dir, { order: [], next: {} }); if (sort) for (const s of (await arranged(dir)).all) if (!s.tier && !s.error) toTier(dir, path.join(dir, s.id), s.level); return { rel: slash(rel) };
@@ -157,6 +165,7 @@ function init() {
   const free = (what, fn, tell) => ipcMain.handle('series:' + what, async (e, ...a) => { const win = ctx.winOf(e.sender); if (!win) return { error: 'No window.' }; try { const r = await fn(win, ...a); if (tell) changed(); return r; } catch (err) { return { error: String(err && err.message || err) }; } });
   const ids = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 2000) : []);
   free('state', (win, want) => state(win, want)); free('create', (win, name) => create(name), true); free('adopt', (win, rel, sort) => adopt(rel, sort), true);
+  free('bring', (win, name, ships) => bring(name, ships), true);
   free('folders', () => walk((full, s) => !s && !around(path.join(full, 'x'))).filter(rel => !walk((f, s) => s).some(x => x.startsWith(rel + '/'))));
   on('open', openShip, false); on('addOpen', addOpen); on('addFiles', addFiles); on('numbers', (win, dir) => numbers(dir));
   on('order', (win, dir, order) => { writePlan(dir, { ...readPlan(dir), order: ids(order) }); });
