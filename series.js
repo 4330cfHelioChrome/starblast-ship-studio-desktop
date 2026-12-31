@@ -90,6 +90,12 @@ function bring(name, ships) {
   for (const s of L) if (Array.isArray(s.next) && s.next.length) { const n = s.next.map(i => at.get(i)).filter(Boolean); if (n.length) plan.next[at.get(ships.indexOf(s))] = n.slice(0, 2); }
   writePlan(dir, plan); return r;
 }
+// a new series as a copy of one of the user's own: everything in its folder, with the order and the upgrades. What a window has not saved yet is not in it, and the user is told.
+function copy(dir, name) {
+  const r = lib.root(), n = safeFolderName(name); if (!n) return { error: 'Use a plain name (no / \\ : * ? " < > |).' }; const to = path.join(r, n); if (fs.existsSync(to)) return { error: 'That folder exists already.' };
+  try { fs.cpSync(dir, to, { recursive: true, errorOnExist: true, force: false }); } catch (e) { fs.rmSync(to, { recursive: true, force: true }); throw e; }
+  const open = [...ctx.wins].some(w => { const d = ctx.docOf(w); return d.dirty && d.file && around(d.file) === dir; }); return { rel: n, ...(open ? { say: 'Copied as last saved: changes that are not saved are not in the copy' } : {}) };
+}
 async function adopt(rel, sort) {
   const r = lib.root(), dir = r && rel && resolveInside(r, rel); if (!dir || !isDir(dir) || dir === r) return { error: 'Not a folder of the library.' }; if (around(path.join(dir, 'x')) || around(dir)) return { error: 'This folder belongs to a series already.' };
   writePlan(dir, { order: [], next: {} }); if (sort) for (const s of (await arranged(dir)).all) if (!s.tier && !s.error) toTier(dir, path.join(dir, s.id), s.level); return { rel: slash(rel) };
@@ -167,7 +173,7 @@ function init() {
   free('state', (win, want) => state(win, want)); free('create', (win, name) => create(name), true); free('adopt', (win, rel, sort) => adopt(rel, sort), true);
   free('bring', (win, name, ships) => bring(name, ships), true);
   free('folders', () => walk((full, s) => !s && !around(path.join(full, 'x'))).filter(rel => !walk((f, s) => s).some(x => x.startsWith(rel + '/'))));
-  on('open', openShip, false); on('addOpen', addOpen); on('addFiles', addFiles); on('numbers', (win, dir) => numbers(dir));
+  on('copy', (win, dir, name) => copy(dir, name)); on('open', openShip, false); on('addOpen', addOpen); on('addFiles', addFiles); on('numbers', (win, dir) => numbers(dir));
   on('order', (win, dir, order) => { writePlan(dir, { ...readPlan(dir), order: ids(order) }); });
   on('next', (win, dir, id, list) => { if (!shipFile(dir, id)) return { error: 'This ship is not there any more.' }; const p = readPlan(dir); if (Array.isArray(list)) p.next[id] = ids(list); else delete p.next[id]; writePlan(dir, p); });
   on('move', (win, dir, id, tier, order) => {
