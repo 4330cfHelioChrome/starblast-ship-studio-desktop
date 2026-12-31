@@ -8,11 +8,11 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mybfuesu"><script src="model.js?v=mybfuesu"></script><script src="parse.js?v=mybfuesu"></script><script src="textures.js?v=mybfuesu"></script><script src="editor.js?v=mybfuesu"></script><script src="ship-edit.js?v=mybfuesu"></script><script src="templates.js?v=mybfuesu"></script><script src="gif.js?v=mybfuesu"></script><script src="dock.js?v=mybfuesu"></script><script src="flight.js?v=mybfuesu"></script><script src="aliens.js?v=mybfuesu"></script><script src="pods.js?v=mybfuesu"></script><script src="duel.js?v=mybfuesu"></script><script src="arms.js?v=mybfuesu"></script><script src="gems.js?v=mybfuesu"></script>
-<script src="series.js?v=mybfuesu"></script>
-<script src="sets.js?v=mybfuesu"></script>
-<script src="match.js?v=mybfuesu"></script>
-<script src="match-ui.js?v=mybfuesu"></script><script src="workspace.js?v=mybfuesu"></script><script src="aibuild.js?v=mybfuesu"></script><script src="ui.js?v=mybfuesu"></script><script src="lang.js?v=mybfuesu"></script><script src="i18n.js?v=mybfuesu"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mybgc8tj"><script src="model.js?v=mybgc8tj"></script><script src="parse.js?v=mybgc8tj"></script><script src="textures.js?v=mybgc8tj"></script><script src="editor.js?v=mybgc8tj"></script><script src="ship-edit.js?v=mybgc8tj"></script><script src="templates.js?v=mybgc8tj"></script><script src="gif.js?v=mybgc8tj"></script><script src="dock.js?v=mybgc8tj"></script><script src="flight.js?v=mybgc8tj"></script><script src="aliens.js?v=mybgc8tj"></script><script src="pods.js?v=mybgc8tj"></script><script src="duel.js?v=mybgc8tj"></script><script src="arms.js?v=mybgc8tj"></script><script src="gems.js?v=mybgc8tj"></script>
+<script src="series.js?v=mybgc8tj"></script>
+<script src="sets.js?v=mybgc8tj"></script>
+<script src="match.js?v=mybgc8tj"></script>
+<script src="match-ui.js?v=mybgc8tj"></script><script src="workspace.js?v=mybgc8tj"></script><script src="aibuild.js?v=mybgc8tj"></script><script src="ui.js?v=mybgc8tj"></script><script src="lang.js?v=mybgc8tj"></script><script src="i18n.js?v=mybgc8tj"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -771,7 +771,7 @@ const viewer = (() => {
     if (!prog) initGL(); makeAtlas();
     const sc = h * .5 / S.half, uScale = [sc / (w / 2), sc / (h / 2)], pe = 1 / S.high, dp = .5 / 30;
     const clip = (x, y, z) => { const k = 1 / Math.max(.05, 1 - z * pe); return [(x - S.x) * uScale[0] * k, (y - S.y) * uScale[1] * k]; };
-    drawSky(S, clip, d);
+    drawSky(S, clip, d); drawSigns(S.signs, clip);
     const view = o => {                                        // turn about the upright axis, then place: mid is the camera's place seen from the thing itself
       const a = o.r - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), k = o.k, dx = (S.x - o.x) / k, dy = (S.y - o.y) / k, R = o.spin ? turnOver(o.spin, a) : o.roll ? rolled(o.roll, c, s) : o.lean ? leaning(o.lean, c, s) : [c, s, 0, -s, c, 0, 0, 0, 1];
       const z = o.z || 0;
@@ -857,6 +857,19 @@ const viewer = (() => {
     gl.drawArrays(gl.TRIANGLES, 0, V.length / 7); at.forEach(l => gl.disableVertexAttribArray(l));
   }
   // The numbers of the gems that were just picked up: a small gem and the number, light red, moving up and fading as added light.
+  // Signs: pictures that lie flat in space and shine (the marks in front of a depot). signs: [{ pic: a canvas, at: its four corners (upper left, upper right, lower right, lower left), z, a }]
+  let signProg = null, signBuf = null; const signTex = new WeakMap();
+  function drawSigns(list, clip) {
+    if (!list || !list.length) return;
+    if (!signProg) { signBuf = gl.createBuffer(); signProg = compile('attribute vec4 aAt; varying vec2 vUv; void main() { vUv = aAt.zw; gl_Position = vec4(aAt.xy, 0.0, 1.0); }', 'precision mediump float; varying vec2 vUv; uniform sampler2D uPic; uniform float uA; void main() { gl_FragColor = vec4(texture2D(uPic, vUv).rgb * uA, 1.0); }'); }
+    gl.useProgram(signProg); gl.uniform1i(loc(signProg, 'uPic'), 0); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindBuffer(gl.ARRAY_BUFFER, signBuf); const l = gl.getAttribLocation(signProg, 'aAt'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 0, 0);
+    for (const s of list) {
+      let t = signTex.get(s.pic); if (!t) { signTex.set(s.pic, t = gl.createTexture()); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.pic); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1f(loc(signProg, 'uA'), s.a); const C = s.at.map(([x, y]) => clip(x, y, s.z)), U = [[0, 0], [1, 0], [1, 1], [0, 1]]; gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2, 0, 2, 3].flatMap(i => [...C[i], ...U[i]])), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    gl.disableVertexAttribArray(l); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  }
   let noteProg = null, noteBuf = null, noteTex = null;
   function noteStrip() {                                       // the ten figures and a cut gem in a row, 64 pixels each, in white
     const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const q = c.getContext('2d'); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = '600 68px "IBM Plex Sans", sans-serif';
