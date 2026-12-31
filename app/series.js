@@ -57,7 +57,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   const C = window.SeriesCore, $ = id => document.getElementById(id), fill = (t, ...v) => t.replace(/\{(\d)\}/g, (m, i) => v[i]);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
   const raw = (cls, text) => { const e = el('span', cls, text); e.dataset.noi18n = ''; return e; };                // names of ships and folders are not translated
-  let B = null, now = null, rel = null, list = [], all = [], data = null, here = null, seq = 0, menu = null, getShip = null, say = () => {}, pics = new Map();
+  let B = null, now = null, rel = null, list = [], all = [], data = null, here = null, seq = 0, menu = null, getShip = null, toCode = null, say = () => {}, pics = new Map();
   // rel: the folder of the series that is shown; data: what the program read there; all: its ships in order; here: the id of the ship that is open in this window
 
   const live = s => (s.id === here && getShip() ? getShip() : s.ship);
@@ -95,6 +95,19 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     let name, tiers; ask('New series', 'Create', f => {
       f.append(el('p', 'dim', 'A folder in your ship library, with a folder for every tier in it.')); name = el('input'); name.type = 'text'; name.required = true; name.maxLength = 80; name.placeholder = 'Name of the series'; name.setAttribute('aria-label', 'Name of the series'); f.append(name);
     }, async () => { const r = await act(B.create(name.value)); return r.error; });
+  }
+  // the ships of a series that exists in the game or a mod become files of a new series in the user's own library; they are read live from the scripts of their authors
+  async function mod() {
+    let L; try { L = await StudioSets.list(); } catch (e) { say('Could not load the list: ' + e.message); return; } let set, cls, name, own2 = false; const S = () => L.find(s => s.id === set.value), names = () => { if (!own2) name.value = S().name + (cls.value ? ' ' + cls.value : ''); };
+    ask('From an existing mod', 'Make the series', f => {
+      f.append(el('p', 'dim', 'Every ship is read from the script of its author and saved in your ship library, to try and to change. The ships belong to their authors: ask them before you publish anything made from them.'));
+      set = el('select'); set.setAttribute('aria-label', 'Ship series'); set.dataset.noi18n = ''; for (const s of L) set.append(new Option(`${s.name} (${s.count})`, s.id)); cls = el('select'); cls.setAttribute('aria-label', 'Class'); const fit = () => { const C2 = S().classes; cls.hidden = !C2.length; cls.replaceChildren(new Option('All classes', ''), ...C2.map(c => { const o = new Option(c, c); o.dataset.noi18n = ''; return o; })); names(); };
+      name = el('input'); name.type = 'text'; name.required = true; name.maxLength = 80; name.setAttribute('aria-label', 'Name of the series'); name.oninput = () => { own2 = true; }; set.onchange = fit; cls.onchange = names; f.append(set, cls, name); fit();
+    }, async msg => {
+      let r; try { r = await StudioSets.load(set.value, cls.value, (n, all) => { msg.textContent = fill('Loading the ships… {0} of {1}', n, all); }); } catch (e) { return 'Could not load the series: ' + e.message; }
+      const at = new Map(r.ships.map((s, i) => [s.code, i])), out = []; for (const s of r.ships) { out.push({ name: s.name, level: s.level, next: s.next.map(c => at.get(c)).filter(i => i !== undefined), code: await toCode({ ...s.ship, level: s.level, model: s.model }) }); if (!(out.length % 10)) { msg.textContent = fill('Loading the ships… {0} of {1}', out.length, r.ships.length); await new Promise(f => setTimeout(f)); } }
+      const a = await act(B.bring(name.value, out)); if (!a.error && r.failed.length) say(fill('Not readable: {0}', r.failed.slice(0, 6).join(', '))); return a.error;
+    });
   }
   async function adopt() {
     const dirs = await B.folders(); let sel, sort; if (!dirs.length) { say('There is no other folder in your ship library'); return; }
@@ -165,12 +178,12 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     if (list.length) { const s = el('select', 'srsel'); s.setAttribute('aria-label', 'Series'); for (const x of list) { const o = el('option', '', x); o.value = x; o.dataset.noi18n = ''; s.append(o); } s.value = rel; s.onchange = () => refresh(s.value); top.append(s); }
     top.append(row);
     if (!data) {
-      btn('New series…', 'Make a folder for a series, with a folder for every tier', create); btn('From a folder…', 'Make a folder of your ship library a series', adopt);
+      btn('New series…', 'Make a folder for a series, with a folder for every tier', create); btn('From an existing mod…', 'Take over a ship series of the game or a mod: Vanilla, Nautic, U-Series, MCST …', mod); btn('From a folder…', 'Make a folder of your ship library a series', adopt);
       body.append(el('p', 'dim srempty', 'A series is a folder of your ship library with a folder for every tier. Its ships are opened from here with one click, exported together, and in the test flight you upgrade from one to the next.')); return;
     }
     const add = btn('Add ▾', 'Put ships into this series', b => open(under(b), [{ label: 'The open ship', run: () => act(B.addOpen(rel)), off: here !== null }, { label: 'From files…', run: () => act(B.addFiles(rel)) }]));
     btn('Export…', 'All ships at once: one mod with the whole series, code, 3D models, pictures', bundle, !all.length); btn('Test fly', 'Test flight from the first ship; with a full cargo of gems you upgrade to the next tier', () => fly(all.find(s => !s.error)), !all.some(s => !s.error));
-    const wrong = all.some(s => s.wrong), dots = btn('⋯', 'More for this series', b => open(under(b), [{ label: 'New series…', run: create }, { label: 'From a folder…', run: adopt }, '-', { label: 'Copy the mod with all ships', run: () => act(B.copyMod(rel)), off: !all.length }, { label: 'Write the numbers into the ships', run: () => act(B.numbers(rel)), off: !wrong }, { label: 'Show in the file manager', run: () => B.reveal(rel, '') }, '-', { label: 'No longer a series', run: () => act(B.drop(rel)) }])); dots.setAttribute('aria-label', 'More'); add.setAttribute('aria-haspopup', 'menu'); dots.setAttribute('aria-haspopup', 'menu');
+    const wrong = all.some(s => s.wrong), dots = btn('⋯', 'More for this series', b => open(under(b), [{ label: 'New series…', run: create }, { label: 'From an existing mod…', run: mod }, { label: 'From a folder…', run: adopt }, '-', { label: 'Copy the mod with all ships', run: () => act(B.copyMod(rel)), off: !all.length }, { label: 'Write the numbers into the ships', run: () => act(B.numbers(rel)), off: !wrong }, { label: 'Show in the file manager', run: () => B.reveal(rel, '') }, '-', { label: 'No longer a series', run: () => act(B.drop(rel)) }])); dots.setAttribute('aria-label', 'More'); add.setAttribute('aria-haspopup', 'menu'); dots.setAttribute('aria-haspopup', 'menu');
     for (let l = 1; l <= C.TIERS; l++) {
       const L = all.filter(s => s.level === l), z = el('div', 'srtier' + (L.length ? '' : ' none')), h = el('h4'); h.append(el('span', '', fill('Tier {0}', l)), raw('srcount', L.length ? String(L.length) : '')); z.append(h); L.forEach(s => z.append(card(s))); drop(z, l); body.append(z);
     }
@@ -181,7 +194,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
 
   // o: { bridge, getShip, say(text), changed() }
   function init(o) {
-    B = o.bridge; getShip = o.getShip; say = o.say; now = o.changed; if (!B) return;
+    B = o.bridge; getShip = o.getShip; toCode = o.toCode; say = o.say; now = o.changed; if (!B) return;
     B.on(() => refresh()); addEventListener('focus', () => refresh()); document.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target)) shut(); }, true); draw(); refresh();
   }
   return { init, refresh, tree, live, state: () => ({ rel, here, all }) };
