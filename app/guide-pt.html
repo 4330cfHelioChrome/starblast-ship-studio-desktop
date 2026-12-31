@@ -31,7 +31,7 @@
 <div class="glang"><a href="guide.html" hreflang="en">English</a> · <a href="guide-ko.html" hreflang="ko">한국어</a> · <a href="guide-es.html" hreflang="es">Español</a> · <a href="guide-ru.html" hreflang="ru">Русский</a> · <b>Português</b> · <a href="guide-fr.html" hreflang="fr">Français</a></div>
 <h1>Starblast Ship Studio · Guia</h1>
 <p class="lead">Um editor 3D para o código de naves do Starblast. Este guia percorre a tela, cada ferramenta e cada atalho. Nada do que você faz sai do seu navegador. Os nomes de botões e menus ficam em inglês, como aparecem na tela.</p>
-<div class="gtoc"><a href="#start">Início rápido</a><a href="#screen">A tela</a><a href="#select">Selecionar</a><a href="#transform">Mover, girar, escalar</a><a href="#camera">Câmera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Criar e modelar peças</a><a href="#ctx">Menu do botão direito</a><a href="#parent">Parent e grupos</a><a href="#mirror">Mirror</a><a href="#textures">Texturas</a><a href="#stats">Stats, melhorias, Fire</a><a href="#ram">Naves de abalroamento</a><a href="#game">Tamanho real, voo de teste</a><a href="#reference">Imagens de referência</a><a href="#check">Check</a><a href="#windows">Janelas e dispositivos</a><a href="#code">A caixa de código</a><a href="#save">Salvar e exportar</a><a href="#mcp">Construir com uma IA (MCP)</a><a href="#keys">Todos os atalhos</a><a href="#speed">Se estiver lento</a><a href="#tips">Dicas</a></div>
+<div class="gtoc"><a href="#start">Início rápido</a><a href="#screen">A tela</a><a href="#select">Selecionar</a><a href="#transform">Mover, girar, escalar</a><a href="#camera">Câmera</a><a href="#edit">Edit mode</a><a href="#options">Options</a><a href="#shape">Criar e modelar peças</a><a href="#ctx">Menu do botão direito</a><a href="#parent">Parent e grupos</a><a href="#mirror">Mirror</a><a href="#textures">Texturas</a><a href="#stats">Stats, melhorias, Fire</a><a href="#ram">Naves de abalroamento</a><a href="#game">Tamanho real, voo de teste</a><a href="#reference">Imagens de referência</a><a href="#check">Check</a><a href="#windows">Janelas e dispositivos</a><a href="#code">A caixa de código</a><a href="#save">Salvar e exportar</a><a href="#series">Séries de naves</a><a href="#mcp">Construir com uma IA (MCP)</a><a href="#keys">Todos os atalhos</a><a href="#speed">Se estiver lento</a><a href="#tips">Dicas</a></div>
 
 <h2 id="start">Início rápido</h2>
 <figure><img src="guide-img/overview.jpg" alt="O Studio: Workspace à esquerda, a visão 3D no meio, Properties e Code à direita." loading="lazy"><figcaption>O Studio: Workspace à esquerda, a visão 3D no meio, Properties e Code à direita.</figcaption></figure>
@@ -230,6 +230,7 @@
 <tr><td><kbd>Ctrl</kbd></td><td>RCS liga / desliga: com ele a nave freia quando não acelera, sem ele continua deslizando</td></tr>
 <tr><td><kbd>Alt</kbd> ou <kbd>E</kbd></td><td>Lança a arma escolhida (foguete, míssil, torpedo ou mina); segure para continuar lançando</td></tr>
 <tr><td><kbd>Shift</kbd> ou roda</td><td>Próxima arma</td></tr>
+<tr><td><kbd>9</kbd> / <kbd>0</kbd></td><td>Primeira / segunda evolução com o porão cheio (série, programa para computador)</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>Voltar ao editor</td></tr>
 </table>
 <p>Em um celular ou tablet, o <b>círculo de direção</b> embaixo à esquerda gira a nave: empurre o botão para onde ela deve olhar. Até o anel interno a nave só gira, além dele também acelera, e ao soltar ela mantém o rumo; o polegar nunca cobre a nave. <b>Fire</b>, <b>RCS</b> e a arma escolhida são botões. A caixa mostra a velocidade máxima, o tempo até 90 % dela, o tempo de meia-volta, e a velocidade e a energia do momento. Alterne entre sem melhorias e com todas, ou mude um atributo em Properties durante o voo: a nave acompanha na hora. O voo começa na velocidade das partidas Team e Survival, em que as naves são 1,2 vez mais rápidas; para os outros modos, escolha <b>Normal speed</b> em <b>Game mode</b>.</p>
@@ -336,6 +337,21 @@
 <p>Seu trabalho também é salvo automaticamente neste navegador e restaurado na próxima visita. Recarregar ou fechar a página com alterações que não foram salvas, copiadas ou exportadas pergunta antes.</p>
 
 <h3>Programa para computador</h3><p>Para Windows e Linux há também um programa com o mesmo Studio. Além disso, ele guarda uma <b>biblioteca de naves</b> (uma pasta com suas naves, com nome, data e imagem, e pastas dentro dela que funcionam como projetos), abre arquivos de nave com duplo clique, salva no mesmo arquivo, funciona sem internet e deixa trocar as teclas. Baixe na <a href="download.html">página de download</a>.</p>
+<h2 id="series">Séries de naves (programa para computador)</h2>
+<figure><img src="guide-img/series.jpg" alt="A janela Série: cada nave com seu número e suas evoluções. Aqui, as naves do jogo." loading="lazy"><figcaption>A janela Série: cada nave com seu número e suas evoluções. Aqui, as naves do jogo.</figcaption></figure>
+
+<p>O <b>programa para computador</b> cuida de uma árvore de naves inteira de uma vez. Uma série é uma pasta da sua biblioteca de naves com as pastas <b>Tier 1</b> a <b>Tier 7</b> dentro. Ela tem uma janela própria, <b>Série</b>, ao lado da área de trabalho; como as outras, pode ser movida, separada ou deixada flutuando.</p>
+<table class="keys">
+<tr><td><b>Começar</b></td><td><b>Nova série…</b> cria as pastas. <b>De uma pasta…</b> (ou clique direito numa pasta da biblioteca) transforma em série as naves que você já tem e pode separá-las por nível.</td></tr>
+<tr><td><b>Adicionar</b></td><td><b>Adicionar</b> põe a nave aberta ou arquivos. Um script de modding com muitas naves traz todas, cada uma para o seu nível.</td></tr>
+<tr><td><b>Abrir</b></td><td>Um clique numa nave a abre para editar na mesma janela. Se houver trabalho não salvo, o programa pergunta antes.</td></tr>
+<tr><td><b>Ordem</b></td><td>Arraste uma nave para cima, para baixo ou para outro nível, ou use o menu <b>⋯</b> dela. A pasta do nível e o lugar nela dão o número: a segunda nave do nível 3 é a 302.</td></tr>
+<tr><td><b>Evoluções</b></td><td>Os números depois da seta. No início são as duas que o próprio jogo escolheria; <b>⋯ → Evoluções…</b> as muda. Um aviso mostra quando um nível está vazio ou nenhuma evolução leva a uma nave.</td></tr>
+<tr><td><b>Exportar…</b></td><td>Todas as naves de uma vez: um mod com a série inteira, o código de editor ou de modding de cada nave, OBJ, FBX e imagens, numa pasta ou num .zip. Os números e as evoluções da série são gravados nas cópias; seus arquivos ficam como estão. <b>⋯ → Gravar os números nas naves</b> muda também os arquivos.</td></tr>
+<tr><td><b>Voo de teste</b></td><td>Começa com a primeira nave. Com o porão cheio de gemas (quebre asteroides, ou ligue <b>Gemas cheias</b> nas configurações do voo) aparecem duas evoluções: aperte <kbd>9</kbd> ou <kbd>0</kbd>, ou clique. Custa todas as gemas, como no jogo. <b>Série…</b> troca na hora para qualquer nave.</td></tr>
+</table>
+<figure><img src="guide-img/upgrade.jpg" alt="Uma evolução no voo de teste: o porão está cheio, e 9 ou 0 escolhe a próxima nave." loading="lazy"><figcaption>Uma evolução no voo de teste: o porão está cheio, e 9 ou 0 escolhe a próxima nave.</figcaption></figure>
+
 <h2 id="mcp">Construir com uma IA (MCP)</h2>
 <figure><img src="guide-img/mcp.jpg" alt="O que a IA vê: sua nave de quatro lados e o trajeto de um voo de teste em que quebrou asteroides para pegar gemas." loading="lazy"><figcaption>O que a IA vê: sua nave de quatro lados e o trajeto de um voo de teste em que quebrou asteroides para pegar gemas.</figcaption></figure>
 
