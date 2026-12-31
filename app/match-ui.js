@@ -188,16 +188,12 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     g.fillStyle = red(1); g.textAlign = 'center'; g.textBaseline = 'middle'; text('Lv' + level, 84, n / 2); if (off) text(clear2, 38, .875 * n); text(word, 38, .115 * n); g.fillRect(.25 * n, n / 6, n / 2, 7); tip(n / 4, n / 2, -Math.PI / 2); tip(.75 * n, n / 2, Math.PI / 2); for (const x of [.35, .5, .65]) tip(x * n, n / 4, off ? Math.PI : 0);
     g.fillStyle = 'rgba(0, 0, 0, .5)'; for (let y = 0; y < n; y += 4) g.fillRect(0, y, n, 2); pics.set(key, c); return c;
   }
-  // Where a ship was destroyed, for five seconds: a skull, a badge with the outline of the ship (nose up), and its name. Places, size (12 units) and fading are those of the game; the drawing is ours. It lies below the ships
+  // Where a ship was destroyed, for five seconds: a skull and its name. Places, size (12 units) and fading are those of the game; the drawing is ours. It lies below the ships
   function stone(r) {
     if (r.pic) return r.pic; const n = 512, c = r.pic = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.scale(n, n); g.translate(.5, 0); g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = 'round';
     const both = L => [...L, ...L.slice().reverse().map(([x, y]) => [-x, y])], area = L => { L.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); }, eye = [[.106, .217], [.153, .248], [.164, .319], [.106, .363], [.041, .32]];
     g.beginPath(); area(both([[0, .017], [.222, .119], [.208, .272], [.228, .337], [.167, .478], [.097, .45], [.111, .511], [.102, .55], [.083, .537], [.067, .548], [.05, .537], [.033, .548], [.016, .537], [0, .547]])); area(eye); area(eye.map(([x, y]) => [-x, y])); area(both([[0, .35], [.037, .428], [.015, .478], [.006, .47], [0, .443]])); g.fill('evenodd');
-    const line = (L, a, w) => { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); for (const q of L) q.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.stroke(); }, rim = both([[.06, .612], [.186, .66], [.189, .738], [.06, .788]]);
-    g.globalAlpha = .16; g.beginPath(); area(rim); g.fill(); line([[...rim, rim[0]]], .45, .006); for (const s of [-1, 1]) line([...[.13, .145, .16, .175].map(x => [[s * x, .665 - .15 * (.19 - x)], [s * x, .735 + .15 * (.19 - x)]]), ...[.68, .7, .72].map(y => [[s * .125, y], [s * .186, y]])], .4, .004);
-    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.beginPath(); g.arc(0, .7, .104, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; for (const [q, a, w] of [[.098, .5, .01], [.08, .3, .004]]) { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); g.arc(0, .7, q, 0, 7); g.stroke(); }
-    const P = r.model.vertices, k = .068 / P.reduce((v, q) => Math.max(v, Math.hypot(q[0], q[1])), 1e-6); g.globalAlpha = 1; g.lineWidth = .001; for (const f of r.model.faces) { g.beginPath(); area(f.i.map(q => [P[q][1] * k, .7 + P[q][0] * k])); g.fill(); g.stroke(); }
-    g.setTransform(1, 0, 0, 1, 0, 0); g.font = `400 ${.1 * n}px ${FONT}`; g.textAlign = 'center'; g.fillText(r.name, n / 2, .9 * n, .98 * n); return c;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.font = `400 ${.1 * n}px ${FONT}`; g.textAlign = 'center'; g.fillText(r.name, n / 2, .69 * n, .98 * n); return c;
   }
   function scene(t) {
     const m = V.mix, w0 = V.was || { cx: V.cam.x, cy: V.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / TICK, cam = { x: mid(w0.cx, V.cam.x), y: mid(w0.cy, V.cam.y) }, cv = viewer.canvas, half = halfNow(), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
