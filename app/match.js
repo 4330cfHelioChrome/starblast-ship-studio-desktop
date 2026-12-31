@@ -261,7 +261,7 @@
       crash(o); if (!alive(o)) return; o.shield = Math.min(o.arm.full, o.shield + o.arm.back * (M.final ? clamp(2 - (M.tick - M.final) / (150 * TICK), 0, 1) : 1));       // (a rule of our own: from minute 2.5 to 5 of the last phase shields stop coming back, so two ships cannot fight forever)
       if (u.fire) for (const q of C.trigger(o.guns, s, M.tick, 1)) { q.v.shots.forEach((b, j) => o.queue.push({ q, j, from: { r: s.r, vx: s.vx, vy: s.vy }, at: M.tick + Math.round(b.delay * TICK) })); o.kicks.push(q.g); }
       if (o.queue.length) o.queue = o.queue.filter(b => { if (b.at > M.tick) return true; const q = C.shot(b.q.g, b.q.v, b.j, { ...s, ...b.from }, o.model.unit, 1, rnd); q.o = o; q.heal = o.heal; q.wide = C.leastShot(q.damage).thick / 3; M.shots.push(q); return false; });
-      for (const g of o.kicks.splice(0)) C.kickLean(o.lean, g, C.recoil(g, s)); C.swing(o.lean); D.count(o); C.glint(o, M.calm); o.flame += ((u.thrust || s.dash ? 1 : 0) - o.flame) * .15;
+      for (const g of o.kicks.splice(0)) C.kickLean(o.lean, g, C.recoil(g, s)); C.swing(o.lean); D.count(o); C.glint(o, M.calm); if (o.safe > 0) o.lit = C.guard(o.safe, M.calm); o.flame += ((u.thrust || s.dash ? 1 : 0) - o.flame) * .15;
       if (u.launch && o.arm2 && o.ammo[o.arm2] > 0 && M.tick >= o.armAt) { o.armWait = TICK / W.TYPES[o.arm2].rate; o.armAt = M.tick + o.armWait; o.ammo[o.arm2]--; const w = W.make(o.arm2, s, M.tick); w.o = o; M.arms.push(w); o.safe = 0; if (!o.ammo[o.arm2]) o.arm2 = STORE.map(q => q[0]).find(t => o.ammo[t] > 0) || null; }
     }
     // the things around a point that something of the ship o can hit, moved to the side of the map where the point is
