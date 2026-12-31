@@ -108,6 +108,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
   const partOf = m => { const L = parts[m.type === 'structure' ? m.shape : m.type]; return L[m.look % L.length]; };
 
+  const outlines = new WeakMap();                               // what stops ships and shots: the outlines of the same models
+
   /* ----- a match ----- */
   const small = () => H.root.classList.contains('small');
   function start() {
@@ -115,7 +117,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
   function begin() {
     if (M) cease(); page(); const set = K.settings(last.mode, last.set);
-    try { M = K.create({ set, ships: last.ships, build: s => ShipModel.build(s) }); } catch (e) { viewer.toast('The match could not be started: ' + e.message); return; }
+    try { M = K.create({ set, ships: last.ships, build: s => ShipModel.build(s), hull: m => { const p = partOf(m); let r = outlines.get(p); if (!r) outlines.set(p, r = C.outline(p).radii); return r; } }); } catch (e) { viewer.toast('The match could not be started: ' + e.message); return; }
     M.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; const s = M.me.s;
     V = { rest: 0, mix: 1, last: 0, hud: -1e9, cam: { x: s.x, y: s.y, pace: 0, zoom: 1 }, was: null, at: null, turn: 0, buttons: 0, roll: 0, stick: null, touch: null, tap: false, paused: false, news: [], watch: null, done: false, rank: new Map(), page: 0, map: null, used: new Set(), auto: true };
     if (set.mode === 'team') loadParts().then(real => { if (!real && M) say('The station models could not be read from the game: plain shapes stand in'); }); if (set.mode === 'team') armModels();
@@ -145,7 +147,10 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     const items = [], bars = [], tags = [], lines = [], dots = [], sparks = [], sees = (x, y, r) => Math.abs(M.d1(x - cam.x)) < wide + r && Math.abs(M.d1(y - cam.y)) < half + r, X = x => M.near(x, cam.x), Y = y => M.near(y, cam.y), use = o => { V.used.add(o.model); items.push(o); };
     for (const h of M.stations) if (h.alive) for (const p of h.modules) {
       if (!p.alive || !sees(p.px, p.py, 2 * h.k)) continue; const model = partOf(p), x = X(p.px), y = Y(p.py), low = p.shield / p.full; use({ model, x, y, z: -5, r: p.r, k: h.k * model.unit, hue: K.HUES[h.team], look: 'alloy' });
-      if (p.type !== 'structure') { const c = p.type === 'deposit' ? [.05, .2, .1] : [.05, .12, .22]; sparks.push(x, y, -2, 1.7 * h.k, ...c); } if (low < .98) bars.push({ x, y, wide: .6 * h.k, shield: low, gems: h.gems / M.capacity(h) });
+      if (p.type !== 'structure') { const c = p.type === 'deposit' ? [.05, .2, .1] : [.05, .12, .22]; sparks.push(x, y, -2, 1.7 * h.k, ...c); } if (p.type === 'deposit' && h.team === M.me.team) for (let i = 0; i < 3; i++) {       // arrows that lead into the entrance
+        const g = 1 - (t / 1400 + i / 3) % 1, c = -Math.cos(p.r), n = -Math.sin(p.r), a = .35 * Math.sin(Math.PI * g); for (let j = -3; j <= 3; j++) { const u = h.k * (1.05 + 1.1 * g + .09 * Math.abs(j)), w = h.k * .13 * j; sparks.push(x + u * c - w * n, y + u * n + w * c, -2, .11 * h.k, a, .35 * a, .35 * a); }
+      }
+      if (low < .98) bars.push({ x, y, wide: .6 * h.k, shield: low, gems: h.gems / M.capacity(h) });
       if (low < .5 && Math.random() < .1 * (1 - low)) M.fx.sparks.push(...C.sparks({ x: x + (Math.random() - .5) * h.k, y: y + (Math.random() - .5) * h.k, out: Math.random() * 6 }, 3));
     }
     for (const o of M.ships) {
