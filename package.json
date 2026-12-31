@@ -40,6 +40,7 @@
       "library.js",
       "ctx.js",
       "link.js",
+      "mcp.js",
       "series.js",
       "thumb/**/*",
       "app/**/*",
