@@ -127,7 +127,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     if (!M) return; cease(); document.body.classList.remove('flying', 'flywide', 'matching'); hud.hidden = true; $('matchBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); dispatchEvent(new Event('resize'));
   }
   const armModels = () => StudioArms.load(run);
-  function say(text) { if (!V) return; V.news = V.news.filter(n => n.text !== text); V.news.push({ text, till: performance.now() + Math.max(3500, 60 * text.length) }); if (V.news.length > 4) V.news.shift(); H.news.replaceChildren(...V.news.map(n => el('p', '', n.text))); }
+  function say(text, kind) { if (!V) return; V.news = V.news.filter(n => n.text !== text); V.news.push({ text, kind, till: performance.now() + Math.max(3500, 60 * text.length) }); if (V.news.length > 4) V.news.shift(); H.news.replaceChildren(...V.news.map(n => el('p', n.kind || '', n.text))); }
 
   /* ----- the picture ----- */
   const HIGH = 70, halfNow = () => { const cv = viewer.canvas; return HIGH * Math.tan(Math.min(2.6, Math.PI / 8 * V.cam.zoom)) * Math.min(1.7, Math.max(1, .8 * cv.clientHeight / Math.max(1, cv.clientWidth))); };
@@ -137,7 +137,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     const held = u.launch; if (V.tap) u.launch = true; V.tap = false; const down = me.down, o = seenShip(); M.eye = { x: V.cam.x, y: V.cam.y, r: 110 }; M.step(); u.launch = held;
     const c = V.cam, x = M.near(o.s.x, c.x), y = M.near(o.s.y, c.y); if (down && !me.down || Math.hypot(x - c.x, y - c.y) > 60) { c.x = o.s.x; c.y = o.s.y; c.pace = 0; V.was = null; } else { o.s.x = x + 0; o.s.y = y + 0; if (o.was) { o.was.x = M.near(o.was.x, x); o.was.y = M.near(o.was.y, y); } C.follow(c, o.s); }
     const r = Math.max(.5, o.hull.reach), to = Math.pow(r / 3, r > 3 ? .12 : .3) / (Number(o.entry.ship.zoom) > 0 ? Number(o.entry.ship.zoom) : 1) * (me.dock ? 1.25 : 1); c.zoom += (to - c.zoom) * .01;
-    for (const [t, ...v] of M.fx.news.splice(0)) say(fill(t, ...v)); if (M.fx.dock) { M.fx.dock = false; dock(); } if (M.fx.fresh) { M.fx.fresh = false; }
+    for (const [t, ...v] of M.fx.news.splice(0)) say(fill(t, ...v)); if (M.fx.warn) { M.fx.warn = false; say('Warning: shield disabled', 'warn'); } if (M.fx.dock) { M.fx.dock = false; dock(); } if (M.fx.fresh) { M.fx.fresh = false; }
     if (M.over && !V.done && M.tick - M.over.tick > 1.5 * TICK) { V.done = true; overlay('end'); } else if (me.out && !V.told && !M.over) { V.told = true; overlay('out'); }
   }
   function scene(t) {
@@ -150,8 +150,9 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     }
     for (const o of M.ships) {
       if (o.down || o.out || !sees(o.s.x, o.s.y, o.hull.reach + 3)) continue; const w = o.was || o.s, x = X(M.near(w.x, o.s.x) + (o.s.x - M.near(w.x, o.s.x)) * m), y = Y(M.near(w.y, o.s.y) + (o.s.y - M.near(w.y, o.s.y)) * m), hue = M.hueOf(o), mine = o === M.me;
-      use({ model: o.model, x, y, z: o.dock ? -1 : 0, r: w.r + C.wrap(o.s.r - w.r) * m, k: o.model.unit, lean: o.lean, lit: o.lit, flame: o.flame * (.92 + .08 * Math.random()), hue });
-      if (!mine) tags.push([x, y - 2 - o.hull.reach, o, hue]);
+      const deep = M.under(o, x, y), inn = o.dock ? Math.min(1, (M.tick - o.docked) / 30) : Math.max(0, (o.undock || 0) / 30 - 7), fit = inn && 1 - inn * Math.max(0, 1 - .7 * M.stations[o.team].k / o.hull.reach);       // in the depot of its team a ship is below the roof, and one that is wider than the depot gets smaller
+      use({ model: o.model, x, y, z: -5 * deep, r: w.r + C.wrap(o.s.r - w.r) * m, k: o.model.unit * (fit || 1), lean: o.lean, lit: o.lit, flame: o.flame * (.92 + .08 * Math.random()), hue });
+      if (!mine && !o.dock) tags.push([x, y - 2 - o.hull.reach, o, hue]);
     }
     for (const w of M.arms) { if (!sees(w.x, w.y, 4)) continue; const model = StudioArms.model(w.type), still = w.t.still, o = { model, x: X(w.x) - w.vx * (1 - m), y: Y(w.y) - w.vy * (1 - m), z: still ? -w.t.wide : -1, r: w.r, k: Math.max(.001, model.unit * W.grown(w)), hue: M.hueOf(w.o) }; if (still) { const q = W.rock(w); Object.assign(o, { r: q.r, lean: q.lean }); } else Object.assign(o, { roll: 2 * Math.PI * w.age / 180, flame: .9 + .1 * Math.random() }); use(o); }
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)], [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
@@ -222,7 +223,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   function fit() { const b = viewer.canvas.parentElement, w = b.clientWidth, h = b.clientHeight, c = hud.classList; c.toggle('small', TOUCH.matches || w < 1000 || h < 560); c.toggle('thin', w < 500); c.toggle('low', h < 440); c.toggle('tight', c.contains('small') && (w < 760 || h < 640)); if (V && V.fresh !== false) { V.fresh = false; V.page = c.contains('tight') ? -1 : 0; } }
   const put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   function figures(t) {
-    if (!M) return; const me = M.me, p = me.p, now = performance.now(); if (V.news.length && V.news[0].till < now) { V.news = V.news.filter(n => n.till >= now); H.news.replaceChildren(...V.news.map(n => el('p', '', n.text))); }
+    if (!M) return; const me = M.me, p = me.p, now = performance.now(); if (V.news.length && V.news[0].till < now) { V.news = V.news.filter(n => n.till >= now); H.news.replaceChildren(...V.news.map(n => el('p', n.kind || '', n.text))); }
     radar(); put(H.shipName, `T${me.level} ${me.name}`); put(H.lives, me.lives === Infinity ? '' : '♥ ' + me.lives); H.lives.title = 'Lives'; put(H.shield.dd, String(Math.round(me.shield))); H.shield.i.style.width = 100 * me.shield / me.arm.full + '%'; put(H.gems.dd, Math.floor(me.gems) + ' / ' + me.cargo); H.gems.i.style.width = 100 * me.gems / me.cargo + '%'; put(H.energy.dd, String(Math.round(me.s.energy))); H.energy.i.style.width = Math.min(100, 100 * me.s.energy / Math.max(1e-6, p.energy)) + '%';
     const d = p.dash, on = d && !me.guns.length ? me.s.energy >= d.start && me.s.wait <= 0 && !me.s.dash : C.pulse(me.guns, me.s, M.tick, 1); H.energy.i.className = 'ben' + (on === null ? '' : on ? ' ready' : ' wait'); put(H.score, String(Math.round(me.score))); put(H.fire, d && !me.guns.length ? 'Dash' : 'Fire');
     H.launch.style.visibility = me.arm2 ? '' : 'hidden'; if (me.arm2) put(H.launch, W.TYPES[me.arm2].name); const L = K.STORE.map(q => q[0]).filter(q => me.ammo[q] > 0), key = L.map(q => q + me.ammo[q]).join() + me.arm2; if (V.arms !== key) { V.arms = key; H.arms.replaceChildren(...L.map(q => { const b = el('button', q === me.arm2 ? 'on' : ''); b.append(el('span', '', W.TYPES[q].name), raw('b', '', ' ' + me.ammo[q])); b.onclick = () => { me.arm2 = q; viewer.canvas.focus({ preventScroll: true }); }; return b; })); } H.arms.style.setProperty('--w', Math.max(0, Math.min(1, (me.armAt - M.tick) / (me.armWait || 1))) || 0);
@@ -231,8 +232,9 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     offer(); board(); if (!H.dock.hidden) { if (!me.dock) H.dock.hidden = true; else dock(true); }
   }
   function offer() {                                            // a full cargo: the next ships and one more life
-    const me = M.me, L = M.alive(me) && !me.dock && me.gems >= me.cargo ? M.choices(me) : [], more = M.alive(me) && !M.final && me.gems >= me.cargo && me.lives < M.livesOf(me.level), wait = M.alive(me) && me.gems >= me.cargo && !L.length && me.entry.next.length, key = L.map(e => e.code).join() + more + wait; if (V.offer === key) return; V.offer = key; const out = [];
-    L.forEach((e, i) => { const b = el('button'), k = raw('kbd', '', i ? '0' : '9'); b.append(k, ' ', raw('span', '', `T${e.level} ${e.name}`)); b.onclick = () => evolve(i); out.push(b); }); if (more) { const b = el('button', 'life', 'One more life'); b.onclick = () => { M.life(me); V.offer = null; }; out.push(b); } if (wait && !L.length) out.push(el('p', '', M.set.mode === 'team' && me.level < M.set.maxLevel ? 'Your station must grow before you can upgrade: bring it gems' : 'This is your highest tier')); H.offer.replaceChildren(...out);
+    const me = M.me, next = M.choices(me), L = M.alive(me) && !me.dock && me.gems >= me.cargo ? next : [], more = M.alive(me) && !M.final && me.gems >= me.cargo && me.lives < M.livesOf(me.level), wait = M.alive(me) && me.gems >= me.cargo && !next.length && me.entry.next.length, key = L.map(e => e.code).join() + more + wait; if (V.offer === key) return; V.offer = key; const out = [];
+    L.forEach((e, i) => { const b = el('button', 'mship'), p = raw('i'), n = raw('span', 'nm', e.name); p.style.setProperty('--p', `url(${icon(M.kit(e))})`); b.append(p, raw('b', '', 'T' + e.level), n, raw('kbd', '', i ? '0' : '9')); b.title = `T${e.level} ${e.name}`; b.onclick = () => evolve(i); out.push(b); });
+    H.offer.style.setProperty('--c', hsl(M.hueOf(me), 70, 72)); if (more) { const b = el('button', 'life'); b.append(raw('i', '', '♥'), el('span', '', 'One more life')); b.onclick = () => { M.life(me); V.offer = null; }; out.push(b); } if (wait && !L.length) out.push(el('p', '', M.set.mode === 'team' && me.level < M.set.maxLevel ? 'Fill stations to unlock new tiers' : 'This is your highest tier')); H.offer.replaceChildren(...out);
   }
   function evolve(i) { if (M.evolve(M.me, i)) { V.offer = null; M.me.s.energy = M.me.p.energy; } viewer.canvas.focus({ preventScroll: true }); }
   // The boards at the upper right, as in the game. Team: one for each team, your own first: the station with the state of its parts, its gems and level, and the players by score. Survival: the scoreboard.
@@ -241,7 +243,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   function turn() { V.page = V.page + 1 >= pages() ? -1 : V.page + 1; V.boardAt = 0; board(); }
   const icons = new WeakMap();
   function icon(o) {                                            // a ship seen from above, in the color of its team
-    if (icons.has(o.model)) return icons.get(o.model); const c = document.createElement('canvas'), n = c.width = c.height = 44, g = c.getContext('2d'), P = o.model.vertices; let r = 1e-6; for (const v of P) r = Math.max(r, Math.abs(v[0]), Math.abs(v[1])); const k = .48 * n / r; g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = .6;
+    if (icons.has(o.model)) return icons.get(o.model); const c = document.createElement('canvas'), n = c.width = c.height = 96, g = c.getContext('2d'), P = o.model.vertices; let r = 1e-6; for (const v of P) r = Math.max(r, Math.abs(v[0]), Math.abs(v[1])); const k = .48 * n / r; g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = .6;
     for (const f of o.model.faces) { g.beginPath(); f.i.forEach((a, q) => g[q ? 'lineTo' : 'moveTo'](n / 2 - P[a][1] * k, n / 2 - P[a][0] * k)); g.closePath(); g.fill(); g.stroke(); } const u = c.toDataURL(); icons.set(o.model, u); return u;
   }
   function plan(h, c) {                                         // the station: every part blue when it is whole, red when it is worn, faint when it is gone
@@ -261,8 +263,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     } else out.push(el('p', 'dim', 'Station destroyed')); const list = el('div', 'mbp'); list.append(...S.map(o => player(o))); out.push(list); H.board.replaceChildren(...out);
   }
   function dock(again) {                                        // in the depot: credits, the weapon store, healing
-    const me = M.me; if (!me.dock) return; H.dock.hidden = false; const key = me.credits + '|' + JSON.stringify(me.ammo) + me.heal + Math.ceil((K.DOCK - (M.tick - me.docked)) / TICK); if (again && V.dock === key) return; V.dock = key;
-    const head = el('div', 'mdhead'), out = el('button', 'go', 'Leave the depot'); out.title = 'Enter'; out.onclick = undock; head.append(el('b', '', 'Depot'), el('span', '', fill('Credits: {0}', me.credits)), el('span', 'dim', fill('You can stay {0} s', Math.ceil((K.DOCK - (M.tick - me.docked)) / TICK)))); const list = el('div', 'mstore');
+    const me = M.me; if (!me.dock) return; H.dock.hidden = false; const key = me.credits + '|' + JSON.stringify(me.ammo) + me.heal + Math.ceil(me.stay / TICK); if (again && V.dock === key) return; V.dock = key;
+    const head = el('div', 'mdhead'), out = el('button', 'go', 'Leave the depot'); out.title = 'Enter'; out.onclick = undock; head.append(el('b', '', 'Depot'), el('span', '', fill('Credits: {0}', me.credits)), el('span', 'dim', fill('You can stay {0} s', Math.ceil(me.stay / TICK)))); const list = el('div', 'mstore');
     for (const [type, price, n] of K.STORE) { const b = el('button'); b.append(el('span', '', W.TYPES[type].name), raw('span', 'n', ` × ${n}`), raw('small', '', ` ${price}${me.ammo[type] ? ' · ✓ ' + me.ammo[type] : ''}`)); b.disabled = me.credits < price; b.onclick = () => { M.buy(me, type); dock(); }; list.append(b); }
     if (M.set.healing) { const l = el('label', 'chk'), i = el('input'); i.type = 'checkbox'; i.checked = me.heal; i.onchange = () => { me.heal = i.checked; }; l.append(i, ' ', el('span', '', 'My shots heal friends and the station')); list.append(l); } H.dock.replaceChildren(head, list, out);
   }
