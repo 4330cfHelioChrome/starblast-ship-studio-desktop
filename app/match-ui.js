@@ -253,8 +253,32 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     if (icons.has(o.model)) return icons.get(o.model); const c = document.createElement('canvas'), n = c.width = c.height = 96, g = c.getContext('2d'), P = o.model.vertices; let r = 1e-6; for (const v of P) r = Math.max(r, Math.abs(v[0]), Math.abs(v[1])); const k = .48 * n / r; g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = .6;
     for (const f of o.model.faces) { g.beginPath(); f.i.forEach((a, q) => g[q ? 'lineTo' : 'moveTo'](n / 2 - P[a][1] * k, n / 2 - P[a][0] * k)); g.closePath(); g.fill(); g.stroke(); } const u = c.toDataURL(); icons.set(o.model, u); return u;
   }
-  function plan(h, c) {                                         // the station: every part blue when it is whole, red when it is worn, faint when it is gone
-    const w = 132, t = 84, g = canvas(c, w, t), k = t / 2 / Math.max(2, h.size); g.translate(w / 2, t / 2); for (const m of h.modules) { const v = m.alive ? m.shield / m.full : 0, x = m.x * k, y = -m.y * k, q = .47 * k; g.globalAlpha = m.alive ? 1 : .14; g.fillStyle = `hsl(${Math.round(200 * v)}, 75%, ${Math.round(58 + 10 * v)}%)`; g.beginPath(); if (m.type === 'deposit') g.arc(x, y, q, 0, 7); else if (m.type === 'structure') g.rect(x - .7 * q, y - .7 * q, 1.4 * q, 1.4 * q); else { g.moveTo(x, y - 1.15 * q); g.lineTo(x + q, y + .8 * q); g.lineTo(x - q, y + .8 * q); g.closePath(); } g.fill(); } g.globalAlpha = 1;
+  // A part of a station as the boards of the game show it: its model from above, painted with the glowing pattern of the shield highlight (see drawShell in index.html). Two pictures, 3 x 3 fields of the station each: blue for a whole part, red for a worn one. The power .65 keeps the thin lines bright at this size.
+  const glows = new WeakMap(), smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const weave = (u, v) => { const q = x => Math.abs(((x * 2) % 1 + 1) % 1 - .5) * .5, x = q(u), y = q(Math.min(.999, Math.max(.001, v))), e = smooth(.215, .235, Math.max(x, y)), l = Math.min(1, Math.max(0, (Math.hypot(x, y) - .05) / .45)); return l + (1 - l) * e; };
+  function glow(m) {
+    let r = glows.get(m); if (r) return r; const N = 128, S = 2 * N, far = new Float32Array(S * S).fill(-1e9), lit = new Float32Array(S * S), k = m.unit / 2 * S / 3, P = m.vertices;
+    for (const f of m.faces) {
+      const [A, B, C] = f.i.map(i => [S / 2 + P[i][1] * k, S / 2 + P[i][0] * k, P[i][2]]), T = f.uv || [[0, .5], [0, .5], [0, .5]], d = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]); if (Math.abs(d) < 1e-6) continue;
+      const lo = q => Math.max(0, Math.floor(Math.min(A[q], B[q], C[q]))), hi = q => Math.min(S - 1, Math.ceil(Math.max(A[q], B[q], C[q])));
+      for (let y = lo(1), y1 = hi(1), x1 = hi(0); y <= y1; y++) for (let x = lo(0); x <= x1; x++) {
+        const X = x + .5 - A[0], Y = y + .5 - A[1], b = (X * (C[1] - A[1]) - Y * (C[0] - A[0])) / d, c = (Y * (B[0] - A[0]) - X * (B[1] - A[1])) / d, a = 1 - b - c; if (a < 0 || b < 0 || c < 0) continue;
+        const z = a * A[2] + b * B[2] + c * C[2], i = y * S + x; if (z > far[i]) { far[i] = z; lit[i] = weave(a * T[0][0] + b * T[1][0] + c * T[2][0], a * T[0][1] + b * T[1][1] + c * T[2][1]); }
+      }
+    }
+    r = [[64, 255, 255], [255, 64, 64]].map(tone => {
+      const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = N; const p = g.createImageData(N, N);
+      for (let i = 0; i < N * N; i++) { const o = 2 * (Math.floor(i / N) * S + i % N); let n = 0, l = 0; for (const j of [o, o + 1, o + S, o + S + 1]) if (far[j] > -1e9) { n++; l += lit[j]; } if (n) { for (let q = 0; q < 3; q++) p.data[4 * i + q] = tone[q] * Math.pow(l / n, .65); p.data[4 * i + 3] = 255 * n / 4; } }
+      g.putImageData(p, 0, 0); return c;
+    });
+    glows.set(m, r); return r;
+  }
+  function plan(h, c) {                                         // the station: every part glows blue when it is whole and red when it is worn, and is faint when it is gone
+    const w = c.wide, t = c.high, g = canvas(c, w, t), span = q => { const L = h.modules.map(m => m[q]), a = Math.min(...L), b = Math.max(...L); return [(a + b) / 2, b - a + 1.9]; }, [mx, sx] = span('x'), [my, sy] = span('y'), k = Math.min(w / sx, t / sy, t / 4);
+    g.imageSmoothingQuality = 'high'; g.translate(w / 2, t / 2); for (const m of h.modules) {
+      const [blue, red] = glow(partOf(m)), v = m.alive ? Math.min(1, Math.max(0, m.shield / m.full)) : 0; g.save(); g.translate((m.x - mx) * k, (my - m.y) * k); g.rotate(m.dir * Math.PI / 2);
+      for (const [p, a] of m.alive ? [[blue, Math.sqrt(v)], [red, Math.sqrt(1 - v)]] : [[blue, .1], [red, .1]]) if (a) { g.globalAlpha = a; g.drawImage(p, -1.5 * k, -1.5 * k, 3 * k, 3 * k); } g.restore();
+    }
   }
   function player(o, n) {
     const d = el('div', 'mrowp' + (o === M.me ? ' me' : '') + (o.out ? ' out' : '')), name = o === M.me ? el('span', 'nm', o.call) : raw('span', 'nm', o.call), i = el('img'); i.src = icon(o); i.alt = ''; i.title = `T${o.level} ${o.name}`; if (n) d.append(raw('span', 'no', n + '.')); d.append(name); for (const m of V.medals.get(o) || []) { const b = raw('i', '', m[0]); b.style.color = m[1]; b.title = m[2]; d.append(b); } d.append(raw('span', 'sc', String(Math.round(o.score))), i); return d;
@@ -265,7 +289,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     if (!team) { head.append(el('b', '', 'Scoreboard'), tab); H.board.style.setProperty('--c', hsl(M.hueOf(M.me), 50, 80)); const at = all.indexOf(M.me), ten = low === 6 ? 7 : 10, L = all.slice(0, ten).map((o, i) => [o, i + 1]); if (at >= ten) L[ten - 1] = [M.me, at + 1]; out.push(...L.map(q => player(...q))); H.board.replaceChildren(...out); return; }
     const h = order()[V.page], L = all.filter(o => o.team === h.team), at = L.indexOf(M.me), S = L.slice(0, low), hue = K.HUES[h.team]; if (at >= low) S[low - 1] = M.me; H.board.style.setProperty('--c', hsl(hue, 50, 80)); head.append(el('b', '', K.TEAMS[h.team]), tab); H.board.classList.toggle('hit', h.alive && M.tick - h.hit < 3 * TICK);
     if (h.alive) {
-      const box = el('div', 'mbs'), c = raw('canvas'), n = raw('span', 'cnt', '▲ ' + L.filter(o => !o.out).length), g = el('div', 'mbg'), i = raw('i'), cap = M.capacity(h), torn = h.modules.some(m => !m.alive); i.style.width = 100 * Math.min(1, h.gems / cap) + '%'; g.append(i, raw('span', '', `${Math.floor(h.gems)} / ${cap}`)); if (torn) { const w = el('u', '', 'Repair'); w.title = 'A lost part comes back when the station has this many gems'; w.style.left = 100 * M.fixAt(h) / cap + '%'; g.append(w); }
+      const box = el('div', 'mbs'), small = low === 6, c = Object.assign(raw('canvas'), { wide: small ? 132 : 190, high: small ? 84 : 118 }), n = raw('span', 'cnt', '▲ ' + L.filter(o => !o.out).length), g = el('div', 'mbg'), i = raw('i'), cap = M.capacity(h), torn = h.modules.some(m => !m.alive); i.style.width = 100 * Math.min(1, h.gems / cap) + '%'; g.append(i, raw('span', '', `${Math.floor(h.gems)} / ${cap}`)); if (torn) { const w = el('u', '', 'Repair'); w.title = 'A lost part comes back when the station has this many gems'; w.style.left = 100 * M.fixAt(h) / cap + '%'; g.append(w); }
       box.append(c, n, raw('b', 'warn', '▲')); const row = el('div', 'mbl'); row.append(g, raw('b', '', 'Lv' + h.level)); const st = el('div', 'mbst'); st.append(box, row); out.push(st); plan(h, c);
     } else out.push(el('p', 'dim', 'Station destroyed')); const list = el('div', 'mbp'); list.append(...S.map(o => player(o))); out.push(list); H.board.replaceChildren(...out);
   }
