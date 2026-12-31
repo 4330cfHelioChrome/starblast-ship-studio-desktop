@@ -316,8 +316,31 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (one) for (const g of model.guns) { g.damage = [g.damage[0], g.damage[0]]; g.speed = [g.speed[0], g.speed[0]]; }
     return { one, model, cargo: G.capacity(ship.level), p: C.params(ship, lv, mod), arm: C.armour(ship, lv), guns: model.guns.map(g => ({ g, v: C.volley(g, model.unit), next: 0 })), hull: C.outline(model) };
   }
+  /* ----- a series (series.js): with a full cargo the ship becomes one of the next tier, as in the game ----- */
+  let family = () => null;                                      // -> { ships: [{ id, name, code, level, next: [id], ship (null: the one in the editor) }], here } or null
+  const kin = () => { const t = F && F.sid ? family() : null; return t && t.ships.find(s => s.id === F.sid) || null; };
+  const flown = () => { const s = kin(), ship = s && s.ship || getShip(); return s && ship && !s.ship ? { ...ship, level: s.level } : ship; };
+  const ahead = () => { const s = !F.duel && !F.down && F.gems >= F.cargo ? kin() : null, t = s && family(); return s ? s.next.slice(0, 2).map(id => t.ships.find(x => x.id === id)).filter(Boolean) : []; };
+  // the ship becomes s where it is and as fast as it is. paid: an upgrade, which costs the whole cargo; the new ship comes with a full shield and full energy (an estimate: the server of the game decides that)
+  function become(s, paid) {
+    if (F.duel) endDuel(); F.sid = s.id; if (paid) F.gems = 0; F.shots = []; F.contacts.clear(); read(); if (!paid && laden) F.gems = F.cargo; F.shield = F.arm.full; F.s.energy = F.p.energy; F.s.dash = false; F.owed = 0;
+    if (paid) glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); viewer.toast(s.name); kinBox(); offer(); duelBox(); marks();
+  }
+  function grow(i) { const s = ahead()[i]; if (s) become(s, true); return !!s; }
+  function offer() {                                            // the buttons of the upgrades, while the cargo is full
+    const box = $('fUp'); if (!box) return; const L = ahead(), key = L.map(s => s.id + s.name).join('|'); if (box.dataset.key === key) return; box.dataset.key = key; box.hidden = !L.length;
+    box.replaceChildren(...(L.length ? [Object.assign(document.createElement('span'), { textContent: 'Ship upgrade' })] : []), ...L.map((s, i) => { const b = document.createElement('button'), k = document.createElement('kbd'); b.type = 'button'; b.dataset.noi18n = ''; k.textContent = i ? '0' : '9'; b.append(k, ` ${s.code} ${s.name}`); b.onclick = () => { grow(i); viewer.canvas.focus({ preventScroll: true }); }; return b; }));
+  }
+  function kinBox() {                                           // every ship of the series, to change to it at once
+    const go = $('fSeries'); if (!go) return; const t = F && family(), now = kin(); go.hidden = !t; if (!t) { $('kinBox').hidden = true; return; }
+    $('kinList').replaceChildren(...t.ships.map(s => { const b = document.createElement('button'); b.type = 'button'; b.dataset.noi18n = ''; b.textContent = `${s.code} ${s.name}`; b.setAttribute('aria-pressed', String(!!now && s.id === now.id)); b.onclick = () => { shut(); become(s); viewer.canvas.focus({ preventScroll: true }); }; return b; }));
+  }
+  // another ship is open, or the folder has changed
+  function kinNew() { if (!F) return; const t = family(); if (!kin()) { const s = t && t.ships.find(x => x.id === t.here); F.sid = s ? s.id : null; if (s) read(); } kinBox(); offer(); }
+  function series(id) { front(); if (!F) go(); const t = F && family(), s = t && t.ships.find(x => x.id === id); if (s) become(s); if (F) viewer.canvas.focus({ preventScroll: true }); }
+
   function read() {                                             // the ship as it is now: also after a change in Properties during the flight
-    const ship = getShip(); if (!ship) return;
+    const ship = flown(); if (!ship) return;
     if (F.model) viewer.dropMesh(F.model);
     const full = F.arm && F.arm.full, held = F.cargo; Object.assign(F, gear(ship)); F.gems = held ? F.gems / held * F.cargo : laden ? F.cargo : 0; F.shield = full ? F.shield / full * F.arm.full : F.arm.full; F.queue = [];
     document.querySelector('#flightHud .seg').hidden = F.one;
@@ -351,8 +374,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   // a small view: the settings move into a box of their own and only the figures of the moment stay
   function fit() { const b = viewer.canvas.parentElement, c = $('flightHud').classList; c.toggle('small', b.clientWidth < 1000 || b.clientHeight < 440); c.toggle('thin', b.clientWidth < 500); c.toggle('low', b.clientHeight < 440 && b.clientWidth >= 640); }
-  const BOXES = [['fSet', 'setBox'], ['fAliens', 'alienBox'], ['fPods', 'podBox'], ['fArms', 'armBox'], ['fDuel', 'duelBox']];        // one box at a time
-  function shut() { for (const [i, b] of BOXES) { $(b).hidden = true; $(i).setAttribute('aria-expanded', 'false'); } }
+  const BOXES = [['fSet', 'setBox'], ['fAliens', 'alienBox'], ['fPods', 'podBox'], ['fArms', 'armBox'], ['fDuel', 'duelBox'], ['fSeries', 'kinBox']], boxes = () => BOXES.filter(([i]) => $(i));        // one box at a time
+  function shut() { for (const [i, b] of boxes()) { $(b).hidden = true; $(i).setAttribute('aria-expanded', 'false'); } }
   function toggle() { F ? stop() : go(); }
   function go() {
     if (!viewer.webgl) { viewer.toast('The test flight needs WebGL, which this browser does not offer'); return; }
@@ -360,8 +383,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
     F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, loose: [], notes: [], owed: 0, gems: 0, cargo: 0, roll: 0, duel: null, kills: 0, lost: 0, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
-    F.code = JSON.stringify(ship); read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
-    viewer.setStage(true); centre(); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); setWide(wideFirst());
+    F.code = JSON.stringify(ship); { const t = family(); F.sid = t && t.ships.some(s => s.id === t.here) ? t.here : null; } read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
+    viewer.setStage(true); centre(); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); kinBox(); offer(); setWide(wideFirst());
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
   }
   function stop() {
@@ -703,7 +726,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     return { x: cam.x, y: cam.y, half, high, gems, notes: F.notes.map(q => ({ n: q.n, x: cam.x + q.x, y: cam.y + q.y, ...G.note(q.age - 1 + m) })), items, foes, bolts: [...bolts], bars, rivalUnit: d ? d.model.unit : 1, small, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
-    if (t - F.hud < 100) return; F.hud = t; const { s, p } = F, v = Math.hypot(s.vx, s.vy);
+    if (t - F.hud < 100) return; F.hud = t; offer(); const { s, p } = F, v = Math.hypot(s.vx, s.vy);
     $('fShield').textContent = two(F.shield); $('fShBar').style.width = 100 * F.shield / F.arm.full + '%';
     $('fGems').textContent = Math.floor(F.gems) + ' / ' + F.cargo; $('fGemBar').style.width = 100 * F.gems / F.cargo + '%';
     $('fNow').textContent = two(v * C.TICK); $('fEn').textContent = two(s.energy);
@@ -762,6 +785,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       if (!command && (e.key === 'Shift' || digit)) { if (!e.repeat) { if (digit) setArm(W.KINDS[digit[1] - 1]); else nextArm(); } eat(e); return; }
       if ((command || e.altKey) && !HELD[e.key] && !TURN[e.key]) return;                                   // Ctrl+S, Ctrl+Z ... work as always
       if (HELD[e.key]) F.u[HELD[e.key][0]] = true; else if (TURN[e.key]) { F.turn = TURN[e.key]; F.at = null; } else if (e.key === 'Escape' || e.key.toLowerCase() === 'v') { if (!e.repeat) stop(); } else if (e.key === 'Tab') return;
+      if ((e.code === 'Digit9' || e.code === 'Digit0') && !e.repeat) grow(e.code === 'Digit0' ? 1 : 0);         // the keys of the game for the two ship upgrades
       eat(e);                                                                                                   // the letters of the editor (G, X ...) must not change the ship during a flight
     }, true);
     document.addEventListener('keyup', e => {
@@ -784,7 +808,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     for (const code in A.TYPES) list.add(new Option(A.TYPES[code].name, code));
     const fill = () => { level.replaceChildren(...Array.from({ length: A.levels(+list.value) }, (_, k) => { const s = A.stats(+list.value, k + 1); return new Option(A.colour(s.hue) + ' · shield ' + s.shield, k + 1); })); };
     fill(); list.onchange = fill; 
-    for (const [id, box] of BOXES) $(id).onclick = () => { const open = $(box).hidden; shut(); $(box).hidden = !open; $(id).setAttribute('aria-expanded', String(open)); };
+    for (const [id, box] of boxes()) $(id).onclick = () => { const open = $(box).hidden; shut(); $(box).hidden = !open; $(id).setAttribute('aria-expanded', String(open)); };
     $('fWide').onclick = () => { setWide(!document.body.classList.contains('flywide'), true); done(); };
     if (window.ResizeObserver) new ResizeObserver(() => { if (F) fit(); }).observe(viewer.canvas.parentElement);
     document.querySelectorAll('#podBox [data-add]').forEach(b => { const i = b.parentElement.querySelector('input'); b.onclick = () => { setPods(i.dataset.pod, F.pods.filter(p => p.type === i.dataset.pod).length + +b.dataset.add); done(); }; });
@@ -804,16 +828,16 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
 
   function init(o) {
-    A = window.AlienCore; P = window.PodCore; D = window.DuelCore; W = window.ArmsCore; G = window.GemCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick; front = o.front;
+    A = window.AlienCore; P = window.PodCore; D = window.DuelCore; W = window.ArmsCore; G = window.GemCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick; front = o.front; if (o.series) family = o.series;
     $('realBtn').onclick = () => { if (F) stop(); setReal(!viewer.isReal()); }; $('flyBtn').onclick = toggle;
     $('cmpBtn').onclick = () => { forRival = false; pick(); }; $('cmpOff').onclick = () => setCompare(null);
     viewer.onShow(() => {
       if (!F) { sizes(); quick(); return; }
-      const now = JSON.stringify(getShip()), other = now !== F.code; F.code = now; read(); if (F.duel && other) duel();        // an edit during a duel starts it again, with the new ship
+      const now = JSON.stringify(getShip()), other = now !== F.code; F.code = now; if (other) F.sid = null; read(); if (other) kinNew(); if (F.duel && other) duel();        // an edit during a duel starts it again, with the new ship
     });
     bind();
     try { if (localStorage.getItem('ship-studio:real') === '1') setReal(true, false); } catch (e) {}
   }
-  return { init, drawSizes, setCompare: s => { if (forRival) { forRival = false; setRival(s); return; } setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F,
+  return { init, drawSizes, setCompare: s => { if (forRival) { forRival = false; setRival(s); return; } setCompare(s); if (F) marks(); }, toggle, stop, active: () => !!F, series, seriesChanged: kinNew,
     test: { state: () => F, summon, setPods, setArm, duel, run: n => { cancelAnimationFrame(F.raf); while (n-- > 0) tick(); F.mix = 1; viewer.drawStage(scene(0)); F.hud = -1e9; hud(0); } } };      // test: the browser checks step the flight by hand
 })();
