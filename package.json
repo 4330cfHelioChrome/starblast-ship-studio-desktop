@@ -39,6 +39,7 @@
       "cache.js",
       "library.js",
       "ctx.js",
+      "link.js",
       "thumb/**/*",
       "app/**/*",
       "build/icon.png",
