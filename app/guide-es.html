@@ -344,10 +344,13 @@
 <p><b>Claude Code</b> y otros programas con MCP: instala <a href="https://nodejs.org">Node.js</a> 20 o posterior, descarga el <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio">repositorio</a> y añade el servidor con la ruta de tu carpeta:</p>
 <pre style="overflow-x:auto"><code>claude mcp add --scope user ship-studio -- node "/path/to/starblast-ship-studio/mcp/server.js"</code></pre>
 <p>Después pide, por ejemplo: <i>«Construye una nave rápida de nivel 3 con dos cañones de pulso, hazla combatir en duelo con la Pulse-Fighter hasta que gane cerca de la mitad de las rondas y ábrela en el Studio.»</i></p>
+<p>Mientras el <b>programa de escritorio</b> (versión 1.7.0 o posterior) está abierto, la IA construye en él y puedes mirar: las piezas nuevas crecen una tras otra, las cambiadas pasan a su nueva forma y la pieza en la que trabaja está seleccionada. Entonces no hace falta el navegador. Un clic o una tecla muestra enseguida la nave terminada. Tus cambios sin guardar nunca se reemplazan: guárdalos y la IA sigue desde tu versión.</p>
+<figure><img src="guide-img/aibuild.jpg" alt="La IA trabajando en el programa de escritorio: las piezas de la nave crecen una tras otra." loading="lazy"><figcaption>La IA trabajando en el programa de escritorio: las piezas de la nave crecen una tras otra.</figcaption></figure>
+
 <table class="keys">
 <tr><td><b>Construir</b></td><td>Empezar con una plantilla o una copia de una nave del juego, escribir o editar el código, deshacer, buscar problemas, dibujar la nave desde cualquier lado.</td></tr>
 <tr><td><b>Vuelo de prueba</b></td><td>Velocidad, giro, energía, daño por segundo y tiempo para romper asteroides; vuelos paso a paso o en busca de gemas, con un mapa; combates con todos los aliens; duelos de 200 rondas contra cualquier nave del Ship Index o la versión anterior.</td></tr>
-<tr><td><b>Studio</b></td><td>Abre la nave aquí, en tu navegador, para que la pilotes tú. Si aquí hay otro código, se pregunta antes.</td></tr>
+<tr><td><b>Studio</b></td><td>Pone la nave al frente en el programa de escritorio o, si no está abierto, la abre aquí, en tu navegador, para que la pilotes tú. Si aquí hay otro código, se pregunta antes.</td></tr>
 </table>
 <p>Los vuelos usan las mismas reglas que el vuelo de prueba de aquí, así que sus estimaciones también valen; los pods y las armas secundarias no entran en ellos. Cada nave es un archivo .txt con código del editor en la carpeta <i>Starblast Ships</i> de tu carpeta personal. El código solo se lee como datos, nunca se ejecuta, y no se sube nada: el enlace que abre el Studio lleva la nave en la parte tras #, que se queda en el navegador.</p>
 
