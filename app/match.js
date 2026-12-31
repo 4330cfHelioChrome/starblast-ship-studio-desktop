@@ -90,7 +90,7 @@
   const WIDE = { deposit: .92, spawning: .85, structure: .5 };       // the round core of a module that stops ships, in shares of the scale
 
   /* ----- the world ----- */
-  const SAFE = 10 * TICK, GONE = 4 * TICK, ORBIT = 3600 * TICK, SPIN = 1200 * TICK, DOCK = 60 * TICK, MOSTGEMS = 1600;
+  const SAFE = 10 * TICK, GONE = 4 * TICK, ORBIT = 3600 * TICK, SPIN = 1200 * TICK, DOCK = 60 * TICK, HAND = TICK / 2, MOSTGEMS = 1600;
   // o: settings(); ships: series(); build: the model of a ship (ShipModel.build); player: false = only bots (for tests); hulls: outlines of the station modules { deposit, spawning, structure } or nothing
   function create({ set, ships, build, player = true, rnd = Math.random }) {
     const N = set.map, full = 10 * N, half = full / 2, team = set.mode === 'team', kits = new Map(), low = ships.length ? ships[0].level : 1, by = new Map(ships.map(s => [s.code, s]));
@@ -169,7 +169,9 @@
     function life(o) { if (!alive(o) || M.final || o.lives >= livesOf(o.level) || o.gems < o.cargo) return false; o.gems = 0; o.lives++; return true; }
     function buy(o, type) { const w = STORE.find(q => q[0] === type); if (!o.dock || !w || o.credits < w[1]) return false; o.credits -= w[1]; o.ammo[type] = (o.ammo[type] || 0) + w[2]; if (!o.ammo[o.arm2]) o.arm2 = type; return true; }
     function leave(o) { if (!o.dock) return false; const m = o.dock, h = M.stations[o.team], a = Math.atan2(d1(m.py - h.y), d1(m.px - h.x)); o.dock = null; o.undock = 4 * TICK; o.safe = Math.max(o.safe, 2 * TICK); Object.assign(o.s, { r: a, vx: .2 * Math.cos(a), vy: .2 * Math.sin(a) }); o.u.aim = a; return true; }
-    Object.assign(M, { upgrade, choices, evolve, life, buy, leave, shape, foes, hueOf, reachOf: reach, priceOf, livesOf, alive });
+    // how deep a ship is in a depot of its team: 0 outside, 1 below the roof
+    M.under = (o, x, y) => { let v = o.dock ? 1 : 0; if (team && o.level < 7) for (const m of M.stations[o.team].modules) if (m.alive && m.type === 'deposit') { const d = Math.hypot(d1(m.px - x), d1(m.py - y)) - WIDE.deposit * m.station.k - o.hull.reach; v = Math.max(v, clamp(1 - d / 3, 0, 1)); } return v * v * (3 - 2 * v); };
+    Object.assign(M, { kit, wound, upgrade, choices, evolve, life, buy, leave, shape, foes, hueOf, reachOf: reach, priceOf, livesOf, alive });
 
     /* ----- stations ----- */
     const capacity = h => Math.round(800 * Math.pow(2, h.level - 1) * set.stationCapacity); M.capacity = capacity;
@@ -213,8 +215,11 @@
         }
       }
     }
-    function park(o, m) {                                       // in the depot: the gems become the station's and credits for its store
-      o.dock = m; o.docked = M.tick; o.s.vx = o.s.vy = 0; o.s.dash = false; o.queue = []; const n = Math.floor(o.gems); o.gems = 0; if (n) { o.credits += n; o.score += n; o.given += n; give(m.station, n); } if (o === M.me) M.fx.dock = true;
+    function park(o, m) {                                       // into the depot: there the gems become the station's and credits for its store
+      o.dock = m; o.docked = M.tick; o.stay = DOCK; o.s.vx = o.s.vy = 0; o.s.dash = false; o.queue = []; if (o === M.me) M.fx.dock = true;
+    }
+    function hand(o) {                                          // twice a second as many gems as the tier of the ship
+      const n = Math.min(o.level, Math.floor(o.gems)); if (n < 1) { o.stay--; return; } const t = M.tick - o.docked; if (!t || t % HAND) return; o.gems -= n; o.credits += n; o.score += n; o.given += n; give(o.dock.station, n);
     }
 
     /* ----- damage ----- */
@@ -223,6 +228,7 @@
     // h: where it was hit; quiet: without the highlight of the shield
     function wound(o, damage, by2, h, quiet) {
       if (!open(o) || !(damage > 0)) return; if (by2) { o.hitBy = by2; o.hitAt = M.tick; } const before = o.shield, w = G.hit(o, damage); o.owed += w.lost;
+      if (o === M.me && before >= 1 && o.shield < 1 && !w.dead && !(M.tick - o.warned <= 5 * TICK)) { o.warned = M.tick; M.fx.warn = true; }
       if (h && before <= damage && !quiet) burnAt(h, damage); if (w.dead) die(o, M.tick - o.hitAt < 10 * TICK ? o.hitBy : null); else if (w.soaked === 1 && !quiet) o.glint = C.GLINT;
     }
     function die(o, killer, whole) {
@@ -323,8 +329,8 @@
       for (const h of M.stations) { station(h); if (h.alive && (M.tick + 7 * h.team) % 60 === 0) rally(h); }
       for (const o of M.ships) {
         if (o.out) continue; if (o.down) { if (--o.down <= 0) spawn(o); continue; } if (!o.dock) { move(o); continue; }
-        const m = o.dock; o.was = { x: o.s.x, y: o.s.y, r: o.s.r }; o.s.x = near(m.px, o.s.x); o.s.y = near(m.py, o.s.y); o.s.r = wrap(m.r + Math.PI); o.flame = 0; o.shield = Math.min(o.arm.full, o.shield + 4 * o.arm.back + o.arm.full / 600); o.s.energy = Math.min(o.p.energy, o.s.energy + o.p.reload); C.swing(o.lean); C.glint(o, M.calm);
-        if (M.tick - o.docked >= DOCK) leave(o);
+        const m = o.dock; o.was = { x: o.s.x, y: o.s.y, r: o.s.r }; o.s.x += .08 * d1(m.px - o.s.x); o.s.y += .08 * d1(m.py - o.s.y); o.s.r = wrap(o.s.r + .08 * wrap(m.r + Math.PI - o.s.r)); o.flame = 0; o.shield = Math.min(o.arm.full, o.shield + 4 * o.arm.back + o.arm.full / 600); o.s.energy = Math.min(o.p.energy, o.s.energy + o.p.reload); C.swing(o.lean); C.glint(o, M.calm);
+        hand(o); if (o.dock && o.stay <= 0) leave(o);
       }
       meet(); M.shots = M.shots.filter(fly); if (M.arms.length) M.arms = M.arms.filter(weapon); gems(); end();
       const f = M.fx; if (M.eye) { for (const q of f.sparks) q.age += 1 / TICK; f.sparks = f.sparks.filter(q => q.age < q.life); if (f.sparks.length > 1500) f.sparks.splice(0, f.sparks.length - 1500); for (const l of f.lights) l.power *= .9; f.lights = f.lights.filter(l => l.power > .02); f.notes = f.notes.filter(n => ++n.age < G.NOTE); }
@@ -426,7 +432,7 @@
     }
     function think(o) {
       const m = o.mind, { s, u } = o; u.launch = false; if (o.down) return;
-      if (o.dock) { u.fire = false; if (M.tick - o.docked > 3 * TICK && (o.shield > .95 * o.arm.full || M.tick - o.docked > 20 * TICK)) { m.deposit = undefined; shop(o); leave(o); } return; }
+      if (o.dock) { u.fire = false; if (o.gems < 1 && M.tick - o.docked > 3 * TICK && (o.shield > .95 * o.arm.full || M.tick - o.docked > 20 * TICK)) { m.deposit = undefined; shop(o); leave(o); } return; }
       if (M.tick >= m.next) { m.next = M.tick + SKILL.wait + Math.floor(rnd() * 10); plan(o); }
       const f = m.foe && open(m.foe) ? m.foe : null;
       switch (m.goal) {
