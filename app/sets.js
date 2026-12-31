@@ -1,6 +1,6 @@
 // Ship series that already exist in the game and its mods, as upgrade trees: which ships, their tiers and what they upgrade to come from the list of the Starblast Ship Index, and every ship is read live from
 // its author's script. Nothing of them is stored here; the models belong to their authors. SetCore holds the rules and has no page in it; StudioSets reads.
-// Used by the matches (match-ui.js) and, in the desktop program, by the Series window ("From an existing mod").
+// Used by the matches (match-ui.js) and, in the desktop program, by the Series window ("Copy a series").
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SetCore = factory();
