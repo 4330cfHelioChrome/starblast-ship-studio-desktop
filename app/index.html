@@ -8,8 +8,11 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=myb76lgn"><script src="model.js?v=myb76lgn"></script><script src="parse.js?v=myb76lgn"></script><script src="textures.js?v=myb76lgn"></script><script src="editor.js?v=myb76lgn"></script><script src="ship-edit.js?v=myb76lgn"></script><script src="templates.js?v=myb76lgn"></script><script src="gif.js?v=myb76lgn"></script><script src="dock.js?v=myb76lgn"></script><script src="flight.js?v=myb76lgn"></script><script src="aliens.js?v=myb76lgn"></script><script src="pods.js?v=myb76lgn"></script><script src="duel.js?v=myb76lgn"></script><script src="arms.js?v=myb76lgn"></script><script src="gems.js?v=myb76lgn"></script>
-<script src="series.js?v=myb76lgn"></script><script src="workspace.js?v=myb76lgn"></script><script src="aibuild.js?v=myb76lgn"></script><script src="ui.js?v=myb76lgn"></script><script src="lang.js?v=myb76lgn"></script><script src="i18n.js?v=myb76lgn"></script></head><body>
+<link rel="stylesheet" href="style.css?v=myb8i5ef"><script src="model.js?v=myb8i5ef"></script><script src="parse.js?v=myb8i5ef"></script><script src="textures.js?v=myb8i5ef"></script><script src="editor.js?v=myb8i5ef"></script><script src="ship-edit.js?v=myb8i5ef"></script><script src="templates.js?v=myb8i5ef"></script><script src="gif.js?v=myb8i5ef"></script><script src="dock.js?v=myb8i5ef"></script><script src="flight.js?v=myb8i5ef"></script><script src="aliens.js?v=myb8i5ef"></script><script src="pods.js?v=myb8i5ef"></script><script src="duel.js?v=myb8i5ef"></script><script src="arms.js?v=myb8i5ef"></script><script src="gems.js?v=myb8i5ef"></script>
+<script src="series.js?v=myb8i5ef"></script>
+<script src="sets.js?v=myb8i5ef"></script>
+<script src="match.js?v=myb8i5ef"></script>
+<script src="match-ui.js?v=myb8i5ef"></script><script src="workspace.js?v=myb8i5ef"></script><script src="aibuild.js?v=myb8i5ef"></script><script src="ui.js?v=myb8i5ef"></script><script src="lang.js?v=myb8i5ef"></script><script src="i18n.js?v=myb8i5ef"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -103,7 +106,7 @@
       <div class="vtool vhead2" role="toolbar" aria-label="Editing, display and camera">
         <input type="file" id="refFile" accept="image/*" multiple hidden>
         <div class="vgrp" role="group" aria-label="Editing"><em>Edit</em><button type="button" id="propBtn" aria-pressed="false" title="Proportional editing on / off (O): moving or scaling rings also pulls the rings next to them within the radius of the circle (drag its edge, or the wheel during G / S)">Prop</button><button type="button" id="editBtn" class="legacy" aria-pressed="false" title="Edit mode (Tab): move or scale the sections and points of the selected part; the other parts turn see-through">Edit</button><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select><span class="pivlbl" aria-hidden="true">Pivot</span><select id="pivotSel" class="snapstep" aria-label="Pivot" title="What turning and scaling goes round (the , key picks the next one)"><option value="median">Middle</option><option value="individual">Each part</option><option value="origin">Origin</option></select></div>
-        <div class="vgrp" role="group" aria-label="In the game"><em>Game</em><button type="button" id="realBtn" aria-pressed="false" title="Real size (U): every ship on the same scale, with its length and width, so ships can be compared">Real size</button><button type="button" id="flyBtn" aria-pressed="false" title="Test flight (V): fly the ship with the speed, turning and guns of its stats">Test flight</button><button type="button" id="testBtn" aria-pressed="false" aria-controls="testBox" title="Duel test: the computer fights 200 rounds with your ship at once, and again after every edit">Duel test</button></div>
+        <div class="vgrp" role="group" aria-label="In the game"><em>Game</em><button type="button" id="realBtn" aria-pressed="false" title="Real size (U): every ship on the same scale, with its length and width, so ships can be compared">Real size</button><button type="button" id="flyBtn" aria-pressed="false" title="Test flight (V): fly the ship with the speed, turning and guns of its stats">Test flight</button><button type="button" id="matchBtn" title="Match: play a Team or Survival game with a ship series against ships that the computer flies">Match…</button><button type="button" id="testBtn" aria-pressed="false" aria-controls="testBox" title="Duel test: the computer fights 200 rounds with your ship at once, and again after every edit">Duel test</button></div>
         <div class="vgrp" role="group" aria-label="Display"><em>Show</em><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" data-menu="optMenu" aria-haspopup="true" aria-expanded="false" title="Pivot, what snapping snaps to, proportional and mirror editing">Options ▾</button><div id="optMenu" class="menu wsmenu optmenu" hidden>
 <label>Snap to <select id="snapTo" title="What Snap snaps to"><option value="grid">Grid steps</option><option value="points">Points of other parts</option></select></label>
 <label class="chk"><input type="checkbox" id="propOn"> Proportional editing <kbd>O</kbd></label>
@@ -670,7 +673,7 @@ const viewer = (() => {
     paintHull(hue);
     useMaterial(material);
   }
-  const paintHull = tone => { const c = hsv(tone / 360, .7, 1); gl.uniform3f(loc(prog, 'uShip'), c[0] / 255, c[1] / 255, c[2] / 255); }, rivalHue = () => (hue + 170) % 360;       // the opponent of a duel has the opposite color, so two ships of one kind can be told apart
+  const paintHull = tone => { const c = hsv(tone / 360, .7, 1); gl.uniform3f(loc(prog, 'uShip'), c[0] / 255, c[1] / 255, c[2] / 255); }, rivalHue = () => (hue + 170) % 360, toneOf = o => (o.hue !== undefined ? o.hue : o.rival ? rivalHue() : hue);       // the opponent of a duel has the opposite color, so two ships of one kind can be told apart
   function useMaterial(name) {
     { const M = MATERIALS[name], P = M || MATERIALS.zinc;
       gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine); gl.uniform1f(loc(prog, 'uShipMix'), P.lighten || 0); gl.uniform1f(loc(prog, 'uHue'), P.hue === undefined ? .85 : P.hue); gl.uniform1f(loc(prog, 'uBump'), M && M.ramp ? (P.bump || 0) : 0);
@@ -758,8 +761,8 @@ const viewer = (() => {
     gl.disable(gl.BLEND); gl.depthMask(true); for (const l of L) gl.disableVertexAttribArray(l);
   }
   // One picture of a test flight, seen straight from above by a camera that hangs `high` units over the middle of the view, as in the game.
-  // items: { model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock, lit (0 .. 1: the highlight of a shield that was hit) }; shots: as from shots(), in map units (shotUnit: map units per model unit);
-  // foes: the aliens (kit, x, y, z, r, k, lean, roll, hue, glow, wide), bolts: their shots as [hue, shots] ('rival': those of the opponent in a duel, whose unit is rivalUnit); bars: the opponent, for the two bars with its shield and its gems (0 to 1); small: the shots of the pods (unit 1);
+  // items: { hue (a match: the color of its team; else that of the ship), model, x, y, r (heading; 0 = right), k (scale), z, spin, flame, lean, rock, lit (0 .. 1: the highlight of a shield that was hit) }; shots: as from shots(), in map units (shotUnit: map units per model unit);
+  // foes: the aliens (kit, x, y, z, r, k, lean, roll, hue, glow, wide), bolts: their shots as [hue, shots, unit] ('rival': those of the opponent in a duel, whose unit is rivalUnit); bars: the opponent, for the two bars with its shield and its gems (0 to 1); small: the shots of the pods (unit 1);
   // sparks: 7 numbers each (x, y, z, radius, red, green, blue); lights: [x, y, z, power] of the hits, which light up the asteroids; dots / lines: the background
   function drawStage(S) {
     if (!gl) return;
@@ -777,14 +780,14 @@ const viewer = (() => {
     const seen = S.items.map(o => ({ o, v: view(o), b: meshOf(o.model) }));
     startHulls(); gl.uniform1f(loc(prog, 'uAlpha'), 1);
     for (const { o, v, b } of seen) {
-      if (o.rock) continue; paintHull(o.rival ? rivalHue() : hue); gl.uniform1f(loc(prog, 'uDark'), .5 * (o.lit || 0)); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+      if (o.rock) continue; paintHull(toneOf(o)); gl.uniform1f(loc(prog, 'uDark'), .5 * (o.lit || 0)); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
     gl.uniform1f(loc(prog, 'uDark'), 0); endHulls(); drawAliens(S.foes, view); drawGems(S.gems, clip, uScale, dp); drawRocks(seen.filter(q => q.o.rock), S);
-    for (const { o, v, b } of seen) if (o.lit > .02) drawShell(b, v, o.lit, o.rival ? rivalHue() : hue);
-    for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85, o.rival ? rivalHue() : hue);
+    for (const { o, v, b } of seen) if (o.lit > .02) drawShell(b, v, o.lit, toneOf(o));
+    for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85, toneOf(o));
     if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * S.shotUnit, w, h, d);
     if (S.small.length) drawShots(S.small, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc, w, h, d);
-    for (const [tone, sh] of S.bolts) drawShots(sh, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, tone === 'rival' ? sc * S.rivalUnit : sc, w, h, d, tone === 'rival' ? rivalHue() : tone);
+    for (const [tone, sh, unit = 1] of S.bolts) drawShots(sh, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, tone === 'rival' ? sc * S.rivalUnit : sc * unit, w, h, d, tone === 'rival' ? rivalHue() : tone);
     if (S.sparks.length) drawSparks(S, clip, uScale);
     drawBars(S.bars, clip, uScale, Math.min(w, h) < 500 * d); drawNotes(S.notes, clip, w, h, d);
   }
@@ -1621,11 +1624,12 @@ async function startCode() {
   try { const t = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 6000)); return (await Promise.race([liveShip({ id: 'vanilla' }, { name: 'Fly', id: 'Fly' }), t])).code; }
   catch (e) { return STARTER; }
 }
-let shipList = null;
+let shipList = null, shipIndex = null;
+async function indexData() {                                                 // the list of the Ship Index, asked for once
+  if (!shipIndex) { const r = await fetch(INDEX_URL); if (!r.ok) throw new Error('the Ship Index answered HTTP ' + r.status); shipIndex = await r.json(); } return shipIndex;
+}
 async function loadShipList() {
-  if (shipList) return shipList;
-  const r = await fetch(INDEX_URL); if (!r.ok) throw new Error('the Ship Index answered HTTP ' + r.status);
-  const d = await r.json(); shipList = [];
+  if (shipList) return shipList; const d = await indexData(); shipList = [];
   for (const st of d.sets) for (const s of st.ships) if (s.code !== false) shipList.push({ name: s.name, id: s.id, tier: s.tier, set: st.id, setName: st.name, archive: st.archive, src: s.src });
   return shipList;
 }
@@ -1676,13 +1680,15 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
 }
 Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
 StudioFlight.init({ series: () => (window.StudioSeries ? StudioSeries.tree() : null), viewer, front: () => pane('model'), run: runEditorCode, getShip: Workspace.ship, pick: title => openFind(true, typeof title === 'string' ? title : undefined) });
+StudioSets.init({ index: indexData, live: liveObject });
+StudioMatch.init({ viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
 // the desktop program shows here what an AI builds (see mcp/): code that differs from what was last loaded or saved is the user's and is never replaced
 AiBuild.init({ viewer, read: async text => { const s = { ...(await readPasted(text)).ships[0].ship }; delete s.typespec; return s; }, text: () => $('codeText').value, busy: () => Workspace.pending() || $('codeText').value !== clean, done: async (text, fit) => { await setCode(text, !fit); markSaved(); } });
 StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
 if (window.ResizeObserver) new ResizeObserver(() => viewer.redraw()).observe(viewer.canvas);
 if (StudioDock.panels.series) {
   $('seriesTab').hidden = false;
-  StudioSeries.init({ bridge: window.SeriesBridge, getShip: Workspace.ship, say: viewer.toast, changed: () => StudioFlight.seriesChanged() });
+  StudioSeries.init({ bridge: window.SeriesBridge, toCode: toEditorCode, getShip: Workspace.ship, say: viewer.toast, changed: () => StudioFlight.seriesChanged() });
 }
 pane('model');
 loadScript('vendor/json5.min.js'); loadScript('vendor/js2coffee.js');                  // ready for writing code after a mouse edit
