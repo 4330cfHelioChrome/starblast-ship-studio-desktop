@@ -353,11 +353,11 @@
         if (g.from && g.age > 8 && !mine) g.from = null; return true;
       }); if (M.gems.length > MOSTGEMS) M.gems.splice(0, M.gems.length - MOSTGEMS);
     }
-    function meet() {                                           // ships that touch: friends push each other too, but do no harm
+    function meet() {                                           // ships that touch, friends too: both lose shield, but a friend gets no points for it
       const S = M.ships.filter(open); for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
         const a = S[i], b = S[j]; const pals = !foes(a, b); if (!alive(a) || !alive(b) || pals && (a.loose > 0 || b.loose > 0 || a.undock > 0 || b.undock > 0)) continue; const dx = d1(b.s.x - a.s.x), dy = d1(b.s.y - a.s.y), l = a.hull.reach + b.hull.reach; if (Math.abs(dx) > l || Math.abs(dy) > l) continue;
-        const X = b.s.x, Y = b.s.y; b.s.x = a.s.x + dx; b.s.y = a.s.y + dy; const h = D.clash(a, b); b.s.x = X; b.s.y = Y; if (!h || pals) continue; const some = () => h.face[Math.floor(rnd() * h.face.length)];
-        if (h.blow) for (let k = 0; k < 3; k++) flash(some(), clamp(h.a + h.b, 4, 60)); const va = h.a * set.damage, vb = h.b * set.damage; wound(a, va, b, h.blow ? some() : null, true); wound(b, vb, a, h.blow ? some() : null, true);
+        const X = b.s.x, Y = b.s.y; b.s.x = a.s.x + dx; b.s.y = a.s.y + dy; const h = D.clash(a, b); b.s.x = X; b.s.y = Y; if (!h) continue; const some = () => h.face[Math.floor(rnd() * h.face.length)];
+        if (h.blow) for (let k = 0; k < 3; k++) flash(some(), clamp(h.a + h.b, 4, 60)); const va = h.a * set.damage, vb = h.b * set.damage; wound(a, va, pals ? null : b, h.blow ? some() : null, true); wound(b, vb, pals ? null : a, h.blow ? some() : null, true);
       }
     }
     function end() {
