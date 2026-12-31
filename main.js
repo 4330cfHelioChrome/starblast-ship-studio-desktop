@@ -58,7 +58,10 @@ function guard(win) {                                                       // a
 function titleOf(win) { const d = docOf(win); return `${d.dirty ? '• ' : ''}${d.file ? path.basename(d.file) : 'Untitled'} — Starblast Ship Studio`; }
 ctx.docOf = docOf; ctx.refreshTitle = win => refreshTitle(win); ctx.createWindow = o => createWindow(o);
 ctx.front = win => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
-function refreshTitle(win) { if (win && !win.isDestroyed()) win.setTitle(titleOf(win)); }
+function refreshTitle(win) {
+  if (!win || win.isDestroyed()) return; win.setTitle(titleOf(win));
+  const d = docOf(win); if (d.told !== d.file) { d.told = d.file; win.webContents.send('series:changed'); }           // another file: the Series window marks the ship that is open
+}
 
 function createWindow(opts = {}) {
   const first = ctx.wins.size === 0;
@@ -203,7 +206,7 @@ async function finishShipSave(win, p, tmp, name) {
   }
   fs.copyFileSync(tmp, target);
   d.file = target; d.inPlace = true; d.dirty = false; addRecent(target); refreshTitle(win);
-  win.webContents.send('doc:saved', fs.readFileSync(target, 'utf8'));
+  win.webContents.send('doc:saved', fs.readFileSync(target, 'utf8')); require('./series.js').changed();
   ctx.toast(win, 'Saved ' + path.basename(target));
   return true;
 }
@@ -339,6 +342,7 @@ app.whenReady().then(() => {
   hookDownloads(session.defaultSession);
   require('./cache.js').init();
   require('./library.js').init();
+  require('./series.js').init();
   require('./settings.js').init();
   if (!process.env.ELECTRON_USER_DATA || process.env.SHIP_STUDIO_LINK) require('./link.js').init();      // ships that an AI builds with the MCP server are shown here
   buildMenu();
