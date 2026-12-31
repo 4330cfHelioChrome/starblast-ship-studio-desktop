@@ -262,7 +262,14 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, burn, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, grindOf, strike, grindDamage, rock, extent, boulder, glint, guard, GLINT };
+  // The scripts of a few mods give a ship another size than its compiled form, the one the game's server flies (Crab of the Nautic Series: 0.8, but an outline as at 0.92). Where the two outlines have the
+  // same shape and only the scale differs, the compiled one counts. build: ShipModel.build; -> the ship, with that size
+  function sized(ship, build) {
+    const T = ship && ship.typespec && ship.typespec.shape, n = T && T.length; if (!n) return ship; const model = build(ship); if (!model.bounds) return ship;
+    const R = outline(model).radii, q = Array.from(T, (v, i) => v / R[Math.round(i * R.length / n) % R.length]).sort((a, b) => a - b), low = q[Math.floor(n / 10)], mid = q[n >> 1], k = Math.sqrt(low * mid);
+    return mid > .8 && mid < 1.3 && Math.abs(mid - 1) > .08 && Math.abs(k - 1) > .06 && mid < 1.07 * low ? { ...ship, size: Math.round(100 * k * num(ship.size, 1)) / 100 } : ship;
+  }
+  return { sized, TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, burn, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, grindOf, strike, grindDamage, rock, extent, boulder, glint, guard, GLINT };
 });
 
 /* ---------- the page ---------- */
