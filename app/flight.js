@@ -731,7 +731,6 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       const w = k => Math.max(.06, Math.min(1, Math.abs(((a.hue / 60 + k) % 6) - 3) - 1)); sparks.push(cam.x + dx / f, cam.y + dy / f, 0, 1.1, w(0), w(4), w(2));
     }
     const gems = F.loose.map(g => { const [x, y] = G.at(g, 1 - m); const o = G.out(g, 1 - m); return { x, y, z: -1 - 2 * (1 - o), k: G.size(g) * (.3 + .7 * o), out: o, seed: g.seed, turn: t / 1600 + 6.3 * g.seed }; });
-    for (const g of gems) sparks.push(g.x, g.y, -.5, 1.9 * g.k, .2 * g.out, .015 * g.out, .03 * g.out);
     return { x: cam.x, y: cam.y, half, high, gems, notes: F.notes.map(q => ({ n: q.n, x: cam.x + q.x, y: cam.y + q.y, ...G.note(q.age - 1 + m) })), items, foes, bolts: [...bolts], bars, rivalUnit: d ? d.model.unit : 1, small, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
