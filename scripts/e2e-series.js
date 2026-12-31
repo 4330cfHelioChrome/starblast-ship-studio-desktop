@@ -34,6 +34,12 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   await w.dragAndDrop('.srship:has-text("Delta")', '.srtier:nth-child(3)'); await until('101 Alpha, 201 Charlie, 202 Bravo, 301 Delta', 'drag to a tier'); assert.ok(fs.existsSync(path.join(dir, 'Tier 3', 'Delta.txt')));
   await menu('Alpha', 'Upgrades…'); await w.uncheck('.srdlg label:has-text("Charlie") input'); await w.click('.srdlg button[type=submit]'); await w.waitForFunction(() => document.querySelector('.srship .srnext').textContent === '→ 202'); console.log('ok: tiers and upgrades');
 
+  await w.click('#srTop button[aria-label=More]'); await w.click('.srmenu button:has-text("Copy a series")'); await w.waitForSelector('.srdlg select', { timeout: 30000 }); assert.equal(await w.inputValue('.srdlg select'), 'own:Birds'); assert.equal(await w.inputValue('.srdlg input[type=text]'), 'Birds (copy)'); await shot('copy');
+  await w.fill('.srdlg input[type=text]', 'Birds'); await w.click('.srdlg button[type=submit]'); await w.waitForFunction(() => /exists/.test(document.querySelector('.srmsg').textContent)); await w.fill('.srdlg input[type=text]', 'Birds two'); await w.click('.srdlg button[type=submit]'); await w.waitForFunction(() => document.querySelector('.srsel').value === 'Birds two');
+  await until('101 Alpha, 201 Charlie, 202 Bravo, 301 Delta', 'the copy has the same ships in the same order'); assert.equal(await w.textContent('.srship .srnext'), '→ 202', 'and the same upgrades'); assert.equal(await w.$('.srship.on'), null);
+  await menu('Delta', 'Move to a tier…'); await w.click('.srmenu button:text-is("Tier 4")'); await until('101 Alpha, 201 Charlie, 202 Bravo, 401 Delta', 'a change of the copy'); await w.selectOption('.srsel', 'Birds'); await until('101 Alpha, 201 Charlie, 202 Bravo, 301 Delta', 'the original stays'); console.log('ok: a copy of a series');
+  fs.rmSync(path.join(libDir, 'Birds two'), { recursive: true });
+
   await w.click('#srTop button[aria-label=More]'); await w.click('.srmenu button:has-text("Copy the mod")'); await w.waitForTimeout(1500);
   const run = text => { const o = {}; vm.runInNewContext(`(function () {${text}}).call(o)`, { o }); return o.options; }, all = run(await clip()).ships.map(s => JSON.parse(s));
   assert.deepEqual(all.map(s => [s.typespec.code, s.level, s.model, (s.typespec.next || []).join()]), [[101, 1, 1, '202'], [201, 2, 1, ''], [202, 2, 2, ''], [301, 3, 1, '']]); assert.ok(all.every(s => s.typespec.shape.length === 50 && s.typespec.radius > 0));
