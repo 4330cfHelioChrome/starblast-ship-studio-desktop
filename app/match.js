@@ -21,7 +21,8 @@
     support: { need: [.1, 1.2, .5, .4, .2, .3, .1], order: [3, 2, 4, 6, 0, 1, 7, 5] },
   };
   const CREW = ['miner', 'fighter', 'raider', 'miner', 'support', 'fighter', 'miner', 'raider', 'fighter'];       // who joins a team, in turn
-  const STORE = [['rocket', 100, 4], ['missile', 250, 2], ['torpedo', 500, 1], ['mine', 100, 8], ['heavy', 200, 2]];       // weapon, price in credits, how many
+  const BASES = 'Alder Gate,Corvin Yard,Mirelle Dock,Tarn Harbor,Ostrava Ring,Hollow Reach,Kestrel Point,Vesper Yard,Ivory Gate,Dunmore Dock,Sable Harbor,Orchid Ring,Lantern Reach,Pallas Point,Quarry Gate,Winter Yard'.split(',');       // the stations have names of our own
+  const STORE = [['rocket', 100, 4], ['missile', 250, 2], ['torpedo', 500, 1], ['mine', 100, 8], ['heavy', 200, 4]];       // weapon, price in credits, how many
   const PODS = [['mining', 120], ['attack', 120], ['defense', 120]], LOOT = 30 * TICK;      // pods: price in credits; a ship has room for as many as its tier (the game has as many places as that for everything from the store). LOOT: how long a lost one lies there, an estimate
 
   /* ----- the settings ----- */
@@ -144,7 +145,7 @@
     const shape = o => ({ x: o.s.x, y: o.s.y, r: o.s.r, k: 1, radii: o.hull.radii, reach: o.hull.reach }), alive = o => !o.down && !o.out, open = o => alive(o) && !o.dock && o.safe <= 0;
     const foes = (a, b) => a !== b && (a.team === null || a.team !== b.team), hueOf = o => (o.team === null ? o.hue : HUES[o.team]);
     // the tier of the station decides how far its ships can go: two tiers above its own level, the last one only with a full station of level 4
-    const reach = o => { let l = set.maxLevel; if (team) { const h = M.stations[o.team]; l = Math.min(l, h.level >= 4 && h.gems >= capacity(h) ? 7 : Math.min(6, h.level + 2)); } if (M.final) l = Math.min(l, 6); return l; };
+    const reach = o => { let l = set.maxLevel; if (team) { const h = M.stations[o.team]; l = Math.min(l, M.opens(h)); } if (M.final) l = Math.min(l, 6); return l; };
     const livesOf = level => (level <= low ? Infinity : set.lives), cargoOf = level => Math.max(1, Math.round(G.capacity(level) * set.shipCost)), priceOf = o => Math.round(5 * o.level * set.statCost);
     function wear(o, code, ups, keep) {                         // the ship o becomes the ship `code`
       const e = by.get(code), k = kit(e), f = fit(e, k, ups, set); Object.assign(o, { code, entry: e, name: e.name, level: e.level, model: k.model, hull: k.hull, ups, cargo: cargoOf(e.level), ...f });
@@ -186,7 +187,7 @@
     function leave(o) { if (!o.dock) return false; const a = wrap(o.dock.r + Math.PI); o.dock = null; o.undock = 4 * TICK; o.loose = LOOSE; o.safe = Math.max(o.safe, 2 * TICK); Object.assign(o.s, { r: a, vx: .2 * Math.cos(a), vy: .2 * Math.sin(a) }); o.u.aim = a; return true; }
     // how deep a ship is in a depot of its team: 0 outside, 1 below the roof
     M.under = (o, x, y) => { let v = o.dock ? 1 : 0; if (team && o.level < 7) for (const m of M.stations[o.team].modules) if (m.alive && m.type === 'deposit') { const [u, w] = lane(m, x, y), k = m.station.k; if (u > 0) v = Math.max(v, clamp(1 - (u - k - o.hull.reach) / 3, 0, 1) * clamp((1.1 - Math.abs(w) / k) / .3, 0, 1)); } return v * v * (3 - 2 * v); };
-    Object.assign(M, { kit, wound, podFor, upgrade, choices, evolve, life, buy, leave, shape, foes, hueOf, reachOf: reach, priceOf, livesOf, alive });
+    Object.assign(M, { opens: h => (h.level >= 4 && h.gems >= capacity(h) ? 7 : Math.min(6, h.level + 2)), kit, wound, podFor, upgrade, choices, evolve, life, buy, leave, shape, foes, hueOf, reachOf: reach, priceOf, livesOf, alive });
 
     /* ----- stations ----- */
     const capacity = h => Math.round(800 * Math.pow(2, h.level - 1) * set.stationCapacity); M.capacity = capacity;
@@ -195,7 +196,7 @@
       const c = Math.cos(h.r), s = Math.sin(h.r); for (const m of h.modules) { const X = 2 * h.k * m.x, Y = 2 * h.k * m.y; m.px = h.x + X * c - Y * s; m.py = h.y + X * s + Y * c; m.r = h.r + Math.PI / 2 - m.dir * Math.PI / 2; }
     }
     function mend(h, all) { for (const m of h.modules) { const [s, b] = strength(m.type, h.level - 1); m.full = s * set.stationShield; m.back = b * set.stationShield * set.stationRegen / TICK; if (all && m.alive) m.shield = m.full; } }
-    if (team) for (let t = 0; t < set.teams; t++) { const h = { team: t, level: 1, gems: 0, alive: true, hit: -1e9, modules: layout(set.stationSize, set.pattern * 10 + t).map((m, id) => ({ ...m, id, alive: true, station: null })) }; M.stations.push(h); mend(h, true); h.size = Math.max(...h.modules.map(m => Math.hypot(m.x, m.y))) + 1; }
+    if (team) for (let t = 0; t < set.teams; t++) { const h = { team: t, name: BASES[(set.pattern * 7 + t * 5) % BASES.length], level: 1, gems: 0, alive: true, hit: -1e9, modules: layout(set.stationSize, set.pattern * 10 + t).map((m, id) => ({ ...m, id, alive: true, station: null })) }; M.stations.push(h); mend(h, true); h.size = Math.max(...h.modules.map(m => Math.hypot(m.x, m.y))) + 1; }
     M.stations.forEach(h => { h.modules.forEach(m => { m.station = h; }); place(h); });
     const radiiOf = m => (hull && hull(m)) || PLAIN[m.type === 'structure' ? m.shape : m.type], core = m => { const radii = radiiOf(m); return { x: m.px, y: m.py, r: m.r, k: m.station.k, radii, reach: well(radii).reach, module: m }; };
     // a place as a depot sees it: [how far in front of its middle, how far to the side]. Its entrance is the side away from its hook
@@ -544,8 +545,8 @@
     const weakest = (h, from) => h.modules.filter(m => m.alive && m.type !== 'structure').sort((a, b) => (from ? Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y) : a.shield / a.full - b.shield / b.full || a.id - b.id))[0] || h.modules[0];
 
     /* ----- who plays ----- */
-    const T = set.teams, names = NAMES.slice().sort(() => rnd() - .5); if (player) M.me = join('You', T ? 0 : null, false);
-    for (let i = 0; i < set.bots; i++) join(names[i % names.length] + (i >= names.length ? ' ' + (1 + Math.floor(i / names.length)) : ''), T ? (i + (player ? 1 : 0)) % T : null, true, team ? CREW[(Math.floor((i + (player ? 1 : 0)) / T) - (player && (i + 1) % T === 0 ? 1 : 0)) % CREW.length] : i % 2 ? 'miner' : 'fighter');
+    const T = set.teams; if (player) M.me = join('You', T ? 0 : null, false);
+    for (let i = 0; i < set.bots; i++) join(/* as in the game, several ships may have the same name */ NAMES[Math.floor(rnd() * NAMES.length)], T ? (i + (player ? 1 : 0)) % T : null, true, team ? CREW[(Math.floor((i + (player ? 1 : 0)) / T) - (player && (i + 1) % T === 0 ? 1 : 0)) % CREW.length] : i % 2 ? 'miner' : 'fighter');
     // the best of a team in three things, as the game marks them: destroyed ships, gems for the station, healing
     M.best = t => { const top = f => { let b = null; for (const o of M.ships) if (o.team === t && f(o) >= 1 && (!b || f(o) > f(b))) b = o; return b; }; return { killer: top(o => o.kills), giver: top(o => o.given), healer: top(o => o.healed) }; };
     M.table = () => M.ships.slice().sort((a, b) => a.out - b.out || b.score - a.score);
