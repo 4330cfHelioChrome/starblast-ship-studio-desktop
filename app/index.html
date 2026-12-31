@@ -8,11 +8,12 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mybjy5vn"><script src="model.js?v=mybjy5vn"></script><script src="parse.js?v=mybjy5vn"></script><script src="textures.js?v=mybjy5vn"></script><script src="editor.js?v=mybjy5vn"></script><script src="ship-edit.js?v=mybjy5vn"></script><script src="templates.js?v=mybjy5vn"></script><script src="gif.js?v=mybjy5vn"></script><script src="dock.js?v=mybjy5vn"></script><script src="flight.js?v=mybjy5vn"></script><script src="aliens.js?v=mybjy5vn"></script><script src="pods.js?v=mybjy5vn"></script><script src="duel.js?v=mybjy5vn"></script><script src="arms.js?v=mybjy5vn"></script><script src="gems.js?v=mybjy5vn"></script>
-<script src="series.js?v=mybjy5vn"></script>
-<script src="sets.js?v=mybjy5vn"></script>
-<script src="match.js?v=mybjy5vn"></script>
-<script src="match-ui.js?v=mybjy5vn"></script><script src="workspace.js?v=mybjy5vn"></script><script src="aibuild.js?v=mybjy5vn"></script><script src="ui.js?v=mybjy5vn"></script><script src="lang.js?v=mybjy5vn"></script><script src="i18n.js?v=mybjy5vn"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mybki8mt"><script src="model.js?v=mybki8mt"></script><script src="parse.js?v=mybki8mt"></script><script src="textures.js?v=mybki8mt"></script><script src="editor.js?v=mybki8mt"></script><script src="ship-edit.js?v=mybki8mt"></script><script src="templates.js?v=mybki8mt"></script><script src="gif.js?v=mybki8mt"></script><script src="dock.js?v=mybki8mt"></script><script src="flight.js?v=mybki8mt"></script><script src="aliens.js?v=mybki8mt"></script><script src="pods.js?v=mybki8mt"></script><script src="duel.js?v=mybki8mt"></script><script src="arms.js?v=mybki8mt"></script><script src="gems.js?v=mybki8mt"></script>
+<script src="series.js?v=mybki8mt"></script>
+<script src="sets.js?v=mybki8mt"></script>
+<script src="mods.js?v=mybki8mt"></script>
+<script src="match.js?v=mybki8mt"></script>
+<script src="match-ui.js?v=mybki8mt"></script><script src="workspace.js?v=mybki8mt"></script><script src="aibuild.js?v=mybki8mt"></script><script src="ui.js?v=mybki8mt"></script><script src="lang.js?v=mybki8mt"></script><script src="i18n.js?v=mybki8mt"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -25,6 +26,7 @@
     <span class="menuwrap legacy"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
       <div id="exportMenu" class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-export="mod">Modding code (.js)</button>
+        <button type="button" role="menuitem" data-export="game">Into a game mod (Rumble, SDC …)…</button>
         <button type="button" role="menuitem" data-export="png">Image (PNG)</button>
         <button type="button" role="menuitem" data-export="pngt">Image, transparent (PNG)</button>
         <button type="button" role="menuitem" data-export="objtex">3D model with textures (OBJ + MTL + PNG)</button>
@@ -1704,6 +1706,7 @@ Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode,
 StudioFlight.init({ series: () => (window.StudioSeries ? StudioSeries.tree() : null), viewer, front: () => pane('model'), run: runEditorCode, getShip: Workspace.ship, pick: title => openFind(true, typeof title === 'string' ? title : undefined) });
 StudioSets.init({ index: indexData, live: async (set, ship) => { const r = await liveObject(set, ship); return { ...r, ship: FlightCore.sized(r.ship, ShipModel.build) }; } });
 StudioMatch.init({ viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
+StudioMods.init({ own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship, read: readPasted, compile: ShipEdit.gameShip, script: async f => { const r = await fetch(PMGL_URL + f); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); } });
 // the desktop program shows here what an AI builds (see mcp/): code that differs from what was last loaded or saved is the user's and is never replaced
 AiBuild.init({ viewer, read: async text => { const s = { ...(await readPasted(text)).ships[0].ship }; delete s.typespec; return s; }, text: () => $('codeText').value, busy: () => Workspace.pending() || $('codeText').value !== clean, done: async (text, fit) => { await setCode(text, !fit); markSaved(); } });
 StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
