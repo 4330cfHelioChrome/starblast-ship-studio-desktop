@@ -94,3 +94,13 @@ test('link: the MCP server can only ask for a ship file to be shown', async () =
   assert.equal((await ask(JSON.stringify({ show: '/etc/passwd' }))).shown, false); assert.equal((await ask('nonsense')).shown, false); assert.equal(seen.length, 1);
   await new Promise(ok => server.close(ok)); fs.rmSync(dir, { recursive: true, force: true });
 });
+test('relocate: a file follows its folder, others stay', () => {
+  const { relocate } = require('../lib.js'), p = (...a) => path.join(root, ...a);
+  assert.equal(relocate(p('A', 'x.txt'), p('A'), p('B', 'A')), p('B', 'A', 'x.txt')); assert.equal(relocate(p('A', 'x.txt'), p('A', 'x.txt'), p('A', 'y.txt')), p('A', 'y.txt'));
+  assert.equal(relocate(p('AB', 'x.txt'), p('A'), p('B')), p('AB', 'x.txt')); assert.equal(relocate(null, p('A'), p('B')), null);
+});
+test('zip: a file that says where everything is, with names in UTF-8', () => {
+  const { zip } = require('../lib.js'), zlib = require('zlib'), z = zip({ 'Tier 1/가 é.txt': Buffer.from('hello hello hello'), 'b.bin': Buffer.alloc(0) });
+  assert.equal(z.readUInt32LE(0), 0x04034b50); const n = z.readUInt16LE(26), size = z.readUInt32LE(18); assert.equal(z.subarray(30, 30 + n).toString(), 'Tier 1/가 é.txt'); assert.equal(zlib.inflateRawSync(z.subarray(30 + n, 30 + n + size)).toString(), 'hello hello hello');
+  const end = z.length - 22; assert.equal(z.readUInt32LE(end), 0x06054b50); assert.equal(z.readUInt16LE(end + 10), 2); assert.equal(z.readUInt32LE(z.readUInt32LE(end + 16)), 0x02014b50); assert.equal(z.readUInt32LE(end + 16) + z.readUInt32LE(end + 12), end);
+});
