@@ -110,7 +110,7 @@
   function create({ set, ships, build, player = true, rnd = Math.random, hull = null }) {
     const N = set.map, full = 10 * N, half = full / 2, team = set.mode === 'team', kits = new Map(), low = ships.length ? ships[0].level : 1, by = new Map(ships.map(s => [s.code, s]));
     if (!ships.length) throw new Error('The series has no ship to fly');
-    const M = { set, tick: 0, ships: [], shots: [], gems: [], arms: [], loot: [], stations: [], fx: { sparks: [], lights: [], notes: [], news: [] }, eye: null, over: null, calm: false, final: 0, me: null, full, half, build, by };
+    const M = { set, tick: 0, ships: [], shots: [], gems: [], arms: [], loot: [], stations: [], fx: { sparks: [], lights: [], notes: [], news: [], gave: [] }, eye: null, over: null, calm: false, final: 0, me: null, full, half, build, by };
     const d1 = v => v - full * Math.round(v / full), near = (v, ref) => ref + d1(v - ref), far = (a, b) => Math.hypot(d1(a.x - b.x), d1(a.y - b.y)); Object.assign(M, { d1, near, far });
 
     /* the asteroids: one square of 10 x 10 units each, worked out once from the number of the pattern */
@@ -184,10 +184,11 @@
     function life(o) { if (!alive(o) || M.final || o.lives >= livesOf(o.level) || o.gems < o.cargo) return false; o.gems = 0; o.lives++; return true; }
     function podFor(o, type, at = o.s) { const p = P.make(type, at); o.pods.push(p); return p; }
     function buy(o, type) { const pod = PODS.find(q => q[0] === type); if (pod) { if (!o.dock || o.credits < pod[1] || o.pods.length >= o.level) return false; o.credits -= pod[1]; podFor(o, type); return true; } const w = STORE.find(q => q[0] === type); if (!o.dock || !w || o.credits < w[1]) return false; o.credits -= w[1]; o.ammo[type] = (o.ammo[type] || 0) + w[2]; if (!o.ammo[o.arm2]) o.arm2 = type; return true; }
+    function donate(o) { if (!o.dock || o.gems < 1) return false; o.giving = !o.giving; o.giveAt = M.tick + HAND; return true; }       // start or stop giving gems to the station; bots start on their own
     function leave(o) { if (!o.dock) return false; const a = wrap(o.dock.r + Math.PI); o.dock = null; o.undock = 4 * TICK; o.loose = LOOSE; o.safe = Math.max(o.safe, 2 * TICK); Object.assign(o.s, { r: a, vx: .2 * Math.cos(a), vy: .2 * Math.sin(a) }); o.u.aim = a; return true; }
     // how deep a ship is in a depot of its team: 0 outside, 1 below the roof
     M.under = (o, x, y) => { let v = o.dock ? 1 : 0; if (team && o.level < 7) for (const m of M.stations[o.team].modules) if (m.alive && m.type === 'deposit') { const [u, w] = lane(m, x, y), k = m.station.k; if (u > 0) v = Math.max(v, clamp(1 - (u - k - o.hull.reach) / 3, 0, 1) * clamp((1.1 - Math.abs(w) / k) / .3, 0, 1)); } return v * v * (3 - 2 * v); };
-    Object.assign(M, { opens: h => (h.level >= 4 && h.gems >= capacity(h) ? 7 : Math.min(6, h.level + 2)), kit, wound, podFor, upgrade, choices, evolve, life, buy, leave, shape, foes, hueOf, reachOf: reach, priceOf, livesOf, alive });
+    Object.assign(M, { opens: h => (h.level >= 4 && h.gems >= capacity(h) ? 7 : Math.min(6, h.level + 2)), kit, wound, podFor, upgrade, choices, evolve, life, buy, donate, leave, shape, foes, hueOf, reachOf: reach, priceOf, livesOf, alive });
 
     /* ----- stations ----- */
     const capacity = h => Math.round(800 * Math.pow(2, h.level - 1) * set.stationCapacity); M.capacity = capacity;
@@ -248,10 +249,10 @@
     // a ship that comes out of its station is not stopped by it until it is clear of it
     const loosen = o => { if (o.loose > 0) o.loose = o.near === M.tick || o.near === undefined ? o.loose - 1 : 0; };
     function park(o, m) {                                       // into the depot: there the gems become the station's and credits for its store
-      o.dock = m; o.docked = M.tick; o.stay = DOCK; o.s.vx = o.s.vy = 0; o.s.dash = false; o.queue = []; if (o === M.me) M.fx.dock = true;
+      o.dock = m; o.docked = M.tick; o.stay = DOCK; o.giving = !!o.bot; o.giveAt = M.tick + HAND; o.s.vx = o.s.vy = 0; o.s.dash = false; o.queue = []; if (o === M.me) M.fx.dock = true;
     }
-    function hand(o) {                                          // twice a second as many gems as the tier of the ship
-      const n = Math.min(o.level, Math.floor(o.gems)); if (n < 1) { o.stay--; return; } const t = M.tick - o.docked; if (!t || t % HAND) return; o.gems -= n; o.credits += n; o.score += n; o.given += n; give(o.dock.station, n);
+    function hand(o) {                                          // while it gives: twice a second as many gems as the tier of the ship. The time that it may stay goes on only while it does not
+      if (o.gems < 1) o.giving = false; if (!o.giving) { o.stay--; return; } if (M.tick < o.giveAt) return; o.giveAt = M.tick + HAND; const n = Math.min(o.level, Math.floor(o.gems)); o.gems -= n; if (o.gems < 1) o.giving = false; if (o === M.me) M.fx.gave.push(n); else if (seen(o.s.x, o.s.y)) M.fx.notes.push({ n, x: near(o.s.x, M.eye.x) - M.eye.x, y: near(o.s.y, M.eye.y) - M.eye.y, age: 0 }); o.credits += n; o.score += n; o.given += n; give(o.dock.station, n);
     }
 
     /* ----- damage ----- */
