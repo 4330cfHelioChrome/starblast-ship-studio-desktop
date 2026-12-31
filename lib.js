@@ -156,6 +156,22 @@ function copyName(dir, name, exists = fs.existsSync) {
   while (exists(path.join(dir, out))) out = `${base} copy ${++n}${ext}`;
   return out;
 }
+// Where a file is after `from` (it, or a folder it is in) became `to`; other files stay what they are.
+function relocate(file, from, to) {
+  if (!file) return file; const r = path.relative(from, file); return r === '' ? to : r.startsWith('..') || path.isAbsolute(r) ? file : path.join(to, r);
+}
+// a zip file of { 'folder/name': Buffer }
+function zip(files) {
+  const zlib = require('zlib'), T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = b => { let c = 0xffffffff; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, day = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate(), out = [], list = []; let at = 0, count = 0;
+  for (const name of Object.keys(files)) {
+    const raw = files[name], data = zlib.deflateRawSync(raw), n = Buffer.from(name), h = Buffer.alloc(26);               // version, flags (names are UTF-8), method, time, date, crc, sizes, length of the name
+    h.writeUInt16LE(20, 0); h.writeUInt16LE(0x800, 2); h.writeUInt16LE(8, 4); h.writeUInt16LE(time, 6); h.writeUInt16LE(day, 8); h.writeUInt32LE(crc(raw), 10); h.writeUInt32LE(data.length, 14); h.writeUInt32LE(raw.length, 18); h.writeUInt16LE(n.length, 22);
+    const c = Buffer.alloc(14); c.writeUInt32LE(at, 10); const part = [Buffer.from('PK\x03\x04', 'latin1'), h, n, data]; out.push(...part); list.push(Buffer.from('PK\x01\x02\x14\x00', 'latin1'), h, c, n); at += part.reduce((a, b) => a + b.length, 0); count++;
+  }
+  const dir = Buffer.concat(list), end = Buffer.alloc(22); end.write('PK\x05\x06', 0, 'latin1'); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(at, 16);
+  return Buffer.concat([...out, dir, end]);
+}
 const stemOf = name => name.replace(/\.[^.]+$/, '');
 
-module.exports = { ACTIONS, accelFromEvent, normalizeAccel, toMenuAccel, resolveShortcuts, STUDIO_KEYS, safeFileName, copyName, stemOf, FOLDER_ICONS, cleanStyle, resolveInside, safeFolderName, sortEntries, resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
+module.exports = { relocate, zip, ACTIONS, accelFromEvent, normalizeAccel, toMenuAccel, resolveShortcuts, STUDIO_KEYS, safeFileName, copyName, stemOf, FOLDER_ICONS, cleanStyle, resolveInside, safeFolderName, sortEntries, resolveAppPath, uniquePath, usableBounds, fileFromArgv, pushRecent, OPENABLE };
