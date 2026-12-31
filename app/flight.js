@@ -536,7 +536,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const squeeze = on => { if (F) { F.u.launch = on; if (on) F.tap = true; } };          // (a tap may be over before the next tick: it counts all the same)
   function launch() {                                          // as in the game one weapon holds up all of them until it is loaded again
     if (F.tick < F.armAt) return; F.armWait = C.TICK / W.TYPES[arm].rate; F.armAt = F.tick + F.armWait;
-    F.arms.push(W.make(arm, F.s, F.hull.reach, F.armId++)); if (F.arms.length > W.MOST) F.arms.shift(); if (F.arms.length === 1) { armModels(); armBox(); }
+    F.arms.push(W.make(arm, F.s, F.armId++)); if (F.arms.length > W.MOST) F.arms.shift(); if (F.arms.length === 1) { armModels(); armBox(); }
   }
   const targets = () => (F.duel ? (F.duel.down ? [] : [{ ...shape(F.duel), vx: F.duel.s.vx, vy: F.duel.s.vy }]) : F.foes.map(a => ({ ...A.body(a), vx: a.vx, vy: a.vy })));
   function weapons() {                                         // one tick of all that are out. Your own weapons pass through your ship and do not hurt it (an estimate)
