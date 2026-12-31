@@ -344,10 +344,13 @@
 <p><b>Claude Code</b> et les autres programmes avec MCP : installez <a href="https://nodejs.org">Node.js</a> 20 ou plus récent, téléchargez le <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio">dépôt</a> et ajoutez le serveur, avec le chemin de votre dossier :</p>
 <pre style="overflow-x:auto"><code>claude mcp add --scope user ship-studio -- node "/path/to/starblast-ship-studio/mcp/server.js"</code></pre>
 <p>Demandez ensuite, par exemple : <i>« Construisez un vaisseau rapide de niveau 3 avec deux canons Pulse, faites-le combattre en duel contre le Pulse-Fighter jusqu'à ce qu'il gagne environ la moitié des manches, puis ouvrez-le dans le Studio. »</i></p>
+<p>Tant que le <b>programme de bureau</b> (version 1.7.0 ou plus récente) est ouvert, l'IA y construit et vous pouvez regarder : les nouvelles pièces grandissent l'une après l'autre, les pièces modifiées prennent leur nouvelle forme et celle en cours est sélectionnée. Le navigateur n'est alors pas nécessaire. Un clic ou une touche montre aussitôt le vaisseau fini. Vos modifications non enregistrées ne sont jamais remplacées : enregistrez-les et l'IA continue à partir de votre version.</p>
+<figure><img src="guide-img/aibuild.jpg" alt="L'IA au travail dans le programme de bureau : les pièces du vaisseau grandissent l'une après l'autre." loading="lazy"><figcaption>L'IA au travail dans le programme de bureau : les pièces du vaisseau grandissent l'une après l'autre.</figcaption></figure>
+
 <table class="keys">
 <tr><td><b>Construire</b></td><td>Partir d'un modèle ou d'une copie d'un vaisseau du jeu, écrire ou modifier le code, annuler, chercher les problèmes, dessiner le vaisseau de tous les côtés.</td></tr>
 <tr><td><b>Vol d'essai</b></td><td>Vitesse, rotation, énergie, dégâts par seconde et temps pour casser des astéroïdes ; vols pas à pas ou à la recherche de gemmes, avec une carte ; combats contre tous les aliens ; duels de 200 manches contre tout vaisseau du Ship Index ou la version précédente.</td></tr>
-<tr><td><b>Studio</b></td><td>Ouvre le vaisseau ici, dans votre navigateur, pour que vous le pilotiez vous-même. S'il y a déjà un autre code ici, on vous demande d'abord.</td></tr>
+<tr><td><b>Studio</b></td><td>Met le vaisseau au premier plan dans le programme de bureau ou, s'il n'est pas ouvert, l'ouvre ici, dans votre navigateur, pour que vous le pilotiez vous-même. S'il y a déjà un autre code ici, on vous demande d'abord.</td></tr>
 </table>
 <p>Les vols suivent les mêmes règles que le vol d'essai d'ici, donc ses estimations valent aussi ; les pods et les armes secondaires n'en font pas partie. Chaque vaisseau est un fichier .txt de code d'éditeur dans le dossier <i>Starblast Ships</i> de votre dossier personnel. Le code est seulement lu comme des données, jamais exécuté, et rien n'est envoyé : le lien qui ouvre le Studio porte le vaisseau après le #, une partie qui reste dans le navigateur.</p>
 
