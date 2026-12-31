@@ -213,6 +213,8 @@ td.c-code { min-width: 74px; text-align: right; }   /* room for the label of a s
 @media (max-width: 640px) { #modelCv { height: clamp(200px, 44vh, 320px); } .vbtns button { padding: 7px 12px; } }
 
 .cvwrap { position: relative; }
+.aibuild { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 7px 14px; border: 1px solid var(--line2); background: rgba(14,16,20,.86); color: var(--text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; z-index: 5; }
+.aibuild[hidden] { display: none; }
 .cvempty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--dim); font-size: 14px; pointer-events: none; }
 .cvempty[hidden] { display: none; }
 
