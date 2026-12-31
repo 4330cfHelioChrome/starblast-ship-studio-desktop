@@ -144,13 +144,13 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     const m = V.mix, w0 = V.was || { cx: V.cam.x, cy: V.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / TICK, cam = { x: mid(w0.cx, V.cam.x), y: mid(w0.cy, V.cam.y) }, cv = viewer.canvas, half = halfNow(), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
     const items = [], bars = [], tags = [], lines = [], dots = [], sparks = [], sees = (x, y, r) => Math.abs(M.d1(x - cam.x)) < wide + r && Math.abs(M.d1(y - cam.y)) < half + r, X = x => M.near(x, cam.x), Y = y => M.near(y, cam.y), use = o => { V.used.add(o.model); items.push(o); };
     for (const h of M.stations) if (h.alive) for (const p of h.modules) {
-      if (!p.alive || !sees(p.px, p.py, 2 * h.k)) continue; const model = partOf(p), x = X(p.px), y = Y(p.py), low = p.shield / p.full; use({ model, x, y, z: -5, r: p.r, k: h.k * model.unit, hue: K.HUES[h.team] });
+      if (!p.alive || !sees(p.px, p.py, 2 * h.k)) continue; const model = partOf(p), x = X(p.px), y = Y(p.py), low = p.shield / p.full; use({ model, x, y, z: -5, r: p.r, k: h.k * model.unit, hue: K.HUES[h.team], look: 'alloy' });
       if (p.type !== 'structure') { const c = p.type === 'deposit' ? [.05, .2, .1] : [.05, .12, .22]; sparks.push(x, y, -2, 1.7 * h.k, ...c); } if (low < .98) bars.push({ x, y, wide: .6 * h.k, shield: low, gems: h.gems / M.capacity(h) });
       if (low < .5 && Math.random() < .1 * (1 - low)) M.fx.sparks.push(...C.sparks({ x: x + (Math.random() - .5) * h.k, y: y + (Math.random() - .5) * h.k, out: Math.random() * 6 }, 3));
     }
     for (const o of M.ships) {
       if (o.down || o.out || !sees(o.s.x, o.s.y, o.hull.reach + 3)) continue; const w = o.was || o.s, x = X(M.near(w.x, o.s.x) + (o.s.x - M.near(w.x, o.s.x)) * m), y = Y(M.near(w.y, o.s.y) + (o.s.y - M.near(w.y, o.s.y)) * m), hue = M.hueOf(o), mine = o === M.me;
-      if (!(o.safe > 0 && !o.dock && o.safe % 24 < 7)) use({ model: o.model, x, y, z: o.dock ? -1 : 0, r: w.r + C.wrap(o.s.r - w.r) * m, k: o.model.unit, lean: o.lean, lit: o.lit, flame: o.flame * (.92 + .08 * Math.random()), hue });
+      use({ model: o.model, x, y, z: o.dock ? -1 : 0, r: w.r + C.wrap(o.s.r - w.r) * m, k: o.model.unit, lean: o.lean, lit: o.lit, flame: o.flame * (.92 + .08 * Math.random()), hue });
       if (!mine) tags.push([x, y - 2 - o.hull.reach, o, hue]);
     }
     for (const w of M.arms) { if (!sees(w.x, w.y, 4)) continue; const model = StudioArms.model(w.type), still = w.t.still, o = { model, x: X(w.x) - w.vx * (1 - m), y: Y(w.y) - w.vy * (1 - m), z: still ? -w.t.wide : -1, r: w.r, k: Math.max(.001, model.unit * W.grown(w)), hue: M.hueOf(w.o) }; if (still) { const q = W.rock(w); Object.assign(o, { r: q.r, lean: q.lean }); } else Object.assign(o, { roll: 2 * Math.PI * w.age / 180, flame: .9 + .1 * Math.random() }); use(o); }
@@ -180,15 +180,24 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
   const FONT = '"IBM Plex Sans", sans-serif', MEDALS = { killer: ['★', '#ff8f7a', 'Most destroyed ships of the team'], giver: ['◆', '#ff9ecb', 'Most gems for the station'], healer: ['✚', '#9be39b', 'Best healer of the team'] };
   function medals() { if (V.medals && V.medalAt > M.tick) return V.medals; V.medalAt = M.tick + 30; V.rank = new Map(M.table().map((o, i) => [o, i + 1])); const m = V.medals = new Map(); for (const h of M.stations) { const b = M.best(h.team); for (const k in b) if (b[k]) m.set(b[k], [...(m.get(b[k]) || []), MEDALS[k]]); } return m; }
-  function chart() {                                            // the asteroids of the radar: drawn once
-    const n = M.set.map, c = V.map = document.createElement('canvas'); c.width = c.height = 2 * n; const g = c.getContext('2d'); g.fillStyle = 'rgba(190, 200, 215, .38)'; for (const q of M.rocks) if (q) { const r = Math.max(.5, .16 * q.r * 1.3); g.beginPath(); g.arc((q.x + M.half) / M.full * 2 * n, (M.half - q.y) / M.full * 2 * n, r, 0, 7); g.fill(); }
+  // The radar, as in the game: your ship is always in the middle and only a part of the map is seen around it (half of its width; a quarter in Survival and on maps over 120). Ships are crosses in the color
+  // of their team. The own team and all stations stay at the edge when they are farther away, the others are seen only within the picture (all of them in the last phase and when you watch).
+  function chart() {                                            // its asteroids: drawn once
+    const n = M.set.map, k = Math.min(8, 1280 / n), c = V.map = document.createElement('canvas'); c.width = c.height = Math.round(k * n); const g = c.getContext('2d'); g.fillStyle = 'rgba(190, 200, 215, .4)'; for (const q of M.rocks) if (q) { g.beginPath(); g.arc((q.x + M.half) / M.full * c.width, (M.half - q.y) / M.full * c.width, Math.max(1, .13 * q.r * k), 0, 7); g.fill(); }
   }
   function radar() {
-    const w = H.radar.clientWidth, g = canvas(H.radar, w, w), at = (x, y) => [(M.d1(x) + M.half) / M.full * w, (M.half - M.d1(y)) / M.full * w], dot = (x, y, r, c) => { const [a, b] = at(x, y); g.fillStyle = c; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); }, me = seenShip();
-    g.drawImage(V.map, 0, 0, w, w); if (M.final) { g.strokeStyle = 'rgba(255, 128, 128, .6)'; g.beginPath(); g.arc(w / 2, w / 2, Math.min(w / 2 - 1, Math.sqrt(Math.min(1, (M.tick - M.final) / 36000)) * .65 * w), 0, 7); g.stroke(); }
-    for (const h of M.stations) if (h.alive) { const [x, y] = at(h.x, h.y), r = 3 + h.level; g.fillStyle = hsl(K.HUES[h.team]); g.fillRect(x - r, y - r, 2 * r, 2 * r); if (M.tick - h.hit < 3 * TICK && M.tick % 30 < 15) { g.strokeStyle = '#fff'; g.strokeRect(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4); } }
-    for (const o of M.ships) { if (o === me || o.down || o.out) continue; const friend = o.team !== null && o.team === M.me.team; if (friend || M.final || M.me.out || M.far(o.s, me.s) < 90) dot(o.s.x, o.s.y, 1 + .22 * o.level, hsl(M.hueOf(o))); }
-    if (!me.down) { const [x, y] = at(me.s.x, me.s.y); g.save(); g.translate(x, y); g.rotate(-me.s.r); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, 3.6); g.lineTo(-4, -3.6); g.fill(); g.restore(); }
+    const w = H.radar.clientWidth, me = seenShip(); if (!w) return; const g = canvas(H.radar, w, w), zoom = M.set.mode === 'team' && M.set.map <= 120 ? 2 : 4, k = zoom / M.half, all = M.final || M.me.out, unit = Math.max(3, w / 48), edge = v => Math.max(-.92, Math.min(.92, v)), off = o => [M.d1(o.x - me.s.x) * k, M.d1(o.y - me.s.y) * k], px = v => w / 2 * (1 + edge(v)), py = v => w / 2 * (1 - edge(v));
+    const size = w * zoom, l = w / 2 - (me.s.x + M.half) / M.full * size, t = w / 2 - (M.half - me.s.y) / M.full * size; for (let x = l - size * Math.ceil(l / size); x < w; x += size) for (let y = t - size * Math.ceil(t / size); y < w; y += size) g.drawImage(V.map, x, y, size, size);       // the map goes on over its edge
+    if (M.final) { const [x, y] = off({ x: 0, y: 0 }); g.strokeStyle = 'rgba(255, 128, 128, .6)'; g.beginPath(); g.arc(w / 2 * (1 + x), w / 2 * (1 - y), Math.sqrt(Math.min(1, (M.tick - M.final) / 36000)) * .65 * size, 0, 7); g.stroke(); }
+    for (const h of M.stations) if (h.alive) {
+      const [x, y] = off(h).map((v, i) => (i ? py(v) : px(v))), r = 1.7 * unit; g.fillStyle = hsl(K.HUES[h.team]); g.fillRect(x - r, y - r, 2 * r, 2 * r); if (M.tick - h.hit < 3 * TICK && M.tick % 30 < 15) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4); }
+      g.strokeStyle = g.fillStyle = '#10141a'; g.lineWidth = .2 * r; g.beginPath(); g.moveTo(x + .5 * r, y - .55 * r); g.lineTo(x - .5 * r, y); g.lineTo(x + .5 * r, y + .55 * r); g.stroke(); for (const [a, b] of [[.5, -.55], [-.5, 0], [.5, .55]]) { g.beginPath(); g.arc(x + a * r, y + b * r, .25 * r, 0, 7); g.fill(); }
+    }
+    g.lineCap = 'round'; for (const o of M.ships) {
+      if (o === me || o.down || o.out) continue; const [x, y] = off(o.s), friend = o.team !== null && o.team === M.me.team; if (!friend && !all && Math.max(Math.abs(x), Math.abs(y)) > 1) continue; const a = px(x), b = py(y), r = unit * .85;
+      g.beginPath(); g.moveTo(a - r, b - r); g.lineTo(a + r, b + r); g.moveTo(a + r, b - r); g.lineTo(a - r, b + r); g.strokeStyle = 'rgba(0, 0, 0, .7)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = hsl(M.hueOf(o)); g.lineWidth = 2; g.stroke();
+    }
+    if (!me.down) { const c = w / 2, r = 1.1 * unit; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(c, c, r, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(c + a * .5 * r, c + b * .5 * r); g.lineTo(c + a * 1.7 * r, c + b * 1.7 * r); } g.stroke(); }
   }
   function frame(t) {
     if (!M) return; V.raf = requestAnimationFrame(frame); if (!viewer.canvas.clientWidth) { V.last = 0; return; }
