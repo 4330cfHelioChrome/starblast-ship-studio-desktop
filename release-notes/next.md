@@ -7,4 +7,7 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
+- **Match…** (in the header of the 3D view): play a **Team** or **Survival** game like those of Starblast.io with a ship series of your choice, against ships that the computer flies. Set the number of teams and bots, the map, lives, gems, ship speed, damage, prices, the size and upgrade cost of the stations and more. It works on phones and tablets too, and in all six languages.
+- **Existing ship series**: Vanilla, Nautic, U-Series, Alien Intrusion, MCST and the other sets of the Ship Index can be played in a match, and **From an existing mod…** in the Series window makes a series of your own from them. The ships are read live from the scripts of their authors and belong to them.
+
 ### Fixes
