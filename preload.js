@@ -2,7 +2,18 @@
 //  - no logo / title at the top, no links to the sister sites, a plain footer;
 //  - "Open file" button, drag and drop of ship files onto the window, files chosen from the File menu;
 // The page's own "Open code" dialog does the reading, so a script with several ships still lets you pick one.
-const { ipcRenderer, webUtils } = require('electron');
+const { ipcRenderer, webUtils, contextBridge } = require('electron');
+
+// ---------- the Series window of the page (its series.js) asks the program (our series.js) ----------
+// The page gets these questions and nothing else; the program checks that every folder and ship it is asked about lies in the ship library.
+(() => {
+  const ask = what => (...a) => ipcRenderer.invoke('series:' + what, ...a), told = new Set(); let step = () => {};
+  ipcRenderer.on('series:changed', () => { for (const f of told) f(); }); ipcRenderer.on('series:progress', (e, p) => step(p));
+  contextBridge.exposeInMainWorld('SeriesBridge', {
+    ...Object.fromEntries(['state', 'create', 'adopt', 'folders', 'open', 'addOpen', 'addFiles', 'numbers', 'order', 'next', 'move', 'drop', 'copyMod', 'reveal', 'where', 'show'].map(k => [k, ask(k)])),
+    exportAll: ask('export'), picture: (...a) => ask('picture')(...a).then(r => (r && r.url) || null), on: f => { told.add(f); }, progress: f => { step = f; },
+  });
+})();
 
 const CSS = `
   header.mast h1, header.mast .mastr, .sitelink, .installbtn { display: none !important; }
@@ -311,7 +322,7 @@ const lib = (() => {
     openMenu(ev.clientX, ev.clientY, [
       { label: isDir ? 'Open folder' : 'Open ship', run: () => (isDir ? (() => { rel = r; search.value = ''; q = ''; res = null; load(); })() : ipcRenderer.invoke('lib:open', r).then(ok => ok && hide())) },
       { label: 'Rename…', run: () => renameDialog(x) },
-      ...(isDir ? [{ label: 'Icon and colour…', run: () => editStyle(x) }] : [{ label: 'Make a copy', run: async () => { const o = await ipcRenderer.invoke('lib:copy', r); if (o.error) fail(o.error); else refresh(); } }]),
+      ...(isDir ? [{ label: 'Icon and colour…', run: () => editStyle(x) }, ...(x.series ? [] : [{ label: 'Make it a ship series', run: async () => { const o = await ipcRenderer.invoke('lib:series', r); if (o.error) fail(o.error); else { hide(); const t = [...document.querySelectorAll('.dtab')].find(b => b.dataset.k === 'series') || document.getElementById('seriesTab'); if (t) t.click(); } } }])] : [{ label: 'Make a copy', run: async () => { const o = await ipcRenderer.invoke('lib:copy', r); if (o.error) fail(o.error); else refresh(); } }]),
       { label: 'Move to…', run: () => moveDialog(x) },
       { label: 'Show in the file manager', run: () => (isDir ? ipcRenderer.send('lib:reveal', r) : ipcRenderer.send('lib:reveal-file', r)) },
       '-', { label: 'Delete…', danger: true, run: () => deleteDialog(x) },
@@ -399,7 +410,7 @@ const lib = (() => {
       const where = q && x.dirRel ? E('span', 'where', ' · ' + x.dirRel) : null;
       if (x.type === 'dir') {
         dirPic(pic, styleOf(x.style, data.defaultStyle));
-        const n = x.ships !== undefined ? ([x.ships ? `${x.ships} ship${x.ships > 1 ? 's' : ''}` : '', x.folders ? `${x.folders} folder${x.folders > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'empty') : 'folder';
+        const n = x.series ? 'ship series' : x.ships !== undefined ? ([x.ships ? `${x.ships} ship${x.ships > 1 ? 's' : ''}` : '', x.folders ? `${x.folders} folder${x.folders > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'empty') : 'folder';
         const dt = E('div', 'dt', n); if (where) dt.append(where); meta.append(E('div', 'nm', x.name), dt); card.title = x.name;
         card.onclick = () => { rel = r; search.value = ''; q = ''; res = null; load(); };
         dropTo(card, r);                                                           // a ship or folder dragged onto a folder card goes into it
