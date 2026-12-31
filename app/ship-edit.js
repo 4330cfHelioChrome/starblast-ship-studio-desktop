@@ -705,6 +705,8 @@ function typespec(ship, model) {
   if (Array.isArray(ship.next)) spec.next = ship.next;
   return spec;
 }
+// a ship as a mod needs it: with the `typespec`, its numbers as they are
+function gameShip(ship) { ship = clone(ship); normalizeMirror(ship); delete ship.typespec; ship.typespec = typespec(ship); return ship; }
 // Code for the modding page (starblast.io/modding.html) that starts a game with these ships: one ship, or a whole series (a list) with its name.
 function modCode(ships, title) {
   const many = Array.isArray(ships), notes = [], names = new Set(), codes = [];
@@ -807,5 +809,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, typespec, toOBJ, toFBX, fileName, clone };
+return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, gameShip, typespec, toOBJ, toFBX, fileName, clone };
 });
