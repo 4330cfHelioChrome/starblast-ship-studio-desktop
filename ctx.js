@@ -4,6 +4,10 @@ module.exports = {
   saveSettings() {},
   wins: new Set(),             // the Studio windows
   docs: new Map(),             // webContents id -> { file, inPlace, dirty }: the file a window is working on
+  docOf() { return {}; },      // (win) -> that entry of `docs`
+  refreshTitle() {},           // (win)
+  createWindow() {},           // ({ from, open: { text, file }, quiet }) a new Studio window
+  front() {},                  // (win) bring it to the front
   buildMenu() {},
   winOf() { return null; },    // (event.sender) -> the Studio window
   focused() { return null; },  // the Studio window the user works in
