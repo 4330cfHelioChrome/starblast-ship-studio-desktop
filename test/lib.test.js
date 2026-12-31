@@ -83,3 +83,14 @@ test('safeFileName and copyName', () => {
   assert.equal(safeFileName('New name', 'a.txt'), 'New name.txt'); assert.equal(safeFileName('x.js', 'a.txt'), 'x.js'); assert.equal(safeFileName('', 'a.txt'), null); assert.equal(safeFileName('a/b', 'a.txt'), null); assert.equal(safeFileName('con', 'a.txt'), null);
   assert.equal(copyName('/d', 'ship.txt', () => false), 'ship copy.txt'); assert.equal(copyName('/d', 'ship.txt', p => /ship copy( 2)?\.txt$/.test(p)), 'ship copy 3.txt'); assert.equal(stemOf('a.b.txt'), 'a.b');
 });
+test('link: the MCP server can only ask for a ship file to be shown', async () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), net = require('net'), link = require('../link.js');
+  assert.equal(link.address('C:\\Users\\Ann', 'win32'), '\\\\.\\pipe\\starblast-ship-studio-a3bcdca9e45b'); assert.equal(link.address('/home/ann', 'linux').replace(/\\/g, '/'), '/home/ann/.starblast-ship-studio.sock');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'link-')), ship = path.join(dir, 'A.txt'), at = process.platform === 'win32' ? '\\\\.\\pipe\\ship-studio-test-' + process.pid : path.join(dir, 's.sock'); fs.writeFileSync(ship, 'x'); fs.writeFileSync(path.join(dir, 'A.js'), 'x');
+  for (const bad of [null, 5, 'A.txt', dir, path.join(dir, 'A.js'), path.join(dir, 'none.txt'), '\\\\host\\share\\A.txt', '//host/share/A.txt']) assert.equal(link.shipFile(bad), null, String(bad));
+  const seen = [], server = link.listen(async (f, front) => { seen.push([f, front]); return { shown: true }; }, at); await new Promise(ok => server.on('listening', ok));
+  const ask = line => new Promise((ok, no) => { let t = ''; const c = net.connect(at, () => c.write(line + '\n')); c.on('data', d => { t += d; }).on('end', () => ok(JSON.parse(t))).on('error', no); });
+  assert.deepEqual(await ask(JSON.stringify({ show: ship, front: true })), { shown: true }); assert.deepEqual(seen, [[ship, true]]);
+  assert.equal((await ask(JSON.stringify({ show: '/etc/passwd' }))).shown, false); assert.equal((await ask('nonsense')).shown, false); assert.equal(seen.length, 1);
+  await new Promise(ok => server.close(ok)); fs.rmSync(dir, { recursive: true, force: true });
+});
