@@ -66,10 +66,31 @@
     const o = { ...ship }; const vl = ShipParse.viewLasers(ship); delete o.typespec; if (vl) o.lasers = vl;
     return ShipParse.compactCoffee('return ' + js2coffee.build('model=' + JSON5.stringify(o)).code);
   };
+  const plain = ship => { const o = JSON.parse(JSON.stringify(ship)), vl = ShipParse.viewLasers(ship); delete o.typespec; if (vl) o.lasers = vl; return o; };
+  const place = (ship, n) => { const o = { ...ship, level: n.level, model: n.model }; if (n.next) o.next = n.next; else delete o.next; return o; };
+  window.readShip = async text => { try { const s = await shipOf(text); return s ? { ship: plain(s) } : { error: 'not a ship' }; } catch (e) { return { error: String(e && e.message || e) }; } };
+  // every ship of a file: { name, level, code }
+  window.shipsOf = async function (text) {
+    const d = ShipParse.detectCode(text), list = d.kind === 'json' || d.kind === 'mod' ? d.ships.map(s => s.ship) : [await shipOf(text)].filter(Boolean);
+    return list.map(s => ({ name: s.name, level: s.level, code: d.kind === 'editor' ? text : toEditorCode(s) }));
+  };
+  // The code with another tier, model and list of upgrades. Only these words change (the comments and the layout stay); if that does not give exactly the right ship, the code is written anew.
+  const same = (a, b) => { const sort = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sort(v[k])])) : Array.isArray(v) ? v.map(sort) : v); return JSON.stringify(sort(a)) === JSON.stringify(sort(b)); };
+  window.renumber = async function (text, n) {
+    const old = await shipOf(text); if (!old) return {}; const want = plain(place(old, n)), d = ShipParse.detectCode(text); if (same(plain(old), want)) return { text };
+    if (d.kind === 'editor') {
+      const NEXT = /(^|[\s,{])(["']?next["']?\s*:\s*)\[[^\]]*\]/, num = k => new RegExp(`((?:^|[\\s,{])["']?${k}["']?\\s*:\\s*)-?\\d+(?:\\.\\d+)?`); let t = text.replace(num('level'), `$1${n.level}`).replace(num('model'), `$1${n.model}`);
+      if (n.next) t = NEXT.test(t) ? t.replace(NEXT, `$1$2[${n.next}]`) : t.replace(/^([ \t]*)(["']?)model\2(\s*:\s*\d+[ \t]*)(,?)/m, (m, pad, q, v, c) => `${m}\n${pad}${q}next${q}: [${n.next}]${c}`); else t = t.replace(/^[ \t]*["']?next["']?\s*:\s*\[[^\]]*\][ \t]*,?[ \t]*\r?\n/m, '');
+      try { if (same(plain(await shipOf(t)), want)) return { text: t }; } catch (e) {}
+    }
+    return { text: toEditorCode(want) };
+  };
+  window.seriesCode = (ships, name) => ShipEdit.modCode(ships, name);
   // the files of one ship in the formats asked for: [{ suffix, b64 }]
-  window.exportShip = async function (text, formats, stem) {
+  window.exportShip = async function (text, formats, stem, numbers) {                         // numbers: { level, model, next } of its place in a series
     try {
-      const d = ShipParse.detectCode(text), ship = await shipOf(text); if (!ship) return { error: 'not a ship' };
+      const d = ShipParse.detectCode(text); let ship = await shipOf(text); if (!ship) return { error: 'not a ship' };
+      if (numbers) { text = (await window.renumber(text, numbers)).text; ship = place(ship, numbers); }
       const files = [], add = (suffix, data) => files.push({ suffix, b64: b64(data) });
       for (const f of formats) {
         if (f === 'mod') add('_mod.js', ShipEdit.modCode(ship));
