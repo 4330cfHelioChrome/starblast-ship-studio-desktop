@@ -220,6 +220,8 @@
   // The highlight of a ship whose shield was hit (o.glint: the ticks it has left, GLINT at the hit). The game lets it drop out at random up to 60 times a second; that flickered too much here, so it
   // stays on for 0.3 seconds, goes out twice for a moment and then for good. A new hit starts it again, so under fast fire it simply stays on.
   // One tick; o.lit is how bright it is now. calm: for people who asked their system for less motion it fades evenly and does not flicker.
+  // A ship that has just come back cannot be hit: as in the game its highlight is on and off for a quarter of a second each while that lasts (left: the ticks it still has). calm: it stays half lit.
+  const guard = (left, calm = false) => (left <= 0 ? 0 : calm ? .5 : left % 30 >= 15 ? 1 : 0);
   const GLINT = 38, OUT = [[18, 23], [29, 34]];                  // ticks after the hit
   function glint(o, calm = false) {
     if (!(o.glint > 0)) { o.lit = 0; return 0; }
@@ -260,7 +262,7 @@
     });
     return { vertices: P.map(v => v.map(x => x / big)), faces: F.map(i => ({ i, tex: 3 })), flames: [] };
   }
-  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, burn, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint, GLINT };
+  return { TICK, THICK, leastShot, lifeOf, stat, params, armour, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, burn, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, strike, grindDamage, rock, extent, boulder, glint, guard, GLINT };
 });
 
 /* ---------- the page ---------- */
@@ -678,7 +680,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     gemTick(); F.podShots = F.podShots.filter(fly);
     if (F.tick % 60 === 0) F.hurt.forEach((w, k) => { if (w.back && w.back < F.tick) F.hurt.delete(k); });
     F.shots = F.shots.filter(fly); if (F.duel) settle(); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
-    for (const o of [F, F.duel]) if (o) C.glint(o, calm.matches);
+    for (const o of [F, F.duel]) if (o) { C.glint(o, calm.matches); const left = F.duel ? F.duel.wait : F.safe; if (left > 0) o.lit = C.guard(left, calm.matches); }
     for (const q of F.sparks) q.age += 1 / C.TICK;
     F.sparks = F.sparks.filter(q => q.age < q.life); if (F.sparks.length > 1500) F.sparks.splice(0, F.sparks.length - 1500);
     for (const l of F.lights) l.power *= .9;
@@ -690,7 +692,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     // the picture falls between two ticks: everything is drawn where it was at that moment, so it moves evenly on every screen
     const m = F.mix, o = F.was || { x: F.s.x, y: F.s.y, r: F.s.r, cx: F.cam.x, cy: F.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / C.TICK, then = q => ({ ...q, age: Math.max(0, q.age - late) });
     const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfNow(), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
-    const items = F.down || F.safe > 0 && F.safe % 16 < 6 ? [] : [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, lit: F.lit, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
+    const items = F.down ? [] : [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, lit: F.lit, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     const d = F.duel, e = d && (d.was || d.s), bars = [];
     if (d && !d.down) { const x = mid(e.x, d.s.x), y = mid(e.y, d.s.y); items.push({ model: d.model, x, y, r: e.r + C.wrap(d.s.r - e.r) * m, k: d.model.unit, lean: d.lean, lit: d.lit, flame: d.flame * (.92 + .08 * Math.random()), rival: true }); bars.push({ x, y, wide: Math.max(1.6, d.hull.reach), hue: 0, shield: d.shield / d.arm.full, gems: d.gems / d.cargo }); }
