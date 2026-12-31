@@ -3,9 +3,9 @@
 // Units: ship data numbers are the editor's (model units = data * 0.01 * scale). A model vertex is [L, F, A] = (data y, data x, data z).
 
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.ShipEdit = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(() => require('./model.js'));
+  else root.ShipEdit = factory(() => root.ShipModel);
+})(typeof self !== 'undefined' ? self : this, function (shipModel) {
 
 const GROUPS = { bodies: 'body', wings: 'wing', tori: 'torus' };
 const r2 = x => Math.round(x * 100) / 100;
@@ -683,16 +683,42 @@ function fmtField(t, v) {
 // ---------- exporters ----------
 function fileName(ship, ext) { return (String(ship && ship.name || 'ship').replace(/[^\w.-]+/g, '_') || 'ship') + ext; }
 
-// Modding code: the ship as the JSON string a mod lists in `ships` (as in the game's own modding examples).
-function modCode(ship) {
-  ship = clone(ship); normalizeMirror(ship);
-  const json = JSON.stringify(ship);
-  const free = parts(ship).filter(p => (p.group === 'bodies' || p.group === 'wings') && ship[p.group][p.key].mirror === false).map(p => p.key);
-  const note = free.length ? `// NOTE: ${free.join(', ')} ${free.length > 1 ? 'have' : 'has'} "mirror": false (a Studio setting). The game ignores it and still mirrors wings and off-center bodies,\n// so these parts will appear on both sides in the game.\n` : '';
-  return `// Ship "${String(ship.name || 'Ship').replace(/[\r\n]/g, ' ')}", exported from Starblast Ship Studio.\n` + note +
-    `// Paste this into a mod's code (starblast.io/modding.html), or add the string to the \`ships\` list of an existing mod.\n` +
-    `var ship_code = ${JSON.stringify(json)};\n\n` +
-    `this.options = {\n  root_mode: "survival",\n  ships: [ship_code],\n  reset_tree: true,\n  max_players: 10\n};\n\n` +
+// What the game itself needs beside the drawing of a ship, and what the "Mod Export" of the ship editor adds: the `typespec`. A ship without it is left out of a game.
+// shape: how far the ship reaches in 50 directions (0 = ahead), lasers: the cannons where they really are; both in the units of the game's map. The rules are those of the editor's
+// compiler, written anew here (December 2026).
+function typespec(ship, model) {
+  model = model || shipModel().build(ship);
+  const three = x => Math.round(x * 1000) / 1000, num = (x, d = 0) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? Number(x) : d), two = x => (Array.isArray(x) ? (x.length > 1 ? x.slice(0, 2) : [x[0], x[0]]) : [num(x), num(x)]);
+  const N = 50, shape = new Array(N).fill(0), V = model.vertices;
+  const point = (x, y) => { const i = Math.round((Math.atan2(y, -x) / (2 * Math.PI) + 1) * N) % N; shape[i] = Math.max(shape[i], Math.hypot(x, y)); };
+  for (const f of model.faces) for (let e = 0; e < 3; e++) { const a = V[f.i[e]], b = V[f.i[(e + 1) % 3]]; for (let k = 0; k < 100; k++) { const t = k / 100; point(a[0] * t + b[0] * (1 - t), a[1] * t + b[1] * (1 - t)); } }
+  const size = num(ship.size, 1), k = .02 * size, lasers = [];
+  const gun = (x, y, z, angle, l, spread) => lasers.push({ x: three(x * k), y: three(y * k), z: three(z * k), angle: three(angle), damage: two(l.damage), rate: num(l.rate, 1), type: num(l.type, 1), speed: two(l.speed), number: num(l.number, 1), spread: num(spread), error: num(l.error), recoil: num(l.recoil) });
+  for (const l of Array.isArray(ship.lasers) ? ship.lasers : []) gun(num(l.x), num(l.y), num(l.z), num(l.angle), l, l.spread);
+  for (const key of Object.keys(ship.bodies || {})) {
+    const b = ship.bodies[key]; if (!b || !b.laser) continue;
+    const P = b.position || {}, py = [].concat(P.y === undefined ? 0 : P.y).map(v => num(v)), px = [].concat(P.x === undefined ? 0 : P.x), i = py.indexOf(Math.min(...py)), o = { x: 0, y: 0, z: 0, ...b.offset }, a = num(b.angle) * Math.PI / 180, x0 = num(px[i]);
+    const x = num(o.x) + x0 * Math.cos(a) + py[i] * Math.sin(a), y = num(o.y) + py[i] * Math.cos(a) - x0 * Math.sin(a);
+    gun(x, y, num(o.z), num(b.angle), b.laser, b.laser.angle); if (num(o.x) !== 0) gun(-x, y, num(o.z), -num(b.angle), b.laser, b.laser.angle);
+  }
+  const spec = { name: ship.name, level: ship.level, model: ship.model, code: 100 * ship.level + ship.model, specs: ship.specs, shape: shape.map(r => three(r * 2 * size)), lasers, radius: three(Math.max(...shape) * 2 * size) };
+  if (Array.isArray(ship.next)) spec.next = ship.next;
+  return spec;
+}
+// Code for the modding page (starblast.io/modding.html) that starts a game with these ships: one ship, or a whole series (a list) with its name.
+function modCode(ships, title) {
+  const many = Array.isArray(ships), notes = [], names = new Set(), codes = [];
+  const list = (many ? ships : [ships]).map(ship => {
+    ship = clone(ship); normalizeMirror(ship); delete ship.typespec; for (const k of ['level', 'model']) ship[k] = Math.round(Number(ship[k])) || 1;
+    const free = parts(ship).filter(p => (p.group === 'bodies' || p.group === 'wings') && ship[p.group][p.key].mirror === false).map(p => p.key.replace(/[\r\n\u2028\u2029]/g, ' ')), named = String(ship.name || 'Ship').replace(/[\r\n\u2028\u2029]/g, ' ');
+    if (free.length) notes.push(`// NOTE: ${(many ? named + ': ' : '') + free.join(', ')} ${free.length > 1 ? 'have' : 'has'} "mirror": false (a Studio setting). The game ignores it and still mirrors wings and off-center bodies,\n// so these parts will appear on both sides in the game.\n`);
+    ship.typespec = typespec(ship); const code = ship.typespec.code; codes.push(code); let v = many ? 'ship_' + code : 'ship_code'; for (let n = 2; names.has(v); n++) v = `ship_${code}_${n}`; names.add(v);
+    return (many ? `// ${named}\n` : '') + `var ${v} = ${JSON.stringify(JSON.stringify(ship)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')};\n`;
+  });
+  const first = Math.min(...codes), head = many ? `// Ship series "${String(title || 'Series').replace(/[\r\n\u2028\u2029]/g, ' ')}": ${list.length} ship${list.length === 1 ? '' : 's'}, exported from Starblast Ship Studio.\n`
+    : `// Ship "${String(ships.name || 'Ship').replace(/[\r\n\u2028\u2029]/g, ' ')}", exported from Starblast Ship Studio.\n`;
+  return head + notes.join('') + `// Paste this into a mod's code (starblast.io/modding.html), or add the string${many ? 's' : ''} to the \`ships\` list of an existing mod.\n` + list.join('') +
+    `\nthis.options = {\n  root_mode: "survival",\n  ships: [${[...names].join(', ')}],\n  reset_tree: true,\n${first === 101 ? '' : `  starting_ship: ${first},\n`}  max_players: 10\n};\n\n` +
     `this.tick = function (game) {\n  // your mod code here\n};\n`;
 }
 
@@ -781,5 +807,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, toOBJ, toFBX, fileName, clone };
+return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, typespec, toOBJ, toFBX, fileName, clone };
 });
