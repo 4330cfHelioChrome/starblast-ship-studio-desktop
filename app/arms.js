@@ -20,10 +20,10 @@
   const KINDS = Object.keys(TYPES), MOST = 200, POP = 30;           // weapons out at once; ticks a weapon takes to grow to its size
   const SEE = 45, CONE = 1.2;                                     // how far a rocket sees a target, and how far to the side (radians)
 
-  // s: the ship, size: its radius. A rocket starts at the ship and with its speed; a mine is laid behind it and comes to rest within a second.
-  function make(type, s, size, id = 0) {
-    const t = TYPES[type], back = t.still ? size + t.wide : 0;
-    return { type, t, id, x: s.x - back * Math.cos(s.r), y: s.y - back * Math.sin(s.r), vx: s.vx, vy: s.vy, r: s.r, to: s.r, shield: t.shield, age: 0 };
+  // s: the ship. Every weapon starts at its middle and with its speed; a mine comes out under it and comes to rest within a second.
+  function make(type, s, id = 0) {
+    const t = TYPES[type];
+    return { type, t, id, x: s.x, y: s.y, vx: s.vx, vy: s.vy, r: s.r, to: s.r, shield: t.shield, age: 0 };
   }
   const armed = w => w.age >= w.t.delay * TICK;
   const spent = w => w.shield <= 0 || w.age >= w.t.life * TICK;     // shot down, or out for too long: it goes off
