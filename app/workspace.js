@@ -1922,5 +1922,5 @@ const Workspace = (() => {
   }
   // for the status bar: what the 3D view is doing now
   const uiState = () => ({ edit: !!edit, ring: !!(edit && (edit.secs.length || edit.pt)), op: op ? (op.ref ? 'ref' : op.type) : null, rings: !!(op && op.rings), cut: !!cut, tool, sel: sel.length, prop: propOn, name: sel.length === 1 ? E.split(sel[0])[1] : '' });
-  return { init, loaded, build, ship: () => ship, flush, codeFocus, pending: () => pendingGen, hasHidden: () => hidden.size > 0, uiState };
+  return { init, loaded, select: list => setSel(list), build, ship: () => ship, flush, codeFocus, pending: () => pendingGen, hasHidden: () => hidden.size > 0, uiState };
 })();
