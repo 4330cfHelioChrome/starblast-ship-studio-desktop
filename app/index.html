@@ -8,12 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mybki8mt"><script src="model.js?v=mybki8mt"></script><script src="parse.js?v=mybki8mt"></script><script src="textures.js?v=mybki8mt"></script><script src="editor.js?v=mybki8mt"></script><script src="ship-edit.js?v=mybki8mt"></script><script src="templates.js?v=mybki8mt"></script><script src="gif.js?v=mybki8mt"></script><script src="dock.js?v=mybki8mt"></script><script src="flight.js?v=mybki8mt"></script><script src="aliens.js?v=mybki8mt"></script><script src="pods.js?v=mybki8mt"></script><script src="duel.js?v=mybki8mt"></script><script src="arms.js?v=mybki8mt"></script><script src="gems.js?v=mybki8mt"></script>
-<script src="series.js?v=mybki8mt"></script>
-<script src="sets.js?v=mybki8mt"></script>
-<script src="mods.js?v=mybki8mt"></script>
-<script src="match.js?v=mybki8mt"></script>
-<script src="match-ui.js?v=mybki8mt"></script><script src="workspace.js?v=mybki8mt"></script><script src="aibuild.js?v=mybki8mt"></script><script src="ui.js?v=mybki8mt"></script><script src="lang.js?v=mybki8mt"></script><script src="i18n.js?v=mybki8mt"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mybsvs5e"><script src="model.js?v=mybsvs5e"></script><script src="parse.js?v=mybsvs5e"></script><script src="textures.js?v=mybsvs5e"></script><script src="editor.js?v=mybsvs5e"></script><script src="ship-edit.js?v=mybsvs5e"></script><script src="templates.js?v=mybsvs5e"></script><script src="gif.js?v=mybsvs5e"></script><script src="dock.js?v=mybsvs5e"></script><script src="flight.js?v=mybsvs5e"></script><script src="aliens.js?v=mybsvs5e"></script><script src="pods.js?v=mybsvs5e"></script><script src="duel.js?v=mybsvs5e"></script><script src="arms.js?v=mybsvs5e"></script><script src="gems.js?v=mybsvs5e"></script>
+<script src="series.js?v=mybsvs5e"></script>
+<script src="sets.js?v=mybsvs5e"></script>
+<script src="mods.js?v=mybsvs5e"></script>
+<script src="modes.js?v=mybsvs5e"></script>
+<script src="match.js?v=mybsvs5e"></script>
+<script src="match-ui.js?v=mybsvs5e"></script><script src="workspace.js?v=mybsvs5e"></script><script src="aibuild.js?v=mybsvs5e"></script><script src="ui.js?v=mybsvs5e"></script><script src="lang.js?v=mybsvs5e"></script><script src="i18n.js?v=mybsvs5e"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -1705,8 +1706,9 @@ async function shipToCode(ship) {                       // the editor's CoffeeSc
 Workspace.init({ markSaved, viewer, getCode: () => $('codeText').value, setCode, toCode: shipToCode, showShip, setCodeText, codeReady, toCodeSync, status: t => { $('codeStatus').textContent = t; } });
 StudioFlight.init({ series: () => (window.StudioSeries ? StudioSeries.tree() : null), viewer, front: () => pane('model'), run: runEditorCode, getShip: Workspace.ship, pick: title => openFind(true, typeof title === 'string' ? title : undefined) });
 StudioSets.init({ index: indexData, live: async (set, ship) => { const r = await liveObject(set, ship); return { ...r, ship: FlightCore.sized(r.ship, ShipModel.build) }; } });
-StudioMatch.init({ viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
-StudioMods.init({ own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship, read: readPasted, compile: ShipEdit.gameShip, script: async f => { const r = await fetch(PMGL_URL + f); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); } });
+const modScript = async f => { const r = await fetch(PMGL_URL + f); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };           // a mod as text: it is never run
+StudioMatch.init({ script: modScript, viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
+StudioMods.init({ own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship, read: readPasted, compile: ShipEdit.gameShip, script: modScript });
 // the desktop program shows here what an AI builds (see mcp/): code that differs from what was last loaded or saved is the user's and is never replaced
 AiBuild.init({ viewer, read: async text => { const s = { ...(await readPasted(text)).ships[0].ship }; delete s.typespec; return s; }, text: () => $('codeText').value, busy: () => Workspace.pending() || $('codeText').value !== clean, done: async (text, fit) => { await setCode(text, !fit); markSaved(); } });
 StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
