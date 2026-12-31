@@ -55,9 +55,8 @@
   const fire = t => -1 + Math.sqrt(1 + 1.5 * t.area);
   const body = w => ({ x: w.x, y: w.y, r: 0, k: 1, radii: new Array(8).fill(Math.max(.6, w.t.wide)), reach: Math.max(.6, w.t.wide), arm: w });      // what a shot of an enemy can hit
   const grown = w => Math.sqrt(Math.min(1, w.age / POP));
-  // how a mine rocks where it lies (radians), and whether its light is on: half a second on, half a second off once it is armed, dark before
+  // how a mine rocks where it lies (radians)
   const rock = w => { const q = (every, k) => .25 * Math.sin(2 * Math.PI * (w.age / TICK / every + w.id * k)); return { r: q(8.6, .37), lean: { x: q(9.2, .61), y: q(9.9, .83) } }; };
-  const light = (w, calm) => (!w.t.still || !armed(w) ? 0 : calm ? .5 : w.age % 60 < 30 ? 1 : 0);
 
   // The code of the models in the text of the game's page, as the body of a function. The propelled weapons are plain objects; the spikes of a mine are added by loops after its object.
   function find(text) {
@@ -72,7 +71,7 @@
   const ball = r => { const a = Array.from({ length: 9 }, (_, k) => Math.PI * k / 8); return tube(a.map(x => -r * Math.cos(x)), a.map(x => r * Math.sin(x)), [4, 63, 3, 3, 63, 4]); };
   const dart = (l, w, size) => ({ size, bodies: { main: { ...tube([-l, -.75 * l, .7 * l, l, .9 * l], [0, w, w, .8 * w, 0], [63, 3, 4, 17]), propeller: true } } });
   const plain = { rocket: dart(60, 18, 1), missile: dart(90, 24, 1), torpedo: dart(95, 18, 1.5), mine: { size: .7, bodies: { main: ball(95) } }, heavy: { size: 1.05, bodies: { main: ball(100) } } };
-  return { TYPES, KINDS, MOST, SEE, make, armed, spent, target, step, contact, harm, gap, push, fire, body, grown, rock, light, find, plain };
+  return { TYPES, KINDS, MOST, SEE, make, armed, spent, target, step, contact, harm, gap, push, fire, body, grown, rock, find, plain };
 });
 
 /* ---------- the page: the models, read live ---------- */
