@@ -56,6 +56,8 @@ function guard(win) {                                                       // a
 }
 
 function titleOf(win) { const d = docOf(win); return `${d.dirty ? '• ' : ''}${d.file ? path.basename(d.file) : 'Untitled'} — Starblast Ship Studio`; }
+ctx.docOf = docOf; ctx.refreshTitle = win => refreshTitle(win); ctx.createWindow = o => createWindow(o);
+ctx.front = win => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
 function refreshTitle(win) { if (win && !win.isDestroyed()) win.setTitle(titleOf(win)); }
 
 function createWindow(opts = {}) {
@@ -70,11 +72,11 @@ function createWindow(opts = {}) {
   });
   ctx.wins.add(win); lastFocused = win;
   if (first && S().maximized) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => (opts.quiet ? win.showInactive() : win.show()));
   win.on('focus', () => { lastFocused = win; });
   win.on('close', () => { if (ctx.wins.size === 1) { S().maximized = win.isMaximized(); if (!win.isMaximized() && !win.isMinimized()) S().bounds = win.getBounds(); ctx.saveSettings(); } });
   const id = win.webContents.id;
-  win.on('closed', () => { ctx.wins.delete(win); ctx.docs.delete(id); autoClear(id); if (lastFocused === win) lastFocused = null; if (!ctx.wins.size) require('./library.js').closeThumbs(); });
+  win.on('closed', () => { const d = ctx.docs.get(id); if (d && d.ai && d.file) require('./link.js').closed.add(d.file); ctx.wins.delete(win); ctx.docs.delete(id); autoClear(id); if (lastFocused === win) lastFocused = null; if (!ctx.wins.size) require('./library.js').closeThumbs(); });
   guard(win);
   win.webContents.on('page-title-updated', e => e.preventDefault());       // the title is made here: file name + a dot when there are unsaved changes
   // closing or reloading with changes that were not saved: the page asks (Electron needs this handler, or the window just would not close)
@@ -96,7 +98,7 @@ function createWindow(opts = {}) {
 }
 
 /* ---------- the document of a window: its file, and whether it has unsaved changes ---------- */
-ipcMain.on('doc:dirty', (e, dirty) => { const w = ctx.winOf(e.sender); if (!w) return; docOf(w).dirty = !!dirty; refreshTitle(w); if (!dirty) autoClear(e.sender.id); });
+ipcMain.on('doc:dirty', (e, dirty) => { const w = ctx.winOf(e.sender); if (!w) return; docOf(w).dirty = !!dirty; docOf(w).ready = true; refreshTitle(w); if (!dirty) autoClear(e.sender.id); });
 ipcMain.on('app-version', e => { e.returnValue = app.getVersion(); });
 
 /* ---------- autosave: unsaved work is kept in a recovery file; it goes away when the ship is saved or the window is closed on purpose ---------- */
@@ -111,11 +113,11 @@ function autoTake() {                                                         //
 ipcMain.on('autosave:put', (e, text) => { if (typeof text === 'string' && text.length < MAX_FILE_AUTO) autoPut(e.sender.id, text); });
 const MAX_FILE_AUTO = 5 * 1024 * 1024;
 ipcMain.on('doc:opened', (e, same) => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.inPlace = !!same && !!d.file; refreshTitle(w); if (d.file && !same) ctx.toast(w, 'This file was converted to ship editor code: Save asks where to put it.'); });
-ipcMain.on('doc:new', e => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.file = null; d.inPlace = false; refreshTitle(w); });
+ipcMain.on('doc:new', e => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.file = null; d.inPlace = false; d.ai = false; refreshTitle(w); });
 
 const MAX_FILE = 5 * 1024 * 1024;
 function addRecent(file) { S().recent = pushRecent(S().recent, file); ctx.saveSettings(); buildMenu(); }
-function sendOpen(win, o) { if (win && !win.isDestroyed()) { const d = docOf(win); d.file = o.file || null; d.inPlace = false; refreshTitle(win); win.webContents.send('open-text', { text: o.text, file: o.file || null }); if (win.isMinimized()) win.restore(); win.focus(); } }
+function sendOpen(win, o) { if (win && !win.isDestroyed()) { const d = docOf(win); d.file = o.file || null; d.inPlace = false; d.ai = false; refreshTitle(win); win.webContents.send('open-text', { text: o.text, file: o.file || null }); if (win.isMinimized()) win.restore(); win.focus(); } }
 // Something is going to replace the ship in `win`. If it has unsaved changes, ask what to do. -> a window to put it in, or null (cancelled)
 function windowForOpen(win) {
   if (!win) return createWindow();
@@ -338,6 +340,7 @@ app.whenReady().then(() => {
   require('./cache.js').init();
   require('./library.js').init();
   require('./settings.js').init();
+  if (!process.env.ELECTRON_USER_DATA || process.env.SHIP_STUDIO_LINK) require('./link.js').init();      // ships that an AI builds with the MCP server are shown here
   buildMenu();
   const f = fileFromArgv(process.argv);                                     // started with a ship file (Open with ...)
   const rec = autoTake();
