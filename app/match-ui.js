@@ -209,7 +209,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   const bar = (name, cls) => { const d = el('div', 'fhbar'), dt = el('dt', '', name), dd = el('dd'), i = el('i', cls); d.append(dt, dd, i); return { d, dt, dd, i }; };
   function page() {                                             // the parts of the page, made at the first match
     if (hud) return; hud = el('div', 'flighthud matchhud'); hud.hidden = true; H.root = hud; H.names = el('canvas', 'mnames'); H.names.setAttribute('aria-hidden', 'true');
-    H.top = el('div', 'mhead'); H.left = el('div', 'mleft'); H.info = el('div', 'minfo'); H.arms = el('div', 'marms'); H.news = el('div', 'mnews'); H.news.setAttribute('role', 'status'); H.offer = el('div', 'moffer'); const mid = el('div', 'mmid'); mid.append(H.offer, H.news);
+    H.top = el('div', 'mhead'); H.left = el('div', 'mleft'); H.info = el('div', 'minfo'); H.arms = el('div', 'marms'); H.news = el('div', 'mnews'); H.news.setAttribute('role', 'status'); H.offer = el('div', 'moffer mcards'); const mid = el('div', 'mmid'); mid.append(H.offer, H.news);
     const side = el('div', 'mside'), btns = el('div', 'mbtns'), mk = (text, tip, f) => { const b = el('button', '', text); b.title = tip; b.onclick = () => { f(); if (M) viewer.canvas.focus({ preventScroll: true }); }; btns.append(b); return b; };
     H.up = mk('Upgrades', 'The eight stats of the ship (keys 1 to 8)', () => H.stats.classList.toggle('open')); H.tab = mk('Scores', 'The teams and their players, one after the other (Tab)', () => turn()); mk('Menu', 'Pause, new settings, leave (Esc)', () => pause()); H.radar = el('canvas', 'mradar'); H.radar.setAttribute('aria-label', 'Radar'); H.board = el('div', 'mboard'); H.board.title = 'The teams and their players, one after the other (Tab)'; H.board.onclick = () => { turn(); viewer.canvas.focus({ preventScroll: true }); }; side.append(btns, H.board, H.radar);
     H.fig = el('dl', 'fhfig'); H.ship = el('div', 'mship'); H.shipName = raw('b'); H.lives = el('span', 'dim'); H.ship.append(H.shipName, H.lives); H.shield = bar('Shield', 'bsh'); H.gems = bar('Gems', 'bgem'); H.energy = bar('Energy', 'ben'); H.arm = bar('Rocket', 'barm'); H.score = raw('b', 'mscore'); H.fig.append(H.score, H.ship, H.shield.d, H.energy.d, H.gems.d); H.left.append(H.fig, H.info, H.arms); H.top.append(H.left, mid, side);
@@ -242,7 +242,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   const order = () => { const own = M.me.team; return [...M.stations].sort((a, b) => (b.team === own) - (a.team === own) || a.team - b.team); }, pages = () => (M.set.mode === 'team' ? M.stations.length : 1);
   function turn() { V.page = V.page + 1 >= pages() ? -1 : V.page + 1; V.boardAt = 0; board(); }
   const icons = new WeakMap();
-  function icon(o) {                                            // a ship seen from above, in the color of its team
+  function icon(o) {                                            // the outline of a ship or weapon seen from above
     if (icons.has(o.model)) return icons.get(o.model); const c = document.createElement('canvas'), n = c.width = c.height = 96, g = c.getContext('2d'), P = o.model.vertices; let r = 1e-6; for (const v of P) r = Math.max(r, Math.abs(v[0]), Math.abs(v[1])); const k = .48 * n / r; g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = .6;
     for (const f of o.model.faces) { g.beginPath(); f.i.forEach((a, q) => g[q ? 'lineTo' : 'moveTo'](n / 2 - P[a][1] * k, n / 2 - P[a][0] * k)); g.closePath(); g.fill(); g.stroke(); } const u = c.toDataURL(); icons.set(o.model, u); return u;
   }
@@ -262,11 +262,15 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       box.append(c, n, raw('b', 'warn', '▲')); const row = el('div', 'mbl'); row.append(g, raw('b', '', 'Lv' + h.level)); const st = el('div', 'mbst'); st.append(box, row); out.push(st); plan(h, c);
     } else out.push(el('p', 'dim', 'Station destroyed')); const list = el('div', 'mbp'); list.append(...S.map(o => player(o))); out.push(list); H.board.replaceChildren(...out);
   }
-  function dock(again) {                                        // in the depot: credits, the weapon store, healing
-    const me = M.me; if (!me.dock) return; H.dock.hidden = false; const key = me.credits + '|' + JSON.stringify(me.ammo) + me.heal + Math.ceil(me.stay / TICK); if (again && V.dock === key) return; V.dock = key;
-    const head = el('div', 'mdhead'), out = el('button', 'go', 'Leave the depot'); out.title = 'Enter'; out.onclick = undock; head.append(el('b', '', 'Depot'), el('span', '', fill('Credits: {0}', me.credits)), el('span', 'dim', fill('You can stay {0} s', Math.ceil(me.stay / TICK)))); const list = el('div', 'mstore');
-    for (const [type, price, n] of K.STORE) { const b = el('button'); b.append(el('span', '', W.TYPES[type].name), raw('span', 'n', ` × ${n}`), raw('small', '', ` ${price}${me.ammo[type] ? ' · ✓ ' + me.ammo[type] : ''}`)); b.disabled = me.credits < price; b.onclick = () => { M.buy(me, type); dock(); }; list.append(b); }
-    if (M.set.healing) { const l = el('label', 'chk'), i = el('input'); i.type = 'checkbox'; i.checked = me.heal; i.onchange = () => { me.heal = i.checked; }; l.append(i, ' ', el('span', '', 'My shots heal friends and the station')); list.append(l); } H.dock.replaceChildren(head, list, out);
+  function dock(again) {                                        // in the depot: credits, the weapon store, healing. It is built once and then only changed, so that a click never meets a new button
+    const me = M.me; if (!me.dock) return; H.dock.hidden = false; H.dock.style.setProperty('--c', hsl(M.hueOf(me), 70, 72));
+    if (!again || !V.store) {
+      const S = V.store = { credits: el('span'), stay: el('span', 'dim'), items: [] }, head = el('div', 'mdhead'), out = el('button', 'go', 'Leave the depot'), list = el('div', 'mstore mcards'), foot = el('div', 'mdfoot'); out.title = 'Enter'; out.onclick = undock; head.append(el('b', '', 'Depot'), S.credits, S.stay);
+      for (const [type, price, n] of K.STORE) { const b = el('button'), p = raw('i'), own = raw('em'); b.append(p, own, el('span', 'nm', W.TYPES[type].name), raw('span', 'n', '× ' + n), raw('span', 'pr', '◆ ' + price)); b.onclick = () => { M.buy(me, type); dock(true); }; S.items.push({ type, price, b, p, own }); list.append(b); }
+      if (M.set.healing) { const l = el('label', 'chk'), i = el('input'); i.type = 'checkbox'; i.checked = me.heal; i.onchange = () => { me.heal = i.checked; }; l.append(i, ' ', el('span', '', 'My shots heal friends and the station')); foot.append(l); } foot.append(out); H.dock.replaceChildren(head, list, foot);
+    }
+    const S = V.store; put(S.credits, fill('Credits: {0}', me.credits)); put(S.stay, fill('You can stay {0} s', Math.ceil(me.stay / TICK)));
+    for (const q of S.items) { const model = StudioArms.model(q.type), n = me.ammo[q.type] || 0; if (q.model !== model) { q.model = model; q.p.style.setProperty('--p', `url(${icon({ model })})`); } q.b.disabled = me.credits < q.price; put(q.own, n ? String(n) : ''); q.own.title = 'On board'; }
   }
   function undock() { if (M && M.leave(M.me)) H.dock.hidden = true; if (M) viewer.canvas.focus({ preventScroll: true }); }
   function table() {
