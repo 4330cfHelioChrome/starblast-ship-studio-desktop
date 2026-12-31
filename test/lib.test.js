@@ -104,3 +104,12 @@ test('zip: a file that says where everything is, with names in UTF-8', () => {
   assert.equal(z.readUInt32LE(0), 0x04034b50); const n = z.readUInt16LE(26), size = z.readUInt32LE(18); assert.equal(z.subarray(30, 30 + n).toString(), 'Tier 1/가 é.txt'); assert.equal(zlib.inflateRawSync(z.subarray(30 + n, 30 + n + size)).toString(), 'hello hello hello');
   const end = z.length - 22; assert.equal(z.readUInt32LE(end), 0x06054b50); assert.equal(z.readUInt16LE(end + 10), 2); assert.equal(z.readUInt32LE(z.readUInt32LE(end + 16)), 0x02014b50); assert.equal(z.readUInt32LE(end + 16) + z.readUInt32LE(end + 12), end);
 });
+test('the MCP server is put in place with the program: a new version replaces it, an older program leaves it', () => {
+  const os = require('os'), M = require('../mcp.js'), { zip } = require('../lib.js'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-')), to = path.join(dir, 'home'), pack = v => { const f = path.join(dir, v + '.mcpb'); fs.writeFileSync(f, zip({ 'manifest.json': Buffer.from(JSON.stringify({ version: v })), 'mcp/server.js': Buffer.from('// ' + v) })); return f; }, server = c => fs.readFileSync(path.join(to, c.dir, 'mcp', 'server.js'), 'utf8');
+  try {
+    const a = M.install('1.9.0', pack('1.2.0'), to); assert.equal(server(a), '// 1.2.0'); assert.deepEqual(M.install('1.9.0', pack('1.2.0'), to), a);
+    const b = M.install('1.10.0', pack('1.3.0'), to); assert.equal(server(b), '// 1.3.0'); assert.ok(fs.existsSync(path.join(to, a.dir)), 'one may still run'); assert.deepEqual(M.install('1.9.0', pack('1.2.0'), to), b, 'an older program');
+    const c = M.install('1.11.0', pack('1.4.0'), to); assert.ok(!fs.existsSync(path.join(to, a.dir))); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(to, 'current.json'), 'utf8')), c); assert.ok(fs.existsSync(path.join(to, 'server.js')));
+    assert.throws(() => M.unzip(zip({ '../x': Buffer.from('x') })), /bad name/); assert.ok(M.unzip(fs.readFileSync(path.join(__dirname, '..', 'app', 'ship-studio.mcpb')))['mcp/current.js']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
