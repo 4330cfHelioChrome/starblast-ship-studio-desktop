@@ -8,11 +8,11 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mybhl601"><script src="model.js?v=mybhl601"></script><script src="parse.js?v=mybhl601"></script><script src="textures.js?v=mybhl601"></script><script src="editor.js?v=mybhl601"></script><script src="ship-edit.js?v=mybhl601"></script><script src="templates.js?v=mybhl601"></script><script src="gif.js?v=mybhl601"></script><script src="dock.js?v=mybhl601"></script><script src="flight.js?v=mybhl601"></script><script src="aliens.js?v=mybhl601"></script><script src="pods.js?v=mybhl601"></script><script src="duel.js?v=mybhl601"></script><script src="arms.js?v=mybhl601"></script><script src="gems.js?v=mybhl601"></script>
-<script src="series.js?v=mybhl601"></script>
-<script src="sets.js?v=mybhl601"></script>
-<script src="match.js?v=mybhl601"></script>
-<script src="match-ui.js?v=mybhl601"></script><script src="workspace.js?v=mybhl601"></script><script src="aibuild.js?v=mybhl601"></script><script src="ui.js?v=mybhl601"></script><script src="lang.js?v=mybhl601"></script><script src="i18n.js?v=mybhl601"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mybjeejq"><script src="model.js?v=mybjeejq"></script><script src="parse.js?v=mybjeejq"></script><script src="textures.js?v=mybjeejq"></script><script src="editor.js?v=mybjeejq"></script><script src="ship-edit.js?v=mybjeejq"></script><script src="templates.js?v=mybjeejq"></script><script src="gif.js?v=mybjeejq"></script><script src="dock.js?v=mybjeejq"></script><script src="flight.js?v=mybjeejq"></script><script src="aliens.js?v=mybjeejq"></script><script src="pods.js?v=mybjeejq"></script><script src="duel.js?v=mybjeejq"></script><script src="arms.js?v=mybjeejq"></script><script src="gems.js?v=mybjeejq"></script>
+<script src="series.js?v=mybjeejq"></script>
+<script src="sets.js?v=mybjeejq"></script>
+<script src="match.js?v=mybjeejq"></script>
+<script src="match-ui.js?v=mybjeejq"></script><script src="workspace.js?v=mybjeejq"></script><script src="aibuild.js?v=mybjeejq"></script><script src="ui.js?v=mybjeejq"></script><script src="lang.js?v=mybjeejq"></script><script src="i18n.js?v=mybjeejq"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -673,7 +673,8 @@ const viewer = (() => {
     paintHull(hue);
     useMaterial(material);
   }
-  const paintHull = tone => { const c = hsv(tone / 360, .7, 1); gl.uniform3f(loc(prog, 'uShip'), c[0] / 255, c[1] / 255, c[2] / 255); }, rivalHue = () => (hue + 170) % 360, toneOf = o => (o.hue !== undefined ? o.hue : o.rival ? rivalHue() : hue);       // the opponent of a duel has the opposite color, so two ships of one kind can be told apart
+  const tint = (tone, sat, v) => (tone === null ? hsv(0, 0, .8 * v) : hsv(tone / 360, sat, v));       // null: no color at all, only grey (the others in a Survival match)
+  const paintHull = tone => { const c = tint(tone, .7, 1); gl.uniform3f(loc(prog, 'uShip'), c[0] / 255, c[1] / 255, c[2] / 255); }, rivalHue = () => (hue + 170) % 360, toneOf = o => (o.hue !== undefined ? o.hue : o.rival ? rivalHue() : hue);       // the opponent of a duel has the opposite color, so two ships of one kind can be told apart
   function useMaterial(name) {
     { const M = MATERIALS[name], P = M || MATERIALS.zinc;
       gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine); gl.uniform1f(loc(prog, 'uShipMix'), P.lighten || 0); gl.uniform1f(loc(prog, 'uHue'), P.hue === undefined ? .85 : P.hue); gl.uniform1f(loc(prog, 'uBump'), M && M.ramp ? (P.bump || 0) : 0);
@@ -695,7 +696,7 @@ const viewer = (() => {
   function drawFlames(b, v, length, strength, tone = hue) {               // booster flames: added light, hidden behind the hull but not hiding anything
     if (!b.flame) return;
     gl.useProgram(fprog); setView(fprog, v);
-    const fl = hsv(tone / 360, .45, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
+    const fl = tint(tone, .45, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
     gl.uniform2f(loc(fprog, 'uFlick'), length, strength);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
     for (const [name, x, n] of [['aPos', b.flame, 3], ['aUv', b.flameUv, 2]]) {
@@ -713,7 +714,7 @@ const viewer = (() => {
       void main() { vec3 p = uRot * (aPos * 1.2 - uMid); vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uTone;
       void main() { vec2 q = abs(fract(vec2(vUv.x, clamp(vUv.y, 0.001, 0.999)) * 2.0) - 0.5) * 0.5; float e = max(q.x, q.y); gl_FragColor = vec4(uTone * mix(clamp((length(q) - 0.05) / 0.45, 0.0, 1.0), 1.0, smoothstep(0.215, 0.235, e)), 1.0); }`);
-    const c = hsv(tone / 360, .5, power); gl.useProgram(shellProg); setView(shellProg, v); gl.uniform3f(loc(shellProg, 'uTone'), c[0] / 255, c[1] / 255, c[2] / 255);
+    const c = tint(tone, .5, power); gl.useProgram(shellProg); setView(shellProg, v); gl.uniform3f(loc(shellProg, 'uTone'), c[0] / 255, c[1] / 255, c[2] / 255);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
     const at = [['aPos', b.pos, 3], ['aUv', b.uv, 2]].map(([name, x, n]) => { const l = gl.getAttribLocation(shellProg, name); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); return l; });
     gl.drawArrays(gl.TRIANGLES, 0, b.n); gl.depthMask(true); gl.disable(gl.BLEND); at.forEach(l => gl.disableVertexAttribArray(l));
@@ -752,7 +753,7 @@ const viewer = (() => {
     if (!laserTex) laserTex = makeLaserTex();
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, laserTex); gl.uniform1i(loc(bprog, 'uShot'), 1); gl.activeTexture(gl.TEXTURE0);
     { const li = LASERS.indexOf(laser); gl.uniform2f(loc(bprog, 'uShotTile'), (li % 2) * .5, (li >> 1) * .5); gl.uniform1f(loc(bprog, 'uShotAsp'), laser === 'digital' ? 2 : 0); gl.uniform1f(loc(bprog, 'uShotY'), laser === 'double' ? .8 : 1); }
-    const sc3 = hsv(tone / 360, .6, 1).map(x => x / 255); gl.uniform3f(loc(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
+    const sc3 = tint(tone, .6, 1).map(x => x / 255); gl.uniform3f(loc(bprog, 'uCol'), sc3[0], sc3[1], sc3[2]);
     gl.bindBuffer(gl.ARRAY_BUFFER, shotBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
     const L = ['aClip', 'aUv', 'aA', 'aZ', 'aG', 'aS'].map(n => gl.getAttribLocation(bprog, n)), SZ = [2, 2, 1, 1, 1, 1];
     let off = 0; L.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, SZ[k], gl.FLOAT, false, 32, off); off += SZ[k] * 4; });
@@ -782,12 +783,12 @@ const viewer = (() => {
     let look = material; for (const { o, v, b } of seen) {
       if (o.rock) continue; if ((o.look || material) !== look) useMaterial(look = o.look || material); paintHull(toneOf(o)); gl.uniform1f(loc(prog, 'uDark'), .5 * (o.lit || 0)); hullView(v); bindHull(b); gl.drawArrays(gl.TRIANGLES, 0, b.n);
     }
-    gl.uniform1f(loc(prog, 'uDark'), 0); endHulls(); drawAliens(S.foes, view); drawGems(S.gems, clip, uScale, dp); drawRocks(seen.filter(q => q.o.rock), S);
+    gl.uniform1f(loc(prog, 'uDark'), 0); endHulls(); drawAliens(S.foes, view); drawGems(S.gems, clip, uScale, dp); drawRocks(seen.filter(q => q.o.rock), S); drawHalos(S.gems, clip, uScale, dp);
     for (const { o, v, b } of seen) if (o.lit > .02) drawShell(b, v, o.lit, toneOf(o));
     for (const { o, v, b } of seen) if (o.flame > .02) drawFlames(b, v, o.flame, .85, toneOf(o));
     if (S.shots.length) drawShots(S.shots, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc * S.shotUnit, w, h, d);
     if (S.small.length) drawShots(S.small, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, sc, w, h, d);
-    for (const [tone, sh, unit = 1] of S.bolts) drawShots(sh, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, tone === 'rival' ? sc * S.rivalUnit : sc * unit, w, h, d, tone === 'rival' ? rivalHue() : tone);
+    const own = laser; for (const [tone, sh, unit = 1, style] of S.bolts) { laser = style || own; drawShots(sh, p => { const q = clip(p[0], p[1], p[2]); return [q[0], q[1], -.3]; }, tone === 'rival' ? sc * S.rivalUnit : sc * unit, w, h, d, tone === 'rival' ? rivalHue() : tone); } laser = own;
     if (S.sparks.length) drawSparks(S, clip, uScale);
     drawBars(S.bars, clip, uScale, Math.min(w, h) < 500 * d); drawNotes(S.notes, clip, w, h, d);
   }
@@ -838,6 +839,14 @@ const viewer = (() => {
     for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) if (near(P[i], P[j]) && near(P[j], P[k]) && near(P[i], P[k])) F.push([i, j, k]);
     return { P, F };
   })();
+  // DEEP: for the depth test a gem lies lower than it is drawn, so that every ship and asteroid over it hides it, also at their thin edges
+  const DEEP = 3; let haloProg = null, haloBuf = null;
+  function drawHalos(list, clip, uScale, dp) {                 // the soft red light around each gem: hidden together with it
+    if (!list || !list.length) return; const V = []; for (const g of list) { const [x, y] = clip(g.x, g.y, -.5), rx = 1.9 * g.k * uScale[0], ry = 1.9 * g.k * uScale[1]; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) V.push(x + u * rx, y + v * ry, DEEP * dp, u, v, g.out); }
+    if (!haloProg) { haloBuf = gl.createBuffer(); haloProg = compile('attribute vec3 aAt; attribute vec3 aUv; varying vec3 vUv; void main() { vUv = aUv; gl_Position = vec4(aAt, 1.0); }', 'precision mediump float; varying vec3 vUv; void main() { float a = max(0.0, 1.0 - dot(vUv.xy, vUv.xy)); gl_FragColor = vec4(vec3(0.2, 0.015, 0.03) * a * a * vUv.z, 0.0); }'); }
+    gl.useProgram(haloProg); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindBuffer(gl.ARRAY_BUFFER, haloBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+    const at = ['aAt', 'aUv'].map(n => gl.getAttribLocation(haloProg, n)); at.forEach((l, k) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, 12 * k); }); gl.drawArrays(gl.TRIANGLES, 0, V.length / 6); at.forEach(l => gl.disableVertexAttribArray(l)); gl.disable(gl.BLEND); gl.depthMask(true);
+  }
   function drawGems(list, clip, uScale, dp) {
     if (!list || !list.length) return; const V = [];
     for (const g of list) {
@@ -845,7 +854,7 @@ const viewer = (() => {
       const Q = GEM.P.map(([x, y, z], i) => { const w = 1 + .28 * Math.abs(Math.sin(i * 7.1 + 50 * g.seed)), Y = y * d - z * e, Z = y * e + z * d; return [w * (x * c - Y * s), w * (x * s + Y * c), w * Z]; });
       for (const f of GEM.F) {
         const [A, B, D] = f.map(i => Q[i]), u = [0, 1, 2].map(k => B[k] - A[k]), v = [0, 1, 2].map(k => D[k] - A[k]); let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = (N[0] * A[0] + N[1] * A[1] + N[2] * A[2] < 0 ? -1 : 1) * Math.hypot(...N); N = N.map(x => x / l);
-        if (N[2] <= 0) continue; for (const q of [A, B, D]) { const [x, y] = clip(g.x + g.k * q[0], g.y + g.k * q[1], g.z + g.k * q[2]); V.push(x, y, (-g.z - g.k * q[2]) * dp, ...N, flash); }
+        if (N[2] <= 0) continue; for (const q of [A, B, D]) { const [x, y] = clip(g.x + g.k * q[0], g.y + g.k * q[1], g.z + g.k * q[2]); V.push(x, y, (DEEP - g.z - g.k * q[2]) * dp, ...N, flash); }
       }
     }
     if (!gemProg) { gemBuf = gl.createBuffer(); gemProg = compile('attribute vec3 aAt; attribute vec3 aNor; attribute float aFlash; varying vec3 vNor; varying float vFlash; void main() { vNor = aNor; vFlash = aFlash; gl_Position = vec4(aAt, 1.0); }',
