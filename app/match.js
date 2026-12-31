@@ -168,10 +168,10 @@
     }
     function spawn(o) {
       let x = 0, y = 0, r = rnd() * TAU; const h = team ? M.stations[o.team] : null, mod = h && h.modules.filter(m => m.alive && m.type === 'spawning'), m = mod && mod.length && mod[Math.floor(rnd() * mod.length)];
-      if (m) { x = m.px; y = m.py; r = wrap(m.r + Math.PI); } else if (h) { x = h.x; y = h.y; } else {
-        let best = -1; for (let i = 0; i < 12; i++) { const X = (rnd() - .5) * full, Y = (rnd() - .5) * full; if (!clear(X, Y, 5)) continue; let d = Infinity; for (const f of M.ships) if (f !== o && alive(f)) d = Math.min(d, far({ x: X, y: Y }, f.s)); if (d > best) { best = d; x = X; y = Y; } }
+      if (m) { x = m.px; y = m.py; r = wrap(m.r + Math.PI); } else {                                                     // Survival, or no spawn module is left: anywhere, as far from the others as it goes, and in a team game without the protection
+        let best = -1; for (let i = 0; i < 12; i++) { const X = (rnd() - .5) * full, Y = (rnd() - .5) * full; if (!clear(X, Y, 5) || M.stations.some(q => q.alive && far(q, { x: X, y: Y }) < 2 * q.k * q.size + 15)) continue; let d = Infinity; for (const f of M.ships) if (f !== o && alive(f) && (!team || foes(o, f))) d = Math.min(d, far({ x: X, y: Y }, f.s)); if (d > best) { best = d; x = X; y = Y; } }
       }
-      o.s = { ...C.start(o.p), x, y, r }; if (m) { o.s.vx = .15 * Math.cos(r); o.s.vy = .15 * Math.sin(r); } o.u.aim = r; o.down = 0; o.safe = SAFE; o.shield = o.arm.full; o.gems = 0; o.owed = 0; o.queue = []; o.kicks = []; o.contacts = new Map(); o.was = null; o.undock = 0; o.loose = m ? LOOSE : 0; if (o.brain) o.brain.seen = []; o.fresh = true;
+      o.s = { ...C.start(o.p), x, y, r }; if (m) { o.s.vx = .15 * Math.cos(r); o.s.vy = .15 * Math.sin(r); } o.u.aim = r; o.down = 0; o.safe = h && !m ? 0 : SAFE; o.shield = o.arm.full; o.gems = 0; o.owed = 0; o.queue = []; o.kicks = []; o.contacts = new Map(); o.was = null; o.undock = 0; o.loose = m ? LOOSE : 0; if (o.brain) o.brain.seen = []; o.fresh = true;
     }
     // The orders of a player (or a bot) between two ticks. All of them give false when they are not possible now.
     function upgrade(o, i) {                                    // one of the eight stats
@@ -352,10 +352,10 @@
         if (g.from && g.age > 8 && !mine) g.from = null; return true;
       }); if (M.gems.length > MOSTGEMS) M.gems.splice(0, M.gems.length - MOSTGEMS);
     }
-    function meet() {                                           // ships of different sides that touch
+    function meet() {                                           // ships that touch: friends push each other too, but do no harm
       const S = M.ships.filter(open); for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-        const a = S[i], b = S[j]; if (!foes(a, b) || !alive(a) || !alive(b)) continue; const dx = d1(b.s.x - a.s.x), dy = d1(b.s.y - a.s.y), l = a.hull.reach + b.hull.reach; if (Math.abs(dx) > l || Math.abs(dy) > l) continue;
-        const X = b.s.x, Y = b.s.y; b.s.x = a.s.x + dx; b.s.y = a.s.y + dy; const h = D.clash(a, b); b.s.x = X; b.s.y = Y; if (!h) continue; const some = () => h.face[Math.floor(rnd() * h.face.length)];
+        const a = S[i], b = S[j]; const pals = !foes(a, b); if (!alive(a) || !alive(b) || pals && (a.loose > 0 || b.loose > 0 || a.undock > 0 || b.undock > 0)) continue; const dx = d1(b.s.x - a.s.x), dy = d1(b.s.y - a.s.y), l = a.hull.reach + b.hull.reach; if (Math.abs(dx) > l || Math.abs(dy) > l) continue;
+        const X = b.s.x, Y = b.s.y; b.s.x = a.s.x + dx; b.s.y = a.s.y + dy; const h = D.clash(a, b); b.s.x = X; b.s.y = Y; if (!h || pals) continue; const some = () => h.face[Math.floor(rnd() * h.face.length)];
         if (h.blow) for (let k = 0; k < 3; k++) flash(some(), clamp(h.a + h.b, 4, 60)); const va = h.a * set.damage, vb = h.b * set.damage; wound(a, va, b, h.blow ? some() : null, true); wound(b, vb, a, h.blow ? some() : null, true);
       }
     }
@@ -415,6 +415,13 @@
       if (d > .85 * g.range) { steer(o, x, y); return d; } const q = D.lead(s, { x: s.x + dx, y: s.y + dy, vx, vy }, g.speed); u.aim = q.a - g.off; u.thrust = d > keep && Math.cos(wrap(Math.atan2(dy, dx) - s.r)) > .6; u.back = d < .6 * keep && Math.cos(wrap(Math.atan2(dy, dx) - s.r)) > .5;
       u.fire = Math.abs(wrap(s.r + g.off - q.a)) < Math.max(.06, Math.atan(.6 * r / d)); return d;
     }
+    // Mining is no sitting still: a few seconds of fire, then on round the asteroid while the energy comes back
+    function dig(o, r) {
+      const m = o.mind, { s, u } = o, g = o.gun, dx = d1(s.x - r.x), dy = d1(s.y - r.y), d = Math.hypot(dx, dy); if (!g || d > .85 * g.range) { m.arc = 0; shootAt(o, r.x, r.y, r.r); return; }
+      if (!m.arc) m.arc = M.tick + 150; const left = m.arc - M.tick, keep = r.r + o.hull.reach + clamp(.35 * g.range, 3, 14);        // arc: until then it fires, and up to 2.5 s after that it flies
+      if (left > 0 && s.energy > .12 * o.p.energy) { shootAt(o, r.x, r.y, r.r); return; } if (left > 0) m.arc = M.tick; if (left < -150 || left < -100 && s.energy > .7 * o.p.energy) { m.arc = 0; m.side = rnd() < .8 ? m.side : -m.side; return; }
+      const a = Math.atan2(dy, dx) + (m.side = m.side || (rnd() < .5 ? 1 : -1)) * clamp(12 / keep, .5, 1.2); steer(o, r.x + keep * Math.cos(a), r.y + keep * Math.sin(a));
+    }
     const might = o => Math.pow(o.level, 1.6) * (.5 + .5 * (o.level >= 7 ? 1 : o.ups.reduce((a, b) => a + b, 0) / (8 * o.level))), force = o => might(o) * (.4 + .6 * share(o));       // how much a ship counts in a fight, and how much right now
     const sum = (L, f) => L.reduce((a, o) => a + f(o), 0), needy = h => h.level < 4 || h.modules.some(q => !q.alive && q.type !== 'structure');
     function spend(o) {                                         // what to do with the gems on board: the next ship, a stat, or the station
@@ -448,20 +455,20 @@
         m.goal = 'raid'; m.at = raid.at; return;
       }
       if (M.final && foe && !o.heal) { m.goal = dist > 45 ? 'hunt' : 'fight'; return; }
-      if (m.goal === 'rest' && o.shield < .8 * o.arm.full && !(foe && dist < 35)) return; if (o.shield < .35 * o.arm.full && !(foe && dist < 35)) { m.goal = 'rest'; m.prey = null; return; }
-      if (home && M.tick - home.hit < 6 * TICK && home.by && !o.heal && o.level > 1) {       // the station is under fire: the fighters come from anywhere, the others when they are near or when it is bad
+      m.tired = o.shield < (m.tired ? .8 : .35) * o.arm.full && !(foe && dist < 35); if (m.tired) { m.prey = null; m.sting = null; if (foe && dist < 70) { m.goal = 'rest'; return; } }       // with little shield no fights and no trips: digging goes on, and where foes are about it keeps away from them
+      if (!m.tired && home && M.tick - home.hit < 6 * TICK && home.by && !o.heal && o.level > 1) {       // the station is under fire: the fighters come from anywhere, the others when they are near or when it is bad
         const bad = home.modules.some(q => q.alive && q.type !== 'structure' && q.shield < .6 * q.full), d = far(home, s); if (d < (role === 'fighter' ? 260 : bad ? 200 : 90)) { m.goal = 'defend'; return; }
       }
-      if (foe && dist < close && !o.heal && (struck ? odds > .7 : role === 'fighter' ? odds > .9 && m.brave > .4 : safe && odds > 1.1 || !team && o.level >= set.maxLevel && odds > .9)) { m.goal = 'fight'; return; }
+      if (!m.tired && foe && dist < close && !o.heal && (struck ? odds > .7 : role === 'fighter' ? odds > .9 && m.brave > .4 : safe && odds > 1.1 || !team && o.level >= set.maxLevel && odds > .9)) { m.goal = 'fight'; return; }
       if (home && m.deposit) { const L = home.modules.filter(q => q.alive && q.type === 'deposit'); if (L.length) { const way = q => far({ x: q.px - 2 * home.k * Math.cos(q.r), y: q.py - 2 * home.k * Math.sin(q.r) }, s); m.goal = 'deposit'; m.at = L.sort((a, b) => way(a) - way(b))[0]; return; } }
-      if (trip(o, odds)) return;
+      if (!m.tired && trip(o, odds)) return;
       if (o.gems < o.cargo) {
         let g = null, v = 0; for (const q of M.gems) { if (q.by || q.age > G.STAY - 60 || q.only && q.only !== o && q.age < q.till) continue; const x = d1(q.x - s.x), y = d1(q.y - s.y); if (Math.abs(x) > 45 || Math.abs(y) > 45) continue; const w = Math.sqrt(q.value) / (6 + Math.hypot(x, y)); if (w > v) { v = w; g = q; } } if (g) { m.goal = 'collect'; m.gem = g; return; }
         if (m.rock && !m.rock.back && far(m.rock, s) < 60 && m.goal === 'mine') return; let r = null; v = 0; const reach2 = Math.sqrt(o.level) * 1.4 + 1.2, ci = Math.floor(s.x / 10), cj = Math.floor(s.y / 10), tied = home ? (role === 'miner' || role === 'support' ? 70 : 160) : 0;
         for (let n = 6; !r && n <= 24; n *= 2) for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const q = rocks[cell(i + S0, j + S0)]; if (!q || q.back) continue; const w = (q.r > reach2 ? .3 : 1) * q.r * q.r / (15 + far(q, s)) * (.6 + .8 * rnd()) / (tied ? 1 + Math.max(0, far(q, home) - tied) / 60 : 1); if (w > v) { v = w; r = q; } }
         if (r) { m.goal = 'mine'; m.rock = r; return; }
       }
-      if (foe && !o.heal) { m.goal = 'fight'; return; } m.goal = 'roam'; if (!m.to || far(m.to, s) < 25) m.to = { x: (rnd() - .5) * full, y: (rnd() - .5) * full };
+      if (foe && !o.heal && !m.tired) { m.goal = 'fight'; return; } m.goal = 'roam'; if (!m.to || far(m.to, s) < 25) m.to = { x: (rnd() - .5) * full, y: (rnd() - .5) * full };
     }
     // The trips of the fighters (a rich or weak ship of another side, away from its friends) and of the raiders (sting a depot or spawn module of another station and get away).
     function trip(o, odds) {
@@ -502,16 +509,19 @@
         case 'retreat': { const h = M.stations[o.team]; steer(o, h.x, h.y, 40); } break;
         case 'flee': if (!f) { m.next = 0; break; } { const h = team ? M.stations[o.team] : null, a0 = Math.atan2(d1(s.y - f.s.y), d1(s.x - f.s.x)), a = h ? a0 + clamp(wrap(Math.atan2(d1(h.y - s.y), d1(h.x - s.x)) - a0), -1, 1) : a0; steer(o, s.x + 60 * Math.cos(a), s.y + 60 * Math.sin(a)); if (o.p.dash) u.fire = s.energy > .5 * o.p.energy; if (o.arm2 && W.TYPES[o.arm2].still) u.launch = far(f.s, s) < 35 && rnd() < .05; } break;
         case 'collect': if (!m.gem || m.gem.by || m.gem.age > G.STAY + G.SHRINK) { m.next = Math.min(m.next, M.tick + 4); u.fire = false; break; } { const [x, y] = G.at(m.gem); steer(o, x, y); } break;
-        case 'mine': if (!m.rock || m.rock.back) { m.next = Math.min(m.next, M.tick + 12); u.fire = false; u.thrust = false; break; } shootAt(o, m.rock.x, m.rock.y, m.rock.r); if (u.thrust) dodge(o, 1e9, m.rock); if (rnd() < .3 * SKILL.waste) u.fire = false; break;
+        case 'mine': if (!m.rock || m.rock.back) { m.next = Math.min(m.next, M.tick + 12); u.fire = false; u.thrust = false; break; } dig(o, m.rock); if (u.thrust) dodge(o, 1e9, m.rock); if (rnd() < .3 * SKILL.waste) u.fire = false; break;
         case 'deposit': { const q = m.at, k = q.station.k, [a, b] = lane(q, s.x, s.y), g = k + o.hull.reach + 6; if (a > .8 * k && Math.abs(b) < .35 * k + .3 * Math.max(0, a - k)) steer(o, q.px, q.py, 0, q.station); else steer(o, q.px - g * Math.cos(q.r), q.py - g * Math.sin(q.r)); } if (!m.at.alive) m.next = 0; break;
         case 'defend': { const h = M.stations[o.team], b = h.by && open(h.by) ? h.by : null; if (b && far(b.s, s) < 60) { if (m.foe !== b) { m.foe = b; o.brain.seen = []; } m.goal = 'fight'; } else steer(o, b ? b.s.x : h.x, b ? b.s.y : h.y, 10); } break;
         case 'raid': if (!m.at.alive) { m.next = 0; break; } { const h = m.at.station, [a, b] = lane(m.at, s.x, s.y); if (a < -.3 * Math.abs(b) && Math.hypot(a, b) < 60) { const g = 2 * h.k + o.hull.reach + 6; steer(o, m.at.px - g * Math.cos(m.at.r), m.at.py - g * Math.sin(m.at.r)); } else shootAt(o, m.at.px, m.at.py, WIDE[m.at.type] * h.k, h.vx, h.vy); if (o.arm2) { const d = far({ x: m.at.px, y: m.at.py }, s), to = Math.atan2(d1(m.at.py - s.y), d1(m.at.px - s.x)); u.launch = W.TYPES[o.arm2].still ? d < WIDE[m.at.type] * h.k + o.hull.reach + 6 && rnd() < .05 : d < 35 && Math.abs(wrap(to - s.r)) < .4 && rnd() < .05; } } break;
         case 'heal': { const t = m.at, b = t.s ? { x: t.s.x, y: t.s.y, r: t.hull.reach, vx: t.s.vx, vy: t.s.vy } : { x: t.px, y: t.py, r: WIDE[t.type] * t.station.k, vx: t.station.vx, vy: t.station.vy }; if (t.s ? !alive(t) || t.dock || t.shield >= t.arm.full : !t.alive || t.shield >= t.full) { m.next = Math.min(m.next, M.tick + 4); u.fire = false; break; } shootAt(o, b.x, b.y, b.r, b.vx, b.vy); if (u.thrust) dodge(o, 1e9); } break;
         case 'escort': { const r = M.stations[o.team].raid, L = r ? [...r.with].filter(q => q !== o && alive(q) && !q.heal).sort((a, b) => far(a.s, s) - far(b.s, s)) : []; if (L.length) steer(o, L[0].s.x, L[0].s.y, 14); else m.next = 0; } break;
-        case 'muster': { const r = M.stations[o.team].raid; if (r) steer(o, r.x + 14 * Math.cos(2.4 * o.id), r.y + 14 * Math.sin(2.4 * o.id), 6); else m.next = 0; } break;
-        case 'rest': u.fire = u.thrust = u.back = false; u.rcs = true; break;
+        case 'muster': { const r = M.stations[o.team].raid; if (r) steer(o, r.x + 18 * Math.cos(2.4 * o.id + M.tick / 300), r.y + 18 * Math.sin(2.4 * o.id + M.tick / 300), 3); else m.next = 0; } break;
+        case 'rest': if (home(o) < Infinity) { const h = M.stations[o.team], l = 2 * h.k * h.size + 22, a = Math.atan2(d1(s.y - h.y), d1(s.x - h.x)) + .5 * (o.id % 2 ? 1 : -1); steer(o, h.x + l * Math.cos(a), h.y + l * Math.sin(a)); } else if (f) { const a = Math.atan2(d1(s.y - f.s.y), d1(s.x - f.s.x)); steer(o, s.x + 40 * Math.cos(a), s.y + 40 * Math.sin(a)); } else { u.fire = false; m.next = 0; } break;
         default: if (m.to) steer(o, m.to.x, m.to.y, 10);
       }
+      // held by something for more than a second: turn away from it and fly off, then look for something else to do
+      if (m.off > M.tick) { u.aim = m.way; u.thrust = Math.abs(wrap(m.way - s.r)) < .6; u.fire = u.back = false; } else if (Math.hypot(s.vx, s.vy) > .04 || u.fire) m.still = 0;
+      else if (++m.still > 80 || !(m.still > 0)) { if (m.still > 80) { m.off = M.tick + 50; m.way = wrap(s.r + Math.PI + 2 * (rnd() - .5)); m.next = m.off; m.rock = null; } m.still = 0; }
     }
 
     // When does a team attack? Every second it compares its strength with that of the others. Early only a sure thing is worth it: the ships are small and the stations need gems. Later less and less is asked for, and
