@@ -344,10 +344,13 @@
 <p><b>Claude Code</b> and other programs with MCP: install <a href="https://nodejs.org">Node.js</a> 20 or newer, download the <a href="https://github.com/4330cfHelioChrome/starblast-ship-studio">repository</a> and add the server, with the path of your folder:</p>
 <pre style="overflow-x:auto"><code>claude mcp add --scope user ship-studio -- node "/path/to/starblast-ship-studio/mcp/server.js"</code></pre>
 <p>Then ask, for example: <i>“Build a fast tier 3 ship with two pulse cannons, let it duel the Pulse-Fighter until it wins about half of the rounds, and open it in the Studio.”</i></p>
+<p>While the <b>desktop program</b> (version 1.7.0 or newer) is open, the AI builds in it and you can watch: new parts grow one after another, changed parts move into their new shape, and the part being worked on is selected. The browser is not needed then. A click or a key shows the finished ship at once. Changes of yours that are not saved are never replaced: save them, and the AI goes on from your version.</p>
+<figure><img src="guide-img/aibuild.jpg" alt="The AI at work in the desktop program: the parts of the ship grow one after another." loading="lazy"><figcaption>The AI at work in the desktop program: the parts of the ship grow one after another.</figcaption></figure>
+
 <table class="keys">
 <tr><td><b>Build</b></td><td>Start from a template or a copy of a ship of the game, write or edit the code, undo, check for problems, draw the ship from any side.</td></tr>
 <tr><td><b>Test flight</b></td><td>Speed, turning, energy, damage per second and the time to break asteroids; flights step by step or in search of gems, with a map; fights with every alien; duels of 200 rounds against any ship of the Ship Index or the version before.</td></tr>
-<tr><td><b>Studio</b></td><td>Opens the ship here in your browser, so that you can fly it yourself. If you have other code here, you are asked first.</td></tr>
+<tr><td><b>Studio</b></td><td>Brings the ship to the front in the desktop program, or opens it here in your browser if the program is not running, so that you can fly it yourself. If you have other code here, you are asked first.</td></tr>
 </table>
 <p>The flights use the same rules as the test flight here, so its estimates apply too; pods and secondary weapons are not part of them. Every ship is a .txt file with ship editor code in the folder <i>Starblast Ships</i> in your home folder. Code is only read as data, never run, and nothing is uploaded: the link that opens the Studio carries the ship in its part after #, which stays in the browser.</p>
 
