@@ -7,7 +7,7 @@
   const KEY = 'ship-studio:lang';
   const SKIP = 'script,style,textarea,kbd,#codeColor,#codeTitle,#langSel,.wsrow:not(.group) .nm,[data-noi18n]';
   const HTML = '#aboutBox p';                    // sentences with keys inside them: translated as a whole
-  const ATTRS = ['title', 'aria-label', 'placeholder'];
+  const ATTRS = ['title', 'aria-label', 'placeholder', 'label'];
   let lang = 'en', dict = {}, patterns = [];
 
   const squash = s => s.replace(/\s+/g, ' ').trim();
