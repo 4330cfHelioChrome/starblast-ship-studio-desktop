@@ -98,7 +98,7 @@
     // a place next to p with room for the ship: the k-th of a spiral that can be reached from p
     function beside(o, p, k) { const N = A.nav(), g = Math.max(2, .7 * o.hull.reach), all = []; for (let i = 0; i < 60 && all.length <= k; i++) { const a = 2.4 * i, r = 5.5 * Math.sqrt(i), x = p.x + r * Math.cos(a), y = p.y + r * Math.sin(a); if (N.clear(x, y) >= g && N.line(p.x, p.y, x, y, 1)) all.push([x, y]); } const [x, y] = all.length ? all[k % all.length] : [p.x, p.y]; return { x, y }; }
     const place = o => mine(o.team).indexOf(o), take = (o, code) => { A.wear(o, code); o.shield = o.arm.full; o.s.energy = o.p.energy; };
-    R.choose = (o, i) => { const L = R.offer(o), c = L && L.codes[i]; if (c === undefined || c === null || !live(o)) return false; take(o, c); if (R.took) R.took(o); return true; };
+    R.choose = (o, i) => { const L = R.offer(o), c = L && L.codes[i]; if (c === undefined || c === null || !live(o)) return false; if (L.keep) { const share = o.shield / o.arm.full, energy = o.s.energy; take(o, c); o.shield = share * o.arm.full; o.s.energy = Math.min(energy, o.p.energy); o.gems = Math.min(o.gems, o.cargo); } else { take(o, c); if (R.took) R.took(o); } return true; };
     // a ship loses this much: its shield, then its gems, then itself
     const burn = (o, v) => { if (!live(o)) return; if (o.shield >= v) { o.shield -= v; return; } if (o.shield + o.gems < v) { A.die(o, null); return; } o.gems -= v - o.shield; o.shield = 0; };
     /* what the bots share */
@@ -120,7 +120,7 @@
       const T = teams(R, any(PAIRS)), tiers = [...new Set(codes.map(tierOf))], dice = 101 * rnd(), wish = set.tier || (dice < 7 ? 3 : dice < 17 ? 4 : dice < 42 ? 5 : dice < 75 ? 6 : 7), tier = tiers.sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish) || b - a)[0], row = codes.filter(c => tierOf(c) === tier), pick = tier === 7 ? row : mix(row).slice(0, tier === 6 ? 4 : 3).sort((a, b) => a - b), start = sec(10), end = start + sec(60 * set.minutes), F = R.field = field(); A.terrain(F.rows, Infinity);
       R.teams = T; M.friendly = !!set.friendly; const inside = (b, s) => (s.x - b.x) * (s.x - b.x2) <= 0 && (s.y - b.y) * (s.y - b.y2) <= 0; R.home = o => F.spawns[o.team]; R.code = () => any(pick); R.idle = () => M.tick < start;
       R.spawn = o => { const p = beside(o, F.spawns[o.team], place(o)), q = F.spawns[1 - o.team]; o.back = M.tick; if (o.bot && rnd() < .3 && o.deaths) take(o, any(pick)); return { ...p, r: Math.atan2(q.y - p.y, q.x - p.x), safe: sec(5), gems: Math.round(full(tier) / 1.5) }; };
-      R.offer = o => (M.tick < start || M.tick - o.back < 540 ? { codes: pick, till: Math.max(start, o.back + 540) } : null); R.took = o => { o.gems = Math.round(full(tier) / 1.5); };
+      R.offer = o => (!inside(F.bases[o.team], o.s) ? null : M.tick < start || M.tick - o.back < 540 ? { codes: pick, till: Math.max(start, o.back + 540) } : { codes: pick, quiet: true, keep: true }); R.took = o => { o.gems = Math.round(full(tier) / 1.5); };
       R.died = (o, k) => { if (k && k !== o && k.team !== o.team) { T[k.team].score++; k.score++; } else if (!k || k === o) T[o.team].score = Math.max(0, T[o.team].score - 1); return sec(4); };
       R.step = () => {
         if (M.tick === start) news('Destroy ships of the other team: the first team with {0} points wins', set.points); if (M.tick % 60 === 0) for (const o of M.ships) if (live(o) && inside(F.bases[1 - o.team], o.s)) { if (o === M.me && !(M.tick < R.told)) { R.told = M.tick + sec(6); news('You are in the base of the other team: it damages your ship'); } burn(o, 10 * o.level); }
@@ -135,7 +135,7 @@
 
     /* Capture the Flag: bring the flag of the other team to the stand of your own */
     function ctf() {
-      const T = teams(R, any(PAIRS)), NEAR = 8, HOLD = sec(90), WEIGHT = 1.2, wins = [0, 0]; let F, flags, pick, start, end, round = 0, pause = 0; R.teams = T; R.orders = true;
+      const T = teams(R, any(PAIRS)), NEAR = 8, SPAWN = 35, HOLD = sec(90), WEIGHT = 1.2, wins = [0, 0]; let F, flags, pick, start, end, round = 0, pause = 0; R.teams = T; R.orders = true;
       const gems = l => (l === 1 ? 220 : l === 2 ? 420 : full(l) / 2), home = f => { Object.assign(f, { x: f.home.x, y: f.home.y, by: null, till: 0 }); }, heavy = o => A.wear(o, o.code, true), free = f => { const o = f.by; f.by = null; if (o) { o.flag = null; heavy(o); } };
       R.tune = o => { if (o.flag) o.p = { ...o.p, speed: o.p.speed / WEIGHT, mass: o.p.mass * WEIGHT }; }; R.home = o => F.flags[o.team];
       function begin() {
@@ -143,7 +143,7 @@
         flags = F.flags.slice(0, 2).map((p, team) => ({ team, home: { x: p.x, y: p.y }, x: p.x, y: p.y, by: null, till: 0 })); T.forEach(t => { t.score = 0; }); start = M.tick + sec(10); end = start + sec(60 * set.minutes); pause = 0; M.shots = []; M.arms = []; for (const o of M.ships) { o.flag = null; o.back = M.tick; o.kept = o.kept || 0; take(o, any(pick)); A.spawn(o); }
       }
       begin(); R.code = () => any(pick); R.idle = () => M.tick < start; R.spawn = o => { const p = beside(o, F.spawns[o.team], place(o)), q = F.flags[1 - o.team]; return { ...p, r: Math.atan2(q.y - p.y, q.x - p.x), safe: M.tick < start ? start - M.tick + sec(1) : sec(3), gems: gems(o.level) }; };
-      R.offer = () => (M.tick < start ? { codes: pick, till: start } : null); R.took = o => { o.gems = gems(o.level); };
+      R.offer = o => (far(o.s, F.spawns[o.team]) > SPAWN ? null : M.tick < start ? { codes: pick, till: start } : { codes: pick, quiet: true, keep: true }); R.tint = o => (o.flag ? (T[o.team].hue + 30) % 360 : null); R.took = o => { o.gems = gems(o.level); };
       R.died = (o, k) => { if (o.flag) { const f = o.flag; Object.assign(f, { x: o.s.x, y: o.s.y, by: null, till: M.tick + HOLD }); o.flag = null; heavy(o); } if (k && k !== o) k.score++; return sec(4 + Math.max(0, 2 * o.kills - o.deaths > 10 ? 10 : 2 * o.kills - o.deaths)); };       // (the more a ship destroys, the longer it waits, as in the mod; at most ten seconds more, a rule of our own)
       R.step = () => {
         if (pause) { if (M.tick >= pause) begin(); return; } if (M.tick === start) news('Fetch the flag of the other team and bring it to your own stand');
@@ -164,7 +164,7 @@
         if (m.keep) { if (f && far(f.s, at) < 60) chase(o, f); else { const q = beside(o, at, 6 + o.id % 5); go(o, q.x, q.y, 6); } return; } if (other.by) { const c = other.by; if (f && far(f.s, c.s) < 50) chase(o, f); else go(o, c.s.x, c.s.y, 14); return; } go(o, other.x, other.y);
       };
       R.status = () => ({ sides: T.map((t, i) => ({ ...t, value: t.score, wins: wins[i], flag: flags[i].by ? 'taken' : flags[i].till ? 'lost' : 'home' })), of: set.points, clock: M.tick < start ? start - M.tick : pause ? 0 : end - M.tick, wait: M.tick < start, line: ['Round {0}', round] });
-      R.marks = () => flags.flatMap(f => [{ type: 'stand', ...f.home, r: NEAR, hue: T[f.team].hue }, { type: 'flag', x: f.x, y: f.y, by: f.by, hue: T[f.team].hue, name: T[f.team].name, point: true }]);
+      R.marks = () => flags.flatMap(f => [{ type: 'ring', ...F.spawns[f.team], r: SPAWN, hue: T[f.team].hue }, { type: 'stand', ...f.home, r: NEAR, hue: T[f.team].hue }, { type: 'flag', x: f.x, y: f.y, by: f.by, hue: T[f.team].hue, name: T[f.team].name, point: true }]);
     }
 
     /* SDC: duels in nine round arenas, the one in the middle is the lobby */
