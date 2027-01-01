@@ -213,10 +213,11 @@
 <p>게임의 공식 쉽 에디터에는 <code>texture</code> 옆에 쓰는 문법이 네 개 더 있고, Studio도 이를 지원한다. 바디, 날개, 링에 쓸 수 있으며 모양, 히트박스, 스탯은 바뀌지 않는다. Properties의 <b>모양</b> 칸에 있다. <b>전체</b>는 파트 전체를, 숫자는 구간 하나를 정한다(0은 기수 또는 날개의 안쪽 끝). <b>×</b>는 색을 뺀다.</p>
 <ul>
 <li><code>color: '#ff8800'</code>: 정확한 색(<code>'#f80'</code>, <code>0xff8800</code>도 된다). 텍스처 그림을 가리므로 조종석 유리에는 쓰지 않는 것이 좋다.</li>
-<li><code>glow: '#40e0ff'</code>: 플레이어 색 대신 쓰는 빛의 색. 빛이 있는 텍스처 10, 11, 16, 17, 18에서만 보인다.</li>
+<li><code>glow: '#40e0ff'</code>: 플레이어 색 대신 쓰는 빛의 색. 빛이 있는 텍스처 10, 11, 16, 17, 18, 그리고 리버리 10, 11, 16, 21, 36~39, 55에서만 보인다.</li>
 <li><code>zone: 'hull'</code>: 표면의 종류. <code>hull</code>, <code>trim</code>, <code>accent</code>, <code>glass</code>, <code>metal</code>, <code>gun</code>, <code>nozzle</code> 중 하나다. 앞의 세 개는 가는 패널 선을 더한다. 게임의 쉽 스킨은 구역별로 칠해진다.</li>
-<li><code>livery: [2, 0, -1]</code>: 게임의 새 텍스처. -1은 텍스처를 그대로 둔다. Studio는 이 번호를 코드와 모든 내보내기에 그대로 남기지만, 3D 뷰에는 아직 텍스처가 보인다.</li>
+<li><code>livery: [2, 0, -1]</code>: 게임의 새 텍스처. -1은 텍스처를 그대로 둔다. 0~23과 36~57이 있다. Properties에서 그림을 클릭하면 전체 목록에서 고를 수 있다.</li>
 </ul>
+<figure><img src="guide-img/liveries.jpg" alt="리버리: 패널, 줄무늬, 표식, 빛. 빨간색은 쉽 색을 따르는 부분이다." loading="lazy"><figcaption>리버리: 패널, 줄무늬, 표식, 빛. 빨간색은 쉽 색을 따르는 부분이다.</figcaption></figure>
 <p>값 하나를 쓰면 파트 전체에, <code>color: ['#2b2f36', null, null]</code>처럼 리스트를 쓰면 구간마다 적용된다. <code>null</code>은 아무것도 정하지 않고, 리스트가 짧으면 마지막 값이 반복된다. 색이 리버리보다, 리버리가 텍스처보다 우선한다. 위에서 플레이어 색(텍스처 63)이 조금은 보이게 한다. 팀 게임에서 아군과 적을 가르는 표시다.</p>
 
 <h2 id="stats">스탯, 업그레이드, Fire</h2>
