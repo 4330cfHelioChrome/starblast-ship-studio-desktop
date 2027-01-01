@@ -7,4 +7,9 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
+- **Graphics like the game**: ships are drawn with the materials and the light of the official ship editor after its December 2026 update, measured in a recording: new Zinc, Alloy, Carbon, Titanium and Gold, panel lines with depth, glowing lamps, softer and longer booster flames, and a faint glow in the ship color behind the ship.
+- **Textures** are drawn anew, closer to those of the game, and no longer depend on a picture from the wiki.
+
 ### Fixes
+
+- A 0 in a list of textures stands for the last texture of the list, as in the game.
