@@ -520,7 +520,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function round() {                                           // both ships face each other again, whole and loaded
     const d = F.duel, put = (o, y, r) => { Object.assign(o, { s: { ...C.start(o.p), y, r }, shield: o.arm.full, gems: laden ? o.cargo : 0, owed: 0, queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), held: 0, on: 0, flame: 0, glint: 0, lit: 0 }); o.guns.forEach(q => { q.next = 0; }); };
     put(F, -D.APART / 2, Math.PI / 2); put(d, D.APART / 2, -Math.PI / 2); d.gun = D.mainGun(d.guns, up, d.p); d.brain = D.brain(level2); d.u = { aim: -Math.PI / 2, rcs: true };
-    d.round++; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.loose = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
+    d.round++; d.done = false; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.loose = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
     for (const o of [F, d]) { o.pods = []; staff(o); } podBox(); if (X) X.fresh(); score(); viewer.toast('Round ' + d.round);
   }
   function endDuel() { if (!F.duel) return; viewer.dropMesh(F.duel.model); F.duel = null; F.down = 0; F.shield = F.arm.full; F.loose = []; F.arms = F.arms.filter(w => !w.rival); F.podShots = F.podShots.filter(q => !q.rival); staff(F); podBox(); if (X) X.fresh(); load(); placeOther(); marks(); score(); duelBox(); }
@@ -546,10 +546,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
     return true;
   }
+  // the duel is decided: the opponent stays still, and your ship flies on, whole again if it was the loser
+  function finish(d) {
+    d.done = true; if (!F.down) return; F.down = 0; F.shield = F.arm.full; F.gems = laden ? F.cargo : 0; F.s.energy = F.p.energy; F.safe = SAFE; for (const type in F.want) setPods(type, F.want[type]);
+  }
   function duelTick() {                                        // the opponent, and what happens between the two
     const d = F.duel, s = d.s, me = { s, p: d.p, reach: d.hull.reach, share: life(d), gun: d.gun }, foe = { s: F.s, p: F.p, reach: F.hull.reach, share: life(F) };
     const still = d.wait > 0 || d.pause > 0; d.was = { x: s.x, y: s.y, r: s.r }; if (d.wait > 0 && --d.wait <= 0) viewer.toast('Go');
-    if (d.pause > 0 && --d.pause <= 0) { if (d.over) { d.pause = 1e9; duelBox(); shut(); $('duelBox').hidden = false; $('fDuel').setAttribute('aria-expanded', 'true'); } else { round(); return; } }
+    if (d.pause > 0 && --d.pause <= 0) { if (d.over) { d.pause = 1e9; finish(d); duelBox(); shut(); $('duelBox').hidden = false; $('fDuel').setAttribute('aria-expanded', 'true'); } else { round(); return; } }
     d.u = still ? { aim: s.r, rcs: true } : D.pilot(d.brain, me, foe, F.tick, rocks ? rockAt : () => null);
     if (!d.down) { move(d, d.u); if (rocks) crash(d); if (d.u.fire) shoot(d); if (!still) throwOne(d); if (d.pods.length) escort(d, still ? [] : prey(F)); }
     if (d.reply && F.tick >= d.reply[1]) { if (!d.down) say(d.reply[0], d); d.reply = null; }
@@ -716,7 +720,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const { s, u, p } = F; F.tick++; F.was = { x: s.x, y: s.y, r: s.r, cx: F.cam.x, cy: F.cam.y };
     if (F.turn) u.aim = s.r + F.turn * Math.PI / 2;
     else if (F.at) { const h = halfNow(), a = C.headingTo(F.at.x * h, F.at.y * h, s.x - F.cam.x, s.y - F.cam.y); if (a != null) u.aim = a; }
-    const free = !F.down && !(F.duel && (F.duel.wait > 0 || F.duel.pause > 0));
+    const free = !F.down && !(F.duel && (F.duel.wait > 0 || F.duel.pause > 0 && !F.duel.done));
     if (!F.down) { move(F, free ? u : { aim: s.r, rcs: true }); if (rocks) crash(F); }
     if (u.fire && free && !F.down) shoot(F);
     if ((u.launch || F.tap) && free && !F.down) launch(); F.tap = false;
@@ -877,6 +881,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
 
   function init(o) {
     A = window.AlienCore; P = window.PodCore; D = window.DuelCore; W = window.ArmsCore; G = window.GemCore; run = o.run; viewer = o.viewer; getShip = o.getShip; pick = o.pick; front = o.front; if (o.series) family = o.series;
+    // a button of another mode or of the editor ends the test flight or the match first and then does its work, so that one press is enough
+    const OTHER = '#flyBtn, #matchBtn, #testBtn, #realBtn, #fireBtn, [data-tool], #upgSeg [data-u], #editBtn, #propBtn, #snapBtn, #gridBtn, #axesBtn, #hitBtn, #lineBtn, #xrayBtn, [data-view]';
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest(OTHER); if (!b) return;
+      if (window.StudioMatch && StudioMatch.active() && b.id !== 'matchBtn') StudioMatch.stop();
+      if (!F || b.id === 'flyBtn') return; stop();
+      if (b.id === 'testBtn' && testing() || b.id === 'realBtn' && viewer.isReal()) { e.stopImmediatePropagation(); if (b.id === 'testBtn') quick(0); }        // it was on already, hidden by the flight: it stays on
+    }, true);
     $('realBtn').onclick = () => { if (F) stop(); setReal(!viewer.isReal()); }; $('flyBtn').onclick = toggle;
     $('cmpBtn').onclick = () => { forRival = false; pick(); }; $('cmpOff').onclick = () => setCompare(null);
     viewer.onShow(() => {
