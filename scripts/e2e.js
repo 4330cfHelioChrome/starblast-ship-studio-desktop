@@ -17,6 +17,11 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   assert.equal(await w.title(), 'Starblast Ship Studio'); assert.ok(w.url().startsWith('studio://app/'));
   assert.ok(await w.evaluate(() => !!document.getElementById('modelCv') && document.getElementById('codeText').value.length > 100), 'the Studio did not start');
   await w.evaluate(() => { window.__dlg = []; window.alert = m => window.__dlg.push('alert: ' + m); window.confirm = m => { window.__dlg.push('confirm: ' + m); return true; }; });   // (a real dialog would block the test)
+  // the bar under the 3D view: the hue as a number (0 .. 359), the materials; Hitbox and Lasers draw over the view and can be switched off
+  await w.fill('#hueNum', '400'); assert.equal(await w.inputValue('#hue'), '359'); await w.fill('#hueNum', '40'); assert.equal(await w.evaluate(() => viewer.hue()), 40);
+  await w.evaluate(() => document.querySelector('#matSeg [data-mat=gold]').click()); assert.equal(await w.inputValue('#matSel'), 'gold'); await w.evaluate(() => document.querySelector('#matSeg [data-mat=zinc]').click());
+  const drawn = () => w.evaluate(async () => { viewer.redraw(); await new Promise(r => setTimeout(r, 300)); const c = document.getElementById('selCv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let white = 0, tone = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250 && d[i + 3] > 200) white++; if (Math.abs(d[i] - 77) < 6 && Math.abs(d[i + 1] - 136) < 6 && d[i + 2] > 250 && d[i + 3] > 200) tone++; } return { white, tone }; });
+  const both = await drawn(); await w.click('#hitBtn'); await w.click('#lineBtn'); const none = await drawn(); assert.ok(both.tone > 20 && !none.tone, 'the laser lines have the color opposite to the hue'); assert.ok(both.white > none.white + 100, 'the hitbox'); await w.click('#hitBtn'); await w.click('#lineBtn'); await w.fill('#hueNum', '190');
   // saving: the page downloads a file; the program must ask for a place and write the file there
   const target = path.join(out, 'saved-ship.txt');
   await app.evaluate(({ dialog }, t) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: t }); }, target);
