@@ -213,10 +213,11 @@
 <p>The ship editor of the game knows four more fields beside <code>texture</code>, and so does the Studio. They work in bodies, wings and rings, and change neither the shape nor the hitbox nor the stats. In Properties they are in the section <b>Look</b>: <b>All</b> sets the whole part, the numbers set one segment (0 is the nose, or the inner end of a wing), <b>×</b> takes a color off.</p>
 <ul>
 <li><code>color: '#ff8800'</code>: an exact color (also <code>'#f80'</code> or <code>0xff8800</code>). It hides the drawing of the texture, so leave cockpit glass without one.</li>
-<li><code>glow: '#40e0ff'</code>: the color of the lights, instead of the color of the player. Only textures with lights show it: 10, 11, 16, 17 and 18.</li>
+<li><code>glow: '#40e0ff'</code>: the color of the lights, instead of the color of the player. Only textures with lights show it: 10, 11, 16, 17 and 18, and the liveries 10, 11, 16, 21, 36 to 39 and 55.</li>
 <li><code>zone: 'hull'</code>: what the surface is: <code>hull</code>, <code>trim</code>, <code>accent</code>, <code>glass</code>, <code>metal</code>, <code>gun</code> or <code>nozzle</code>. The first three add fine panel lines. Ship skins of the game are painted zone by zone.</li>
-<li><code>livery: [2, 0, -1]</code>: the new textures of the game; -1 keeps the texture. The Studio keeps these numbers in the code and in every export, but its 3D view still shows the texture there.</li>
+<li><code>livery: [2, 0, -1]</code>: the new textures of the game; -1 keeps the texture. 0 to 23 and 36 to 57 exist. Click a picture in Properties to choose from all of them.</li>
 </ul>
+<figure><img src="guide-img/liveries.jpg" alt="The liveries: plates, stripes, markings and lights. Red shows what follows the ship color." loading="lazy"><figcaption>The liveries: plates, stripes, markings and lights. Red shows what follows the ship color.</figcaption></figure>
 <p>Write one value for the whole part, or a list with one value per segment, such as <code>color: ['#2b2f36', null, null]</code>; <code>null</code> sets nothing, and a short list repeats its last value. Color wins over livery, and livery wins over texture. Keep some of the player's color (texture 63) in sight from the top: in team games it tells friends from foes.</p>
 
 <h2 id="stats">Stats, upgrades and Fire</h2>
