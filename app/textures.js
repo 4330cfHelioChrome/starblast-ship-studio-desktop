@@ -1,13 +1,13 @@
-// Panel textures for the 3D preview, drawn here with the 2D canvas to look like the texture chart of the Starblast ship editor:
-// grays 0-5, flat misc colors 6-9 and 12-15, lit panels 10, 11, 16, 17, 18, whites 42-50, a rainbow 39, a fixed red 62 and the plain
-// ship-color texture 63. These are new drawings of the same kind of patterns, not the game's image files.
-// Textures that follow the ship color are drawn with red marking the part that changes; the viewer swaps red for the ship color.
+// Panel textures of the 3D view: grays 0-5, flat colors 6 and 7, windows 8 and 9, panels with lights 10, 11, 16, 17, 18, bars 12 and 13, a solar panel 14, a weave 15,
+// whites 42-50, a rainbow 39, a fixed red 62 and the plain ship color 63. They are painted here from rectangles and dots, with the colors and proportions of the game's
+// panels (read off the pictures that the ship editor shows); no image file of the game is in this project.
+// Like the game, every texture has two layers: its surface (red, green, blue) and its lights (alpha: 0 = dark, 255 = lit), which shine in the ship color.
+// The plain ship color is stored as pure red (255, 0, 0); no other texture has that color.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.ShipTextures = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const TW = 256, TH = 64, COLS = 8, ROWS = 8;
-  const GREY = [200, 166, 133, 96, 44, 6];
+  const TW = 256, TH = 128, COLS = 8, ROWS = 8;
   const TINTED = new Set([10, 11, 16, 17, 18, 42, 43, 48, 49, 50, 63]);
 
   const LIT = new Set([10, 11, 16, 17, 18]);                                         // the textures with lights: only these show a part's own `glow` colour
@@ -27,135 +27,98 @@
     return { t, col, row, frac, tint: TINTED.has(near) ? 1 : 0, lit: LIT.has(near) };
   };
 
-  const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
   function rng(seed) { let x = seed; return () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296; }
+  const hex = c => [1, 2, 3].map(i => parseInt(c[i], 16) * 17);                       // '#ccc' -> [204, 204, 204]
+  const hsl = (h, s, l) => [0, 8, 4].map(n => { const k = (n + h * 12) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
 
-  function draw(g, n) {                                   // g: 2D context already translated to the tile's corner
-    const W = TW, H = TH;
-    const fill = (c, x = 0, y = 0, w = W, h = H) => { g.fillStyle = c; g.fillRect(x * W, y * H, w * W, h * H); };
-    const dashes = (c, rows, xs, y0, y1, w) => { g.fillStyle = c; for (let r = 0; r < rows; r++) for (const x of xs) g.fillRect(x * W, (y0 + (y1 - y0) * r / Math.max(1, rows - 1)) * H, w * W, Math.max(1, H * 0.035)); };
-    // a lit dash as the game draws it: a dark rim round a pale pink core that is brightest in the middle and fades towards its ends (the red part follows the ship colour)
-    const glow = (x, y, w, h, pale) => {
-      const X = x * W, Y = y * H, WW = w * W, HH = Math.max(2, h * H);
-      g.fillStyle = rgb(70, 26, 26); g.fillRect(X, Y - HH * .18, WW, HH * 1.36);
-      const gr = g.createLinearGradient(X, 0, X + WW, 0); gr.addColorStop(0, 'rgb(110,40,40)'); gr.addColorStop(.18, 'rgb(240,120,118)'); gr.addColorStop(.5, pale ? 'rgb(255,215,210)' : 'rgb(255,160,152)'); gr.addColorStop(.82, 'rgb(240,120,118)'); gr.addColorStop(1, 'rgb(110,40,40)');
-      g.fillStyle = gr; g.fillRect(X, Y, WW, HH);
+  // One texture as TW x TH pixels (red, green, blue, light). The body of a ship shows the whole width and the heights .1 to .9 of a tile, so the picture (0 to 1 both ways,
+  // its top towards the front of the body) is laid over that part, and what touches its edge goes on into the margin.
+  function paint(n) {
+    const d = new Float32Array(4 * TW * TH), Y0 = .1 * TH, YS = .8 * TH;
+    // a rectangle with soft pixel edges; to: 0 = surface, 1 = light; a: how much it covers
+    const rect = (x, y, w, h, c, a = 1, to = 0) => {
+      const edge = (v, size, whole) => (v <= 0 ? -1e4 : v >= 1 ? 1e4 : v * size + whole), x0 = edge(x, TW, 0), x1 = edge(x + w, TW, 0), y0 = edge(y, YS, Y0), y1 = edge(y + h, YS, Y0);
+      for (let j = Math.max(0, Math.floor(y0)); j < Math.min(TH, y1); j++) for (let i = Math.max(0, Math.floor(x0)); i < Math.min(TW, x1); i++) {
+        const k = a * (Math.min(i + 1, x1) - Math.max(i, x0)) * (Math.min(j + 1, y1) - Math.max(j, y0));
+        const o = 4 * (j * TW + i); if (to) d[o + 3] += (c - d[o + 3]) * k; else for (let q = 0; q < 3; q++) d[o + q] += (c[q] - d[o + q]) * k;
+      }
     };
-    if (n >= 0 && n <= 5) return fill(rgb(GREY[n], GREY[n], GREY[n]));
-    switch (n) {
-      case 6: return fill(rgb(200, 173, 132));
-      case 7: return fill(rgb(53, 70, 90));
-      case 8: {                                            // gray with two framed dark windows
-        fill(rgb(112, 112, 116));
-        for (const cx of [.245, .735]) { fill(rgb(168, 168, 170), cx - .15, .1, .3, .8); fill(rgb(40, 40, 42), cx - .1, .15, .2, .7); }
-        return;
+    const each = fn => { for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) fn((i + .5) / TW, (j + .5 - Y0) / YS, 4 * (j * TW + i)); };
+    const fill = c => rect(-1, -1, 3, 3, typeof c === 'string' ? hex(c) : c), box = (x, y, w, h, c) => rect(x, y, w, h, hex(c));
+    const put = (o, c, k) => { for (let q = 0; q < 3; q++) d[o + q] += (c[q] - d[o + q]) * k; };
+    // a lamp: its own rectangle and a round glow about it
+    const lamp = (x, y, w, h, on = true) => {
+      const cx = x + w / 2, cy = y + h / 2, R = Math.max(w, h);
+      each((u, v, o) => { const r = Math.hypot(u - cx, v - cy) / R; if (r < 1) d[o + 3] = Math.min(255, d[o + 3] + 255 * (on ? .7 : .3) * (1 - r)); });
+      rect(x, y, w, h, on ? 255 : 68, 1, 1);
+    };
+    const flat = { 0: '#fff', 1: '#ccc', 2: '#999', 3: '#666', 4: '#333', 5: '#000', 6: '#fda', 7: '#456' }[n];
+    if (flat) fill(flat);
+    else switch (n) {
+      case 8: fill('#666'); for (const x of [.1, .6]) { box(x, .1, .3, .8, '#ccc'); box(x + .05, .15, .2, .7, '#333'); } break;                    // two framed dark slots
+      case 9:                                                                                                                                       // windows in a riveted frame
+        fill('#ddd'); for (const x of [.05, .55]) { box(x, .05, .4, .9, '#000'); box(x + .01, .06, .38, .88, '#345'); }
+        each((u, v, o) => { const a = Math.round(u * 2) / 2, b = Math.round(v), i = Math.round(u * 10) / 10, j = Math.round(v * 10) / 10, r = Math.min(Math.hypot(u - a, v - j), Math.hypot(u - i, v - b)); put(o, hex('#333'), Math.max(0, Math.min(1, (.0155 - r) / .006))); }); break;
+      case 10: {                                                                                                                                    // two black strips with rows of lamps
+        fill('#ccc'); const r = rng(10); for (const x of [.1, .7]) box(x, .1, .2, .76, '#111');
+        for (const x of [.16, .24, .76, .84]) for (let i = 0; i < 9; i++) lamp(x - .02, .14 + .08 * i, .04, .04, r() < .9); break;
       }
-      case 9: {                                            // dark blue windows with light frames and a ticked divider
-        fill(rgb(188, 188, 194));
-        for (const x0 of [.05, .54]) fill(rgb(40, 56, 72), x0, .1, .4, .8);
-        g.fillStyle = rgb(90, 90, 96); for (let i = 0; i < 12; i++) g.fillRect(.47 * W, (.12 + i * .066) * H, .06 * W, 1);
-        return;
+      case 11: case 18: {                                                                                                                           // a framed panel between two rows of lamps
+        const dark = n === 18, line = dark ? '#ccc' : '#222', edge = dark ? '#000' : '#fff'; fill(dark ? '#333' : '#ccc');
+        box(-1, -1, 3, 1.1, line); for (const [x, w] of dark ? [] : [[.21, .18], [.61, .18]]) box(x, -1, w, 1.08, '#fff');
+        if (dark) for (const x of [.21, .6]) box(x, -1, .19, 1.08, '#111'); box(-1, .9, 3, 2, line); box(-1, .92, 3, 2, edge); for (const x of [.2, .5, .8]) box(x - .01, .9, .02, 1, line);
+        box(.075, .225, .85, .55, dark ? '#bbb' : '#333'); box(.125, .275, .75, .45, dark ? '#333' : '#ccc');
+        for (const x of [0, .4, .8]) box(x, .8, .2, .1, dark ? '#ccc' : '#222'); if (dark) box(.61, .8, .18, .1, '#222');
+        for (const [x, y] of dark ? [[.3, .05], [.7, .05], [.1, .05], [.7, .85], [.9, .85], [.1, .85]] : [[.1, .05], [.5, .05], [.9, .05], [.1, .85], [.5, .85], [.9, .85]]) lamp(x - .05, y - .025, .1, .05); break;
       }
-      case 12: {                                           // soft vertical light bars on dark
-        fill(rgb(24, 24, 27));
-        for (let i = 0; i < 8; i++) { const x = (i + .08) / 8 * W, w = W / 8 * .6, gr = g.createLinearGradient(x, 0, x + w, 0);
-          gr.addColorStop(0, 'rgb(90,90,94)'); gr.addColorStop(.5, 'rgb(170,170,174)'); gr.addColorStop(1, 'rgb(90,90,94)'); g.fillStyle = gr; g.fillRect(x, 0, w, H); }
-        return;
+      case 12: fill('#ccc'); box(-1, -1, 3, 1.05, '#222'); for (let i = 0; i < 10; i++) box(i / 10 - .005, 0, .05, 2, '#222'); break;                // wide bars
+      case 13: fill('#333'); for (let i = 0; i < 10; i++) box(.09 + i / 10, -1, .02, 3, '#fff'); break;                                            // thin pale lines
+      case 14:                                                                                                                                      // a solar panel of four cells
+        each((u, v, o) => { const r = Math.hypot((u * 2 % 1) - .5, ((v + 1) * 2 % 1) - .5) / .72; put(o, [47, 89, 158], 1); put(o, [5, 18, 69], Math.min(1, r)); if (((v + 1) * 20) % 1 < .16) put(o, [147, 197, 216], .1); });
+        for (const x of [.195, .395, .595, .795]) rect(x - .006, -1, .012, 3, hex('#9cd'), .8);
+        for (const a of [0, .5, 1]) { rect(a - .018, -1, .036, 3, [56, 58, 74]); rect(-1, a - .018, 3, .036, [56, 58, 74]); }
+        each((u, v, o) => { const r = Math.abs(u - Math.round(u * 2) / 2) + Math.abs(v - Math.round(v * 2) / 2); put(o, [0, 0, 0], Math.max(0, Math.min(1, (.1 - r) / .008))); }); break;
+      case 15: fill('#222'); each((u, v, o) => { const a = (u * 16 + v * 16 + 64) % 2 < 1, b = (u * 16 - v * 16 + 64) % 2 < 1; put(o, hex(a === b ? '#333' : '#111'), 1); }); break;      // a dark diagonal weave
+      case 16: {                                                                                                                                    // a grid with lamps behind some of its holes
+        fill('#aaa'); const r = rng(16);
+        for (let j = -1; j < 10; j++) for (let i = -1; i < 10; i++) { const x = .05 + i / 10, y = .05 + j / 10; rect(x, y, .07, .07, [0, 0, 0]); if (r() < .4) lamp(x, y, .06, .06, r() < .7); } break;
       }
-      case 13: {                                           // dark with thin pale stripes
-        fill(rgb(54, 54, 58));
-        g.fillStyle = rgb(190, 190, 194); for (let i = 0; i < 10; i++) g.fillRect(((i + .5) / 10) * W - 1.5, 0, 3, H);
-        return;
+      case 17: {                                                                                                                                    // dark at the front, all light behind, with two rows of lit windows
+        fill('#111'); each((u, v, o) => { d[o + 3] = 255 * Math.max(0, Math.min(1, v / .6)); });
+        for (const y of [.15, .35]) for (let i = 0; i <= 5; i++) rect(i / 5 - .05, y, .1, .1, 255, 1, 1); break;
       }
-      case 14: {                                           // blue lens shapes with light vertical lines
-        fill(rgb(22, 52, 104));
-        for (const [y0, y1] of [[.04, .5], [.5, .96]]) { const gr = g.createLinearGradient(0, y0 * H, 0, y1 * H);
-          gr.addColorStop(0, 'rgb(20,50,100)'); gr.addColorStop(.5, 'rgb(44,92,160)'); gr.addColorStop(1, 'rgb(20,50,100)'); g.fillStyle = gr; g.fillRect(0, y0 * H, W, (y1 - y0) * H); }
-        g.fillStyle = rgb(120, 170, 220); for (const x of [.19, .39, .6, .8]) g.fillRect(x * W - 1, 0, 2, H);
-        return;
-      }
-      case 15: { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgb(48,48,55)'); gr.addColorStop(1, 'rgb(28,28,34)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); return; }
-      case 39: { const gr = g.createLinearGradient(0, 0, W, 0);
-        [[0, 'hsl(40,75%,42%)'], [.15, 'hsl(75,75%,38%)'], [.3, 'hsl(120,75%,38%)'], [.5, 'hsl(180,65%,42%)'], [.7, 'hsl(240,70%,42%)'], [.85, 'hsl(275,65%,40%)'], [1, 'hsl(300,65%,42%)']].forEach(([p, c]) => gr.addColorStop(p, c));
-        g.fillStyle = gr; g.fillRect(0, 0, W, H); return; }
-      case 62: return fill(rgb(168, 32, 32));
-      case 63: return fill(rgb(220, 40, 40));
-      case 10: {                                           // gray with two black panels of glowing red light lines
-        fill(rgb(158, 158, 162));
-        for (const x0 of [.1, .685]) { fill(rgb(18, 14, 14), x0, .06, .22, .8); for (const dx of [.02, .115]) for (let r = 0; r < 9; r++) glow(x0 + dx, .1 + r * .082, .085, .05); }
-        fill(rgb(120, 120, 124), 0, .93, 1, .07); return;
-      }
-      case 11: case 18: {                                  // gray with three glowing dashes on top and bottom and a framed inset between them
-        const dark = n === 18;
-        fill(rgb(160, 160, 164));
-        fill(rgb(44, 44, 46), 0, .02, 1, .05); fill(rgb(dark ? 150 : 214, dark ? 150 : 214, dark ? 154 : 218), 0, .12, 1, .03);
-        for (const [x0, x1] of [[0, .19], [.4, .6], [.81, 1]]) glow(x0, .07, x1 - x0, .1, dark);
-        fill(rgb(48, 48, 50), 0, .3, 1, .03); fill(rgb(48, 48, 50), 0, .69, 1, .03);
-        fill(rgb(dark ? 44 : 164, dark ? 44 : 164, dark ? 46 : 168), .12, .33, .76, .36);
-        fill(rgb(44, 44, 46), .065, .3, .055, .42); fill(rgb(44, 44, 46), .88, .3, .055, .42);
-        fill(rgb(54, 54, 56), 0, .76, 1, .03);
-        for (const [x0, x1] of [[0, .19], [.4, .6], [.81, 1]]) glow(x0, .83, x1 - x0, .09, dark);
-        return;
-      }
-      case 16: {                                           // dark rows with gray bars and scattered red dashes
-        fill(rgb(28, 24, 24));
-        g.fillStyle = rgb(120, 120, 124); for (let i = 0; i < 11; i++) g.fillRect((i / 10.5) * W, 0, .018 * W, H);
-        const r = rng(16); g.fillStyle = rgb(240, 90, 90);
-        for (let i = 0; i < 60; i++) g.fillRect(r() * W * .97, Math.floor(r() * 12) * H / 12 + 1, (.03 + r() * .06) * W, Math.max(1.5, H / 20));
-        g.fillStyle = rgb(60, 52, 52); for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 1);
-        return;
-      }
-      case 17: {                                           // salmon fading to dark, with two rows of dashes
-        const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgb(255,150,142)'); gr.addColorStop(.5, 'rgb(255,150,142)'); gr.addColorStop(.85, 'rgb(60,34,34)'); gr.addColorStop(1, 'rgb(30,26,26)');
-        g.fillStyle = gr; g.fillRect(0, 0, W, H);
-        for (const y of [.62, .76]) dashes(rgb(255, 150, 142), 1, [.0, .15, .3, .46, .62, .78, .94].map(x => x + .01), y, y, .09);
-        return;
-      }
-      case 42: { fill(rgb(204, 204, 204)); dashes(rgb(255, 225, 225), 8, [.12, .2, .7, .78], .08, .8, .06); return; }
-      case 43: { fill(rgb(204, 204, 204)); g.fillStyle = rgb(255, 215, 215); for (const cx of [.12, .5, .92]) { g.beginPath(); g.ellipse(cx * W, .12 * H, .1 * W, .08 * H, 0, 0, 7); g.fill(); } return; }
-      case 48: { fill(rgb(204, 204, 204)); const r = rng(48); g.fillStyle = rgb(255, 225, 225);
-        for (let i = 0; i < 70; i++) g.fillRect(r() * W * .93, (.28 + Math.floor(r() * 9) * .07) * H, (.04 + r() * .06) * W, Math.max(1.5, H / 22));
-        return; }
-      case 49: { fill(rgb(255, 255, 255)); fill(rgb(255, 225, 225), 0, .94, 1, .06); return; }
-      case 50: { fill(rgb(204, 204, 204)); g.fillStyle = rgb(255, 215, 215); for (const [cx, cy] of [[.1, .12], [.74, .15], [.92, .12]]) { g.beginPath(); g.ellipse(cx * W, cy * H, .09 * W, .07 * H, 0, 0, 7); g.fill(); } return; }
-      default: { const l = 104 + ((n * 37) % 7) * 9; return fill(rgb(l, l + 4, l + 10)); }   // numbers the chart does not show
+      case 39: each((u, v, o) => put(o, hsl(u % 1, .7, .5), 1)); break;                                                                              // every hue
+      case 62: fill(hsl(0, .7, .5)); break;
+      case 63: fill([255, 0, 0]); break;                                                                                                            // the ship color
+      case 42: fill('#ccc'); for (const x of [.12, .2, .7, .78]) for (let i = 0; i < 8; i++) lamp(x, .1 + i * .103, .06, .035); break;
+      case 43: fill('#ccc'); for (const x of [.12, .5, .88]) lamp(x - .05, .86, .1, .05); break;
+      case 48: { fill('#ccc'); const r = rng(48); for (let i = 0; i < 40; i++) lamp(r() * .93, .1 + Math.floor(r() * 9) * .07, .05, .04, r() < .7); break; }
+      case 49: fill('#fff'); rect(-1, -1, 3, 1.06, 255, 1, 1); break;
+      case 50: fill('#ccc'); for (const [x, y] of [[.1, .88], [.74, .85], [.92, .88]]) lamp(x - .045, y - .025, .09, .05); break;
+      default: { const l = 104 + ((n * 37) % 7) * 9; fill([l, l + 4, l + 10]); }                                                                     // numbers that the editor does not show
     }
+    return Uint8ClampedArray.from(d);
   }
 
-  // The top of a picture points to the front of a body (so the help of the ship editor says, and its pictures of December 2026 show it). The drawings below and the wiki's chart have
-  // the tiles upside down, which shows on 11, 12, 17, 18, 42, 43 and 48 to 50: they are turned over on their way to the sheet.
-  const over = g => ({ set fillStyle(v) { g.fillStyle = v; }, fillRect: (x, y, w, h) => g.fillRect(x, TH - y - h, w, h), createLinearGradient: (x0, y0, x1, y1) => g.createLinearGradient(x0, TH - y0, x1, TH - y1),
-    beginPath: () => g.beginPath(), ellipse: (x, y, ...rest) => g.ellipse(x, TH - y, ...rest), fill: () => g.fill() });
-
-  // one canvas holding all 64 textures: 8 columns x 8 rows of TW x TH tiles, number n at column n % 8, row floor(n / 8)
-  // (cv: another canvas to draw on; the MCP server, which has no page, brings its own)
+  // All 64 textures: 8 columns x 8 rows of TW x TH tiles, number n at column n % 8, row floor(n / 8), four bytes a pixel as in paint()
+  let made = null;
+  function sheet() {
+    if (made) return made;
+    const w = COLS * TW, data = new Uint8ClampedArray(4 * w * ROWS * TH);
+    for (let n = 0; n < COLS * ROWS; n++) { const t = paint(n), x = (n % COLS) * TW, y = Math.floor(n / COLS) * TH; for (let j = 0; j < TH; j++) data.set(t.subarray(4 * j * TW, 4 * (j + 1) * TW), 4 * ((y + j) * w + x)); }
+    return made = { w, h: ROWS * TH, data };
+  }
+  // The same sheet as a flat picture (opaque), for chips and exports: what follows the ship color is red there. `put` in the lights: pale red over the surface.
+  function flatSheet() {
+    const { w, h, data } = sheet(), out = new Uint8ClampedArray(data.length);
+    for (let i = 0; i < data.length; i += 4) {
+      const ship = data[i] === 255 && data[i + 1] === 0 && data[i + 2] === 0, l = data[i + 3] / 255, c = ship ? [217, 38, 38] : [data[i], data[i + 1], data[i + 2]];
+      out[i] = c[0] + (255 - c[0]) * l; out[i + 1] = c[1] + (150 - c[1]) * l; out[i + 2] = c[2] + (150 - c[2]) * l; out[i + 3] = 255;
+    }
+    return { w, h, data: out };
+  }
   function atlas(cv = document.createElement('canvas')) {
-    cv.width = COLS * TW; cv.height = ROWS * TH;
-    const g = cv.getContext('2d');
-    for (let n = 0; n < COLS * ROWS; n++) {
-      g.save(); g.translate((n % COLS) * TW, Math.floor(n / COLS) * TH); g.beginPath(); g.rect(0, 0, TW, TH); g.clip(); draw(over(g), n); g.restore();
-    }
-    return cv;
+    const f = flatSheet(); cv.width = f.w; cv.height = f.h; const g = cv.getContext('2d'), im = g.createImageData(f.w, f.h); im.data.set(f.data); g.putImageData(im, 0, 0); return cv;
   }
-  // The texture chart on the Starblast wiki (File:Ship_Editor_Textures.png) shows the game's own panels. The page reads that picture live
-  // from the wiki and cuts the tiles out of it, so the preview matches the game; nothing is copied into this site. Where the picture is
-  // not available, the drawn tiles above stay. Each group: texture numbers, left, width, and the row boundaries in the chart image.
-  const CHART_URL = 'https://static.wikia.nocookie.net/starblastio_gamepedia_en/images/0/0f/Ship_Editor_Textures.png/revision/latest?cb=20200409210218';
-  const CHART = [
-    { ns: [0, 1, 2, 3, 4, 5], x: 8, w: 514, ys: [102, 170, 238, 307, 375, 441, 509] },
-    { ns: [6, 7, 8, 9, 12, 13, 14, 15, 39, 62], x: 668, w: 514, ys: [102, 170, 238, 306, 376, 445, 518, 592, 665, 754, 834] },
-    { ns: [10, 11, 16, 17, 18, 63], x: 1281, w: 514, ys: [94, 164, 233, 306, 385, 450, 531] },
-    { ns: [42, 43, 48, 49, 50], x: 8, w: 444, ys: [903, 982, 1060, 1138, 1217, 1297] }
-  ];
-  // draws the chart's tiles over an atlas canvas (img: the loaded chart); returns how many tiles were replaced
-  function fromChart(cv, img) {
-    const g = cv.getContext('2d'); let n = 0;
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    for (const grp of CHART) grp.ns.forEach((t, i) => {
-      const y0 = grp.ys[i] + 2, y1 = grp.ys[i + 1] - 2;                       // skip the thin separator lines
-      g.save(); g.translate((t % COLS) * TW, (Math.floor(t / COLS) + 1) * TH); g.scale(1, -1); g.drawImage(img, grp.x + 3, y0, grp.w - 6, y1 - y0, 0, 0, TW, TH); g.restore(); n++;
-    });
-    return n;
-  }
-  return { atlas, tile, canon, TW, TH, COLS, ROWS, TINTED, LIT, CHART, CHART_URL, fromChart };
+  return { atlas, sheet, flatSheet, paint, tile, canon, TW, TH, COLS, ROWS, TINTED, LIT };
 });
