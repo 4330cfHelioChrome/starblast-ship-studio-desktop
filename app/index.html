@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=myctf7k4"><script src="model.js?v=myctf7k4"></script><script src="parse.js?v=myctf7k4"></script><script src="textures.js?v=myctf7k4"></script><script src="livery.js?v=myctf7k4"></script><script src="editor.js?v=myctf7k4"></script><script src="ship-edit.js?v=myctf7k4"></script><script src="templates.js?v=myctf7k4"></script><script src="gif.js?v=myctf7k4"></script><script src="dock.js?v=myctf7k4"></script><script src="flight.js?v=myctf7k4"></script><script src="aliens.js?v=myctf7k4"></script><script src="pods.js?v=myctf7k4"></script><script src="duel.js?v=myctf7k4"></script><script src="arms.js?v=myctf7k4"></script><script src="gems.js?v=myctf7k4"></script>
-<script src="signs.js?v=myctf7k4"></script><script src="series.js?v=myctf7k4"></script>
-<script src="sets.js?v=myctf7k4"></script>
-<script src="mods.js?v=myctf7k4"></script>
-<script src="modes.js?v=myctf7k4"></script>
-<script src="match.js?v=myctf7k4"></script>
-<script src="match-ui.js?v=myctf7k4"></script><script src="flight-hud.js?v=myctf7k4"></script><script src="workspace.js?v=myctf7k4"></script><script src="aibuild.js?v=myctf7k4"></script><script src="ui.js?v=myctf7k4"></script><script src="lang.js?v=myctf7k4"></script><script src="i18n.js?v=myctf7k4"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mycv2ia2"><script src="model.js?v=mycv2ia2"></script><script src="parse.js?v=mycv2ia2"></script><script src="textures.js?v=mycv2ia2"></script><script src="livery.js?v=mycv2ia2"></script><script src="editor.js?v=mycv2ia2"></script><script src="ship-edit.js?v=mycv2ia2"></script><script src="templates.js?v=mycv2ia2"></script><script src="gif.js?v=mycv2ia2"></script><script src="dock.js?v=mycv2ia2"></script><script src="flight.js?v=mycv2ia2"></script><script src="aliens.js?v=mycv2ia2"></script><script src="pods.js?v=mycv2ia2"></script><script src="duel.js?v=mycv2ia2"></script><script src="arms.js?v=mycv2ia2"></script><script src="gems.js?v=mycv2ia2"></script>
+<script src="signs.js?v=mycv2ia2"></script><script src="series.js?v=mycv2ia2"></script>
+<script src="sets.js?v=mycv2ia2"></script>
+<script src="mods.js?v=mycv2ia2"></script>
+<script src="modes.js?v=mycv2ia2"></script>
+<script src="match.js?v=mycv2ia2"></script>
+<script src="match-ui.js?v=mycv2ia2"></script><script src="flight-hud.js?v=mycv2ia2"></script><script src="workspace.js?v=mycv2ia2"></script><script src="aibuild.js?v=mycv2ia2"></script><script src="ui.js?v=mycv2ia2"></script><script src="lang.js?v=mycv2ia2"></script><script src="i18n.js?v=mycv2ia2"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -285,19 +285,39 @@ const viewer = (() => {
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
   const ctx = gl ? null : cv.getContext('2d');
   let shown = false, reach = 0, model = null, pan = [0, 0], zk = 1, flip = 1, xray = false, ortho = false, axisView = null, fov = 35, yaw = 0, pitch = 0.9, zoom = 1, drag = null, radius = 1, mid = [0, 0, 0], buf = null;
-  // Ship materials of the Elite Commander Pass (preview only: the ship's code does not hold one). Each has a ramp of five colours for the grey of the hull (for grey
-  // 0, .25, .5, .75, 1; also the grey inside the textures that follow the ship colour), a shine (strength, sharpness, colour: it lights every surface, the ship colour too) and
-  // the colour of the cockpit glass. The ship colour itself and the coloured textures keep their look. Zinc is the standard: matte, with a light steel-blue cockpit. Zinc is the standard look. These are approximations made from pictures of the game.
-  // bump: how deep the panel lines look (raised and sunken edges), spec: strength of the shine, shine: its sharpness (a big number is a small, hard highlight, a small one a wide, soft one), lighten: how much the ship colour is mixed with white.
-  // Set from a recording of the game: Zinc is matte; Alloy has wide bright white reflections; Carbon is nearly matte and black, but its ship colour is paler;
-  // Titanium is dark with small, hard white highlights; Gold has wide, strong yellow bands and turns red parts orange and yellow.
+  // The ship materials (preview only: the ship's code does not hold one), worked out from a recording of the ship editor of the game (December 2026) in which a test ship turns in all five:
+  // the color of every flat plate was measured in 43 pictures and these numbers were fitted to it (the usual error is 1 to 2 %). They belong to a physically based surface:
+  // col: multiplies the color of the texture (linear light); met: how much it is a metal; rough: how wide its shine is (0 = mirror); coat: a clear layer on top, with the color
+  // of its reflection and its own roughness; wash: how much the drawing of the texture is washed out; pale: how much the plain ship color shines by itself (0 to 1).
+  // grey: the colors of the textures turn grey first (Carbon and Gold). The plain ship color and the cockpit glass are surfaces of their own (PAINT, GLASS): they look the same on every material.
   const MATERIALS = {
-    zinc: { ramp: null, spec: .04, shine: 8, specCol: [1, 1, 1], glass: [.17, .23, .3] },                                         // matte, a light steel-blue cockpit
-    alloy: { ramp: [[.07, .07, .08], [.2, .21, .23], [.45, .48, .52], [.78, .81, .86], [1, 1, 1]], spec: .85, shine: 14, bump: 1.6, specCol: [.96, .98, 1], glass: [.17, .21, .27] },
-    carbon: { ramp: [[.012, .012, .015], [.03, .03, .035], [.055, .055, .06], [.09, .09, .1], [.14, .14, .15]], spec: .2, shine: 14, bump: 1.8, hue: 0, specCol: [.92, .94, 1], glass: [.13, .14, .16], lighten: .36 },
-    titanium: { ramp: [[.04, .04, .045], [.12, .12, .13], [.25, .25, .27], [.5, .5, .52], [.8, .8, .82]], spec: 1.3, shine: 60, bump: 1.4, specCol: [.98, .98, 1], glass: [.15, .17, .21], lighten: .1 },
-    gold: { ramp: [[.15, .1, .05], [.26, .18, .08], [.44, .29, .11], [.62, .4, .14], [.9, .72, .22]], spec: 1.25, shine: 16, bump: 1.5, specCol: [1, .82, .24], glass: [.11, .1, .08] },
+    zinc: { col: [1.485, 1.523, 1.561], met: .577, rough: .375 },
+    alloy: { col: [1.317, 1.503, 1.721], met: .941, rough: .265 },
+    carbon: { col: [.047, .051, .069], met: .262, rough: .437, coat: [.064, .065, .055], coatRough: .338, wash: .406, pale: .165, grey: 1 },
+    titanium: { col: [.966, 1.01, 1.056], met: .969, rough: .316 },
+    gold: { col: [1.557, 1.003, .327], met: 1, rough: .08, coat: [.516, .356, .098], coatRough: .375, wash: .123, grey: 1 },
   };
+  const PAINT = { col: 1.6, met: .339, rough: .363, pale: .025 }, GLASS = { col: 1.75, met: .1, rough: .08 }, GLOW = 1.35;      // GLOW: how bright a lamp is
+  // The light, from the same recording: KEY, a white lamp at the camera (from which side, how strong), and ROOM, what the ship mirrors: white light from above, almost nothing from below, and
+  // at the height of the ship violet light from the right, teal light from the left in front and a little warm light from behind. The room goes round with the camera but stays upright when
+  // the camera looks down. 24 directions (starting at the left, counted over the back, right and front) x 12 heights (top to bottom), red, green, blue: the root of the linear light, as base64.
+  const KEY = [.246, .508, .825, .395], ROOM_W = 24, ROOM_H = 12;
+  const ROOM = 't77Nq7XIrrbIub3LuLvLsLbIrbbItrfGxLnCyr7CysbKycnRu8DNqrPJrLXNub7TvMDUtLrQrbXMs7XJubXCu7nAvcDHv8TOsbS/pay5qq64tLS6r666p6q4o626ra25va21wLG2v7i/wb3EtbS9oqa4oqnAsLTHtbfIrLLEoqu/qq2/q6u5qa21q7O6tLjBqKiwnJ+no6Grq6m1paW1paa1nqe2np+trp+opZ2toJ2xsqW2tam1q6a0paW1pqe0qqqzqquyoKSuqqq5qKa5o6e3oqe1q6y0hIybhIyci5GgkJajf4eWlpiglJmlhYqWkYuWjI6jjo6nmo6woZOunJKqko2kjI2di4yVhoyXe4mcjZmskJmpi5emhpKgjZKZZGt2Ymp3W2NwXWNsXWFpYGVuW2FtZmp7ZGKAbGqJbWWFdmOOd2aGeGyMc2mGb2x9am15Y2x1VGd1ZHaBXXF7X3SBV2h3ZGdsPUhGOT1FQkM7QUJAPT47Ozs/Nz1HSkhHRkBNVjdpaENvZkNvZDxyYUtzUj9jRT5VOD1PQk1ROFBcRGh1PV1rPFpoM0hYP01LJzJDKSwlOTkmMDEoKCcnABkuLC45KyUjNCMwQyFWRShoUzdqYSt1UzJhSS1cPzZPGyUoI0RTKUxUJVpmKFZoNV5pIk9WJEVOGSUiHB0AGBcAHBwPFhQQGRQrFhUmJxsAKgA8QxI/PxVVSxxVSB1OLQA2MgBRLR9RHTVDGUlWIlZlIU1ZHE9WDFReEz1OADM6ISw1DhU3HhokAAAeFxQaAAofAA8aEA4nIAAnJQAwJwAxQQBMQgBQNxU+Mw46DyNEABsvADA3ADM/ADk5ADdBHT9GETc+AC4xGB4xAAwwHh4YIR4AAAAeERYiHx0wJh8IDwAgIQA1AAAjKgAzMQBDEgVEAABAAChOECIlCy8sABQqAC8xADI5DTtCGEBGIDxHFSQzBAAAHx8aJSEkFA4kEhcrEA8jJCAAIxkaGBMABwAAAAA0AAA1AAANAAAJABpDFyIaESUCDhsyAD8/ABMeAAAAAAAAACs4Eg0AAAQAABIcAAwsAAAcABYLABgAHxkAHwYAEAAAAAAAAAAFHQAAKgAAKwAAHQAqAAAAAAAAAAAiAAgrAAAAAAAAAAAAAAAA';
+  // The room as a small picture for the graphics card: one strip for every roughness in use (the first: the light that a matt surface gathers)
+  const SKY_W = 32, SKY_H = 16, SKY_ROUGH = [1, ...new Set([...Object.values(MATERIALS), PAINT, GLASS].flatMap(m => (m.coat ? [m.rough, m.coatRough] : [m.rough])))], rowOf = r => Math.max(1, SKY_ROUGH.indexOf(r));
+  let skyTex = null;
+  function makeSky() {
+    const D = new Uint8Array(4 * SKY_W * SKY_H * 8).fill(255), raw = Uint8Array.from(atob(ROOM), c => c.charCodeAt(0)), at = (i, j, w, h) => { const a = ((i + .5) / w - .5) * 2 * Math.PI, b = (j + .5) / h * Math.PI; return [Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b)]; };
+    const src = []; for (let j = 0; j < ROOM_H; j++) for (let i = 0; i < ROOM_W; i++) { const o = 3 * (j * ROOM_W + i); src.push([...at(i, j, ROOM_W, ROOM_H), ...[0, 1, 2].map(q => (raw[o + q] / 255) ** 2)]); }
+    SKY_ROUGH.forEach((ro, n) => { const al = Math.max(ro * ro, .05), lr = 1 / (2 * al * al); for (let j = 0; j < SKY_H; j++) for (let i = 0; i < SKY_W; i++) {
+      const d = at(i, j, SKY_W, SKY_H), sum = [0, 0, 0]; let all = 0;
+      for (const s of src) { const c = d[0] * s[0] + d[1] * s[1] + d[2] * s[2], w = s[3] * (n ? Math.exp(lr * (c - 1)) : Math.max(c, 0)); all += w; sum[0] += w * s[4]; sum[1] += w * s[5]; sum[2] += w * s[6]; }
+      for (let q = 0; q < 3; q++) D[4 * ((n * SKY_H + j) * SKY_W + i) + q] = Math.round(255 * Math.sqrt(Math.min(1, sum[q] / all)));
+    } });
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SKY_W, SKY_H * 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, D);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  }
   let material = 'zinc';
   // Laser styles of the Elite Commander Pass: the picture is laid over the body of every shot and over each of its trailing pieces. Drawn here (new drawings that look like
   // the game's laser pictures): red = how much of the picture is there, green = how white it is; the shader colours the rest with the ship colour.
@@ -434,20 +454,7 @@ const viewer = (() => {
   const loc = (pr, name) => { let m = locCache.get(pr); if (!m) locCache.set(pr, m = {}); return name in m ? m[name] : (m[name] = gl.getUniformLocation(pr, name)); };
 
   /* WebGL */
-  let prog = null, fprog = null, bprog = null, shotBuf = null, atlasCv = null, chartTried = false;
-  // the game's own panels, cut live out of the wiki's texture chart (see textures.js); the drawn tiles remain if it cannot be read
-  function fetchChart() {
-    if (chartTried) return; chartTried = true;
-    const img = new Image(); img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
-    img.onload = () => {
-      try {
-        ShipTextures.fromChart(atlasCv, img); refreshAtlasUrl();
-        gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCv);
-        redraw();
-      } catch (e) { /* tainted canvas or lost context: keep the drawn tiles */ }
-    };
-    img.src = ShipTextures.CHART_URL;
-  }
+  let prog = null, fprog = null, bprog = null, gprog = null, glowBuf = null, shotBuf = null, atlasCv = null;
   function compile(vs, fs) {
     const mk = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
     const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
@@ -455,57 +462,91 @@ const viewer = (() => {
     return p;
   }
   function initGL() {
+    const GX = gl.getExtension('OES_standard_derivatives'), GG = gl.getExtension('EXT_shader_texture_lod'); fineTex = !!(GX && GG);
     prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile; attribute vec4 aPaint, aGlow;
-      uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow;
-      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vUv = aUv; vTile = aTile; vPaint = aPaint; vGlow = aGlow;      // aPaint: an exact colour (a = 1); aGlow: the colour of the lights, a = 1/3 when set + 2/3 for fine panel lines
+      uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor, vAt; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow;
+      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vAt = p; vUv = aUv; vTile = aTile; vPaint = aPaint; vGlow = aGlow;      // aPaint: an exact colour (a = 1); aGlow: the colour of the lights, a = 1/3 when set + 2/3 for fine panel lines
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
-      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow; uniform vec3 uLight; uniform sampler2D uTex, uLiv; uniform vec3 uShip; uniform float uAlpha; uniform float uDark;      // uDark: 0 = as it is, 1 = black
-      uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
+      `${GX ? '#extension GL_OES_standard_derivatives : enable\n#define FINE\n' : ''}${fineTex ? '#extension GL_EXT_shader_texture_lod : enable\n#define GRAD\n' : ''}
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
+      varying vec3 vNor, vAt; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow; uniform sampler2D uTex, uLiv, uSky; uniform float uAlpha, uDark, uPersF;      // uDark: 0 = as it is, 1 = black
+      uniform vec2 uTilt; uniform vec4 uKey; uniform vec3 uShip, uLamp;             // uKey: the lamp at the camera; uShip, uLamp: ship colour and the colour of its lights (linear light)
+      uniform vec4 uCol, uCoat, uPaintM; uniform vec3 uRow, uPale; uniform vec2 uRough;      // the material (uRough: roughness, grey): colour + metal, colour of the coat + its roughness, paint (metal, roughness, scale, coat on it), strips of uSky (hull, coat, paint), (own light of the paint, wash, lamps)
+      vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
       float isLiv() { return step(6.0, vTile.z); }                              // a livery: its tile is on the sheet uLiv (vTile.z is then 8 higher)
-      vec3 sheet(vec2 cell, float fr, vec2 p) { return isLiv() > 0.5 ? texture2D(uLiv, (cell + p) / 8.0).rgb : texture2D(uTex, vec2(mod(cell.x + fr + p.x, 8.0), cell.y + p.y) / 8.0).rgb; }
-      float tileH(vec4 t, vec2 loc) { loc = clamp(loc, vec2(0.004, 0.008), vec2(0.996, 0.992)); vec3 c = sheet(t.xy, t.w, loc); return t.z > 0.5 ? min(c.g, c.b) : dot(c, vec3(0.299, 0.587, 0.114)); }
-      float barH(float y) { return max(1.0 - smoothstep(0.008, 0.022, abs(y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(y - 0.62))); }
-      vec3 ramp(float g) { g = clamp(g, 0.0, 1.0); return g < 0.25 ? mix(uM0, uM1, g * 4.0) : g < 0.5 ? mix(uM1, uM2, (g - 0.25) * 4.0) : g < 0.75 ? mix(uM2, uM3, (g - 0.5) * 4.0) : mix(uM3, uM4, (g - 0.75) * 4.0); }
+      vec4 sheet(vec2 cell, float fr, vec2 p) {                                 // colour and light of a texture
+        if (isLiv() > 0.5) return vec4(texture2D(uLiv, (cell + p) / 8.0).rgb, 0.0);
+        vec2 at = vec2(mod(cell.x + fr + p.x, 8.0), cell.y + p.y) / 8.0;
+        #ifdef GRAD
+        vec2 dx = dFdx(vUv) / 8.0, dy = dFdy(vUv) / 8.0; float big = max(max(length(dx), length(dy)) * 128.0, 1.0); return texture2DGradEXT(uTex, at, dx / big, dy / big);      // (at most a sixteenth of the sheet's size, so a texture does not take colour from its neighbours)
+        #else
+        return texture2D(uTex, at);
+        #endif
+      }
+      float tileH(vec3 t, vec2 loc) {                                           // the drawing as heights, blurred evenly in both directions when it is small on the screen
+        loc = clamp(loc, vec2(0.006, 0.02), vec2(0.994, 0.98)); vec3 c;
+        #ifdef GRAD
+        if (isLiv() < 0.5) { float w = min(max(length(dFdx(vUv)), length(dFdy(vUv))) / 8.0, 0.0078); c = texture2DGradEXT(uTex, vec2(mod(t.x + t.z + loc.x, 8.0), t.y + loc.y) / 8.0, vec2(w, 0.0), vec2(0.0, w)).rgb; } else c = sheet(t.xy, t.z, loc).rgb;
+        #else
+        c = sheet(t.xy, t.z, loc).rgb;
+        #endif
+        return dot(c, vec3(0.299, 0.587, 0.114));
+      }
       float seam(float x, float w) { x = abs(fract(x) - 0.5); return 1.0 - smoothstep(w * 0.5, w, 0.5 - x); }
       float panel(vec2 q) { float row = floor(q.y * 3.0); return max(seam(q.y * 3.0, 0.045), seam(q.x * 3.0 + row * 0.37, 0.02)); }      // the fine panel lines of the zones hull, trim and accent: rows of plates, each row shifted
+      vec3 sky(vec3 d, float row) {                                             // from the camera's axes to those of the room, which stays upright (uTilt: sine and cosine of how far the camera looks down)
+        d = vec3(d.x, uTilt.y * d.z - uTilt.x * d.y, uTilt.x * d.z + uTilt.y * d.y);
+        vec3 c = texture2D(uSky, vec2(atan(d.y, d.x + 1e-5) * 0.15915494 + 0.5, (row + clamp(acos(clamp(d.z, -1.0, 1.0)) * 0.31830989, 0.032, 0.968)) / 8.0)).rgb; return c * c;
+      }
+      vec3 shine(vec3 f0, float ro, float row, vec3 rw, float nv, float nl, float nh, float vh) {      // what a surface mirrors: the room, and the lamp at the camera
+        vec4 r = vec4(1.0 - ro, 0.0425 - 0.0275 * ro, 1.04 - 0.572 * ro, 0.022 * ro - 0.04); float k = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+        float a2 = max(ro * ro, 0.002); a2 *= a2; float q = nh * nh * (a2 - 1.0) + 1.0, v = 0.5 / max(nl * sqrt(a2 + (1.0 - a2) * nv * nv) + nv * sqrt(a2 + (1.0 - a2) * nl * nl), 0.0001);
+        return sky(rw, row) * max(f0 * (r.z - 1.04 * k) + 1.04 * k + r.w, 0.0) + uKey.w * nl * (f0 + (1.0 - f0) * pow(1.0 - vh, 5.0)) * (a2 / (q * q)) * v;
+      }
       void main() {
-        vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
-        local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
-        float lv = isLiv(), tz = vTile.z - 8.0 * lv, tn = step(2.0, tz), fr = tz - 4.0 * tn;                          // tint flag and the decimal part of the texture number (slides the window)
-        vec3 col = sheet(vTile.xy, fr, local);
-        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0, isGlass = 0.0; float lines = step(0.5, vGlow.a), own = step(0.17, vGlow.a - lines * 0.6667) * (lv > 0.5 && vTile.x + vTile.y > 12.5 ? step(0.82, local.y) : 1.0); vec3 shipC = mix(mix(uShip, vec3(1.0), uShipMix), vGlow.rgb, own);        // (a material can lighten the ship colour)
-        if (tn > 0.5) {
-          float base = min(col.g, col.b); glow = max(col.r - base, 0.0);
-          col = (uMatOn > 0.5 ? ramp(base) : vec3(base)) + shipC * glow;                           // the grey follows the material, the ship colour stays
-        } else if (uMatOn > 0.5 && lv < 0.5 && vTile.y < 0.5 && floor(mod(vTile.x + fr + local.x, 8.0)) == 6.0) {
-          col = ramp(clamp(lum * 1.15, 0.0, 1.0)) * mix(vec3(1.0), clamp(col / max(lum, 0.02), 0.4, 1.6), uHue);   // texture 6 is a plain hull plate: it follows the material but keeps part of its own colour
-        } else if (lv < 0.5 && col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
-          col = uGlass * clamp(lum / 0.28, 0.55, 1.6);
-          isGlass = 1.0; float bars = barH(local.y);   // the cockpit frame: two thin pale cross bars between the upright struts
-          vec3 barC = uMatOn > 0.5 ? ramp(0.74) : vec3(0.74, 0.74, 0.76);                       // the bars are the pale grey of the texture's own struts, so the material changes them too
-          col = mix(col, barC, bars);
-        } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
-          col = ramp(lum);
+        vec2 local = clamp(vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0)), vec2(0.004, 0.008), vec2(0.996, 0.992));
+        float lv = isLiv(), tz = vTile.z - 8.0 * lv, tn = step(2.0, tz), fr = tz - 4.0 * tn, lamps = lv * step(0.25, fr); fr *= 1.0 - lv;                          // tint flag and the decimal part of the texture number (slides the window); a livery with lamps has .5 there
+        vec2 far = vec2(0.0);
+        #ifdef GRAD
+        far = min(0.5 * (abs(dFdx(vUv)) + abs(dFdy(vUv))), 0.06);                              // small on the screen: stay as far from the edge of the tile as a pixel is wide
+        #endif
+        vec4 tx = sheet(vTile.xy, fr, clamp(local, far, 1.0 - far)); vec3 col = tx.rgb; float light = tx.a, pm;
+        float lines = step(0.5, vGlow.a), own = step(0.17, vGlow.a - lines * 0.6667) * (lv > 0.5 && vTile.x + vTile.y > 12.5 ? step(0.82, local.y) : 1.0);
+        if (lv > 0.5) { float base = min(col.g, col.b), red = tn * max(col.r - base, 0.0); if (tn > 0.5) col = vec3(base); light = red * lamps; pm = red * (1.0 - lamps); }      // in a livery red marks the ship colour
+        else pm = smoothstep(0.85, 0.97, col.r - max(col.g, col.b));
+        vec3 paint = uShip; if (vPaint.a > 0.5) { paint = lin(vPaint.rgb) * uPaintM.z; pm = 1.0; light = 0.0; }                       // an exact colour hides the drawing of the texture
+        vec3 n0 = normalize(vNor), view = normalize(vec3(-vAt.xy * uPersF, 1.0 - vAt.z * uPersF)); if (dot(n0, view) < 0.0) n0 = -n0;
+        vec3 nn = n0;
+        #ifdef FINE
+        if (vPaint.a < 0.5) {                                                                      // depth: the light and dark lines of a panel become raised and sunken edges
+          vec3 tt = vec3(vTile.xy, fr), sx = normalize(dFdx(vAt)), sy = normalize(dFdy(vAt)), r1 = cross(sy, n0), r2 = cross(n0, sx); vec2 ux = 0.5 * dFdx(vUv), uy = 0.5 * dFdy(vUv);      // (as steep as the heights differ from one pixel to the next, whatever the size of the part: so does the game)
+          float det = dot(sx, r1); nn = normalize(abs(det) * n0 - BUMP * sign(det) * ((tileH(tt, local + ux) - tileH(tt, local - ux)) * r1 + (tileH(tt, local + uy) - tileH(tt, local - uy)) * r2) + n0 * 1e-9);
         }
-        if (vPaint.a > 0.5) { col = vPaint.rgb; glow = 0.0; isGlass = 0.0; }                       // an exact colour hides the drawing of the texture and does not follow the material
-        col *= 1.0 - 0.28 * lines * panel(vUv);
-        vec3 nn = normalize(vNor);
-        if (vPaint.a < 0.5 && uBump > 0.0) {                                                                      // depth: the light and dark lines of a panel become raised and sunken edges
-          vec4 tt = vec4(vTile.x, vTile.y, tn, fr); vec2 e = vec2(0.006, 0.024);
-          float hx = tileH(tt, local + vec2(e.x, 0.0)) - tileH(tt, local - vec2(e.x, 0.0)), hy = tileH(tt, local + vec2(0.0, e.y)) - tileH(tt, local - vec2(0.0, e.y));
-          hy += isGlass * (barH(local.y + e.y) - barH(local.y - e.y)) * 0.6;                       // the cross bars of the cockpit are raised too
-          nn = normalize(nn + uBump * (vec3(hx, -hy, 0.0)));
-        }
-        float lit = abs(dot(nn, uLight));
-        float sp = pow(abs(dot(nn, normalize(uLight + vec3(0.0, 0.0, 1.0)))), uShine) * uSpec;              // the shine of the material (on every surface, the ship colour too)
-        vec3 c = col * (0.35 + 0.65 * lit) + uSpecCol * sp + shipC * glow * 0.5 * (1.0 - lit);             // lit dashes glow also on the shaded side
-        gl_FragColor = vec4(c * (1.0 - uDark), uAlpha); }`);
+        #endif
+        float isP = step(0.5, pm), isG = lv < 0.5 && vPaint.a < 0.5 ? 1.0 - smoothstep(0.03, 0.06, distance(col, vec3(0.2, 0.2667, 0.3333))) : 0.0, met = mix(mix(uCol.a, uPaintM.x, pm), GLASS_MET, isG), ro = mix(mix(uRough.x, uPaintM.y, isP), GLASS_ROUGH, step(0.5, isG));      // isG: the window glass of texture 9
+        vec3 flat3 = lin(col), hull = mix(mix(flat3, vec3(dot(flat3, vec3(0.2126, 0.7152, 0.0722))), uRough.y), vec3(1.0), uPale.y) * uCol.rgb, alb = mix(mix(hull, paint, pm), flat3 * GLASS_COL, isG) * (1.0 - 0.28 * lines * panel(vUv));
+        float nv = clamp(dot(nn, view), 0.02, 1.0), nl = max(dot(nn, uKey.xyz), 0.0); vec3 h = normalize(uKey.xyz + view); float nh = max(dot(nn, h), 0.0), vh = max(dot(view, h), 0.0);
+        vec3 rw = reflect(-view, nn), f0 = mix(vec3(0.04), alb, met);
+        vec3 c = alb * (1.0 - met) * (sky(nn, 0.0) + uKey.w * nl) + shine(f0, ro, mix(mix(uRow.x, uRow.z, isP), GLASS_ROW, step(0.5, isG)), rw, nv, nl, nh, vh);
+        if (uCoat.a > 0.0) c += (1.0 - pm * (1.0 - uPaintM.w)) * (1.0 - isG) * shine(uCoat.rgb, uCoat.a, uRow.y, rw, nv, nl, nh, vh);
+        c += mix(uLamp, lin(vGlow.rgb) * uPale.z, own) * light + uLamp * uPale.x * pm * (1.0 - step(0.5, vPaint.a));
+        c = mat3(0.59719, 0.076, 0.0284, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * (c / 0.6);                        // the film curve (ACES): bright colours turn pale instead of being cut off
+        c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.432951) + 0.238081);
+        c = clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c, 0.0, 1.0);
+        c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(0.41666)) - 0.055, step(0.0031308, c));
+        gl_FragColor = vec4(c * (1.0 - uDark), uAlpha); }`.replace('BUMP', BUMP.toFixed(4)).replace('GLASS_MET', GLASS.met.toFixed(3)).replace('GLASS_ROUGH', GLASS.rough.toFixed(3)).replace('GLASS_COL', GLASS.col.toFixed(3)).replace('GLASS_ROW', rowOf(GLASS.rough).toFixed(1)));
+    gprog = compile(`attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`, `precision highp float; uniform vec3 uGlow; uniform vec2 uHalf;
+      void main() { float r = length(gl_FragCoord.xy - uHalf) / (2.0 * min(uHalf.x, uHalf.y)), n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        gl_FragColor = vec4(vec3(0.03, 0.045, 0.068) + uGlow * (1.0 - smoothstep(0.1, 0.47, r)) + n / 255.0, 1.0); }`);
     fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
       void main() { vec3 p = uRot * (aPos - uMid); vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
       void main() { float along = min(vUv.y / uFlick.x, 1.0), across = abs(vUv.x * 2.0 - 1.0);
-        float core = along < 0.25 ? smoothstep(0.0, 0.25, along) : pow(max(0.0, 1.0 - (along - 0.25) / 0.75), 2.2);
-        float a = core * (1.0 - across * across) * 0.85 * uFlick.y * step(vUv.y, uFlick.x);
+        float a = 0.35 * (along < 0.25 ? smoothstep(0.0, 0.25, along) : pow(max(0.0, 1.0 - (along - 0.25) / 0.72), 1.9)) * pow(1.0 - across * across, 1.5) * uFlick.y * step(vUv.y, uFlick.x);      // measured in a recording of the game's editor
         gl_FragColor = vec4(uFlame * a, a); }`);
     // A shot, drawn in units of its own half-height (vUv: x along the flight, y across; vG: half-length of the body). As in the wiki's
     // pictures it is a flat rounded body of dim ship color, a bright white core with a soft bloom near its rear, and a small dot that
@@ -523,6 +564,7 @@ const viewer = (() => {
         c += vec3(1.0) * (1.0 - smoothstep(0.3, 0.9, e)) * (0.25 + 0.3 * hot) + mix(uCol, vec3(1.0), 0.3) * pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.4;
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
+  const BUMP = 1.5; let fineTex = false;
   let ghostKey = null, nSolid = 0, atlasTex = null, atlasObj = null; const atlasListeners = [];
   // the texture sheet as a picture address, for the texture chips in Properties (CSS pictures: no canvas is drawn for them)
   function refreshAtlasUrl() {
@@ -564,7 +606,7 @@ const viewer = (() => {
       const f = F[k], a = V[f.i[0]], b = V[f.i[1]], d = V[f.i[2]];
       const ax = a[1], ay = -a[0], az = a[2], ux = b[1] - ax, uy = -b[0] - ay, uz = b[2] - az, vx = d[1] - ax, vy = -d[0] - ay, vz = d[2] - az;
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } const lk = f.look, lv = lk ? ShipLivery.tile(lk.livery) : null; if (lv) { t = lv; livSheet(lk.livery); } const tz = lv ? 8 + lv.tint * 4 : t.tint * 4 + t.frac;
+      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } const lk = f.look, lv = lk ? ShipLivery.tile(lk.livery) : null; if (lv) { t = lv; livSheet(lk.livery); } const tz = lv ? 8 + lv.tint * 4 + (lv.lit ? .5 : 0) : t.tint * 4 + t.frac;
       const o = k * 9, o2 = k * 6, P = [a, b, d];
       if (lk) { const gl3 = lk.glow && t.lit ? lk.glow : null, w = [...(lk.paint || [0, 0, 0]), lk.paint ? 255 : 0, ...(gl3 || [0, 0, 0]), (gl3 ? 85 : 0) + (lk.lines ? 170 : 0)]; for (let c3 = 0; c3 < 3; c3++) look.set(w, k * 24 + c3 * 8); }
       for (let c3 = 0; c3 < 3; c3++) {
@@ -574,6 +616,9 @@ const viewer = (() => {
         uv[o2 + c3 * 2] = q ? q[0] : 0; uv[o2 + c3 * 2 + 1] = q ? (lv ? (q[1] - .1) / .8 : q[1]) : .5;                                  // (a livery uses the whole height of its tile)
         tile[o + c3 * 3] = t.col; tile[o + c3 * 3 + 1] = t.row; tile[o + c3 * 3 + 2] = tz;
       }
+    }
+    for (let k = 0; k + 1 < n; k++) if (F[k].part !== 'wing' && F[k].part && F[k + 1].part === F[k].part) {      // the two triangles of a four-sided plate share one normal, as in the game: no crease along the diagonal
+      const a = k * 9, b = a + 9, x = nor[a] + nor[b], y = nor[a + 1] + nor[b + 1], z = nor[a + 2] + nor[b + 2], l = Math.hypot(x, y, z); if (l > 1e-6) for (let q = 0; q < 18; q += 3) { nor[a + q] = x / l; nor[a + q + 1] = y / l; nor[a + q + 2] = z / l; } k++;
     }
     c = { pos, nor, uv, tile, look, n }; chunkOf.set(geo, c); return c;
   }
@@ -622,12 +667,13 @@ const viewer = (() => {
     makeAtlas();
   }
   function makeAtlas() {
-    if (!atlasTex) {                                          // the texture sheet is drawn once, then improved from the wiki's chart
-      atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-      atlasCv = ShipTextures.atlas(); refreshAtlasUrl(); fetchChart();
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCv);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (!atlasTex) {                                          // the texture sheet is made once: surface colours, and the lights as its fourth channel
+      const t = ShipTextures.sheet(); atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, t.w, t.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(t.data.buffer)); if (fineTex) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, fineTex ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an && fineTex) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      atlasCv = ShipTextures.atlas(); refreshAtlasUrl();
     }
   }
   // perspective: how strongly things nearer the camera grow (1 / camera distance, in scene units); 0 in an orthographic view
@@ -650,14 +696,22 @@ const viewer = (() => {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     return { w, h, d };
   }
+  // The background of the editor, as in the game's: a dark blue, and behind the ship a faint glow in the ship's colour (a little noise keeps it free of rings)
+  function drawGlow(w, h) {
+    gl.useProgram(gprog); const c = tint(hue, .76, .088).map(x => x / 255); gl.uniform3f(loc(gprog, 'uGlow'), c[0], c[1], c[2]); gl.uniform2f(loc(gprog, 'uHalf'), w / 2, h / 2);
+    if (!glowBuf) { glowBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, glowBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); }
+    const at = gl.getAttribLocation(gprog, 'aPos'); gl.bindBuffer(gl.ARRAY_BUFFER, glowBuf); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(at);
+  }
   function drawGL() {
     const { w, h, d } = size();
     gl.viewport(0, 0, w, h); gl.clearColor(0.027 * bgA, 0.031 * bgA, 0.039 * bgA, bgA); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!model || !model.bounds || !model.faces.length) return empty(w, h, d);
     if (!prog) initGL();
+    if (bgA === 1) drawGlow(w, h);
     if (!buf) upload();
     const sc = Math.min(w, h) * 0.5 / radius * zoom, uScale = [sc / (w / 2), sc / (h / 2)], uPan = [2 * pan[0] * d / w, -2 * pan[1] * d / h], R = new Float32Array(rot());
-    const V = { R, mid, scale: uScale, pan: uPan, pers: pers(), depth: 0.5 / deep };
+    const down = [Math.cos(pitch), Math.sin(pitch)], V = { R, down, mid, scale: uScale, pan: uPan, pers: pers(), depth: 0.5 / deep };
     startHulls(); hullView(V); bindHull(buf);
     gl.uniform1f(loc(prog, 'uAlpha'), xray ? .3 : 1);
     if (xray) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }          // X-ray: see through the hull
@@ -670,7 +724,7 @@ const viewer = (() => {
     let V2 = null, other = null;
     if (cmpAt) {                                               // the ship beside this one: the same view, with its own scale and place
       const k = cmpAt.k; other = meshOf(compare.model);
-      V2 = { R, mid: [(mid[0] - cmpAt.f) / k, (mid[1] + cmpAt.l) / k, mid[2] / k], scale: uScale.map(x => x * k), pan: uPan, pers: pers() * k, depth: 0.5 / deep * k };
+      V2 = { R, down, mid: [(mid[0] - cmpAt.f) / k, (mid[1] + cmpAt.l) / k, mid[2] / k], scale: uScale.map(x => x * k), pan: uPan, pers: pers() * k, depth: 0.5 / deep * k };
       gl.uniform1f(loc(prog, 'uAlpha'), 1); hullView(V2); bindHull(other); gl.drawArrays(gl.TRIANGLES, 0, other.n);
     }
     endHulls();
@@ -685,26 +739,30 @@ const viewer = (() => {
   function startHulls() {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
     gl.useProgram(prog);
-    gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
+    gl.uniform4f(loc(prog, 'uKey'), KEY[0], KEY[1], KEY[2], KEY[3]);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, skyTex = skyTex || makeSky()); gl.uniform1i(loc(prog, 'uSky'), 3);
+    const liv = livSheet();                                    // (made first: making it changes the active texture unit)
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(loc(prog, 'uTex'), 0);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, livSheet()); gl.uniform1i(loc(prog, 'uLiv'), 2); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, liv); gl.uniform1i(loc(prog, 'uLiv'), 2); gl.activeTexture(gl.TEXTURE0);
     paintHull(hue);
     useMaterial(material);
   }
   const tint = (tone, sat, v) => (tone === null ? hsv(0, 0, .8 * v) : hsv(tone / 360, sat, v));       // null: no color at all, only grey (the others in a Survival match)
-  const paintHull = tone => { const c = tint(tone, .7, 1); gl.uniform3f(loc(prog, 'uShip'), c[0] / 255, c[1] / 255, c[2] / 255); }, rivalHue = () => (hue + 170) % 360, toneOf = o => (o.hue !== undefined ? o.hue : o.rival ? rivalHue() : hue);       // the opponent of a duel has the opposite color, so two ships of one kind can be told apart
+  const LIN = v => (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)), shipTone = tone => (tone === null ? [158, 158, 158] : hsv(((tone + 4) % 360) / 360, .88, .85)), rivalHue = () => (hue + 170) % 360, toneOf = o => (o.hue !== undefined ? o.hue : o.rival ? rivalHue() : hue);       // the opponent of a duel has the opposite color, so two ships of one kind can be told apart
+  function paintHull(tone) {
+    const c = shipTone(tone).map(v => LIN(v / 255) * PAINT.col), l = tint(tone, .55, tone === null ? 1.25 : 1).map(v => LIN(v / 255) * GLOW); gl.uniform3f(loc(prog, 'uShip'), c[0], c[1], c[2]); gl.uniform3f(loc(prog, 'uLamp'), l[0], l[1], l[2]);
+  }
   function useMaterial(name) {
-    { const M = MATERIALS[name], P = M || MATERIALS.zinc;
-      gl.uniform1f(loc(prog, 'uMatOn'), M && M.ramp ? 1 : 0); gl.uniform1f(loc(prog, 'uSpec'), P.spec); gl.uniform1f(loc(prog, 'uShine'), P.shine); gl.uniform1f(loc(prog, 'uShipMix'), P.lighten || 0); gl.uniform1f(loc(prog, 'uHue'), P.hue === undefined ? .85 : P.hue); gl.uniform1f(loc(prog, 'uBump'), M && M.ramp ? (P.bump || 0) : 0);
-      gl.uniform3f(loc(prog, 'uSpecCol'), P.specCol[0], P.specCol[1], P.specCol[2]); gl.uniform3f(loc(prog, 'uGlass'), P.glass[0], P.glass[1], P.glass[2]);
-      for (let i = 0; i < 5; i++) { const c = P.ramp ? P.ramp[i] : [0, 0, 0]; gl.uniform3f(loc(prog, 'uM' + i), c[0], c[1], c[2]); } }
+    const M = MATERIALS[name] || MATERIALS.zinc, c = M.coat || [0, 0, 0];
+    gl.uniform4f(loc(prog, 'uCol'), M.col[0], M.col[1], M.col[2], M.met); gl.uniform2f(loc(prog, 'uRough'), M.rough, M.grey || 0); gl.uniform4f(loc(prog, 'uCoat'), c[0], c[1], c[2], M.coat ? M.coatRough : 0);
+    gl.uniform4f(loc(prog, 'uPaintM'), PAINT.met, PAINT.rough, PAINT.col, M.pale ? 1 : 0); gl.uniform3f(loc(prog, 'uRow'), rowOf(M.rough), rowOf(M.coatRough || M.rough), rowOf(PAINT.rough)); gl.uniform3f(loc(prog, 'uPale'), M.pale || PAINT.pale, M.wash || 0, GLOW);
   }
   // a view: turn (R), the point in the middle (mid), scale and shift on the screen, strength of the perspective, depth range
   function setView(p, v) {
     gl.uniformMatrix3fv(loc(p, 'uRot'), false, v.R); gl.uniform3f(loc(p, 'uMid'), v.mid[0], v.mid[1], v.mid[2]);
     gl.uniform2fv(loc(p, 'uScale'), v.scale); gl.uniform2fv(loc(p, 'uPan'), v.pan); gl.uniform1f(loc(p, 'uPers'), v.pers); gl.uniform1f(loc(p, 'uDepth'), v.depth);
   }
-  const hullView = v => setView(prog, v);
+  const hullView = v => { setView(prog, v); gl.uniform1f(loc(prog, 'uPersF'), v.pers); gl.uniform2f(loc(prog, 'uTilt'), v.down ? v.down[0] : 1, v.down ? v.down[1] : 0); };      // down: how far the camera looks down (sine, cosine); in a flight it looks straight down
   function bindHull(b) {
     for (const [name, x, n] of [['aPos', b.pos, 3], ['aNor', b.nor, 3], ['aUv', b.uv, 2], ['aTile', b.tile, 3]]) {
       const at = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, 0, 0);
@@ -715,9 +773,9 @@ const viewer = (() => {
   function drawFlames(b, v, length, strength, tone = hue) {               // booster flames: added light, hidden behind the hull but not hiding anything
     if (!b.flame) return;
     gl.useProgram(fprog); setView(fprog, v);
-    const fl = tint(tone, .45, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
+    const fl = tint(tone, .5, 1).map(x => x / 255); gl.uniform3f(loc(fprog, 'uFlame'), fl[0], fl[1], fl[2]);
     gl.uniform2f(loc(fprog, 'uFlick'), length, strength);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
     for (const [name, x, n] of [['aPos', b.flame, 3], ['aUv', b.flameUv, 2]]) {
       const at = gl.getAttribLocation(fprog, name); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, 0, 0);
     }
