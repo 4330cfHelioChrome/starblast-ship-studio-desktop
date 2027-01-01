@@ -315,7 +315,7 @@
 
     /* ----- damage ----- */
     function drop(n, s, edge, wide, from) { const L = G.drop(n, s, edge, wide, clear, rnd); for (const g of L) g.from = from; M.gems.push(...L); }
-    function spill(o, all) { if (o.owed < 1 || !all && M.tick % G.BEAT) return; const n = all ? Math.round(o.owed) : Math.floor(o.owed), me = shape(o); o.owed = all ? 0 : o.owed - n; drop(n, o.s, a => A.radius(me, a), me.reach, o); }
+    function spill(o, all) { if (mod && set.mode !== 'sdc') { o.owed = 0; return; } if (o.owed < 1 || !all && M.tick % G.BEAT) return; const n = all ? Math.round(o.owed) : Math.floor(o.owed), me = shape(o); o.owed = all ? 0 : o.owed - n; drop(n, o.s, a => A.radius(me, a), me.reach, o); }
     // h: where it was hit; quiet: without the highlight of the shield
     function wound(o, damage, by2, h, quiet) {
       if (!open(o) || !(damage > 0)) return; if (by2 && !(by2 !== o && allied(o, by2) && !sore(o, by2, damage))) { o.hitBy = by2; o.hitAt = M.tick; } const before = o.shield, w = G.hit(o, damage); o.owed += w.lost;
