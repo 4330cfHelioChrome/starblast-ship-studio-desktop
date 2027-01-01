@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=myccwn2x"><script src="model.js?v=myccwn2x"></script><script src="parse.js?v=myccwn2x"></script><script src="textures.js?v=myccwn2x"></script><script src="editor.js?v=myccwn2x"></script><script src="ship-edit.js?v=myccwn2x"></script><script src="templates.js?v=myccwn2x"></script><script src="gif.js?v=myccwn2x"></script><script src="dock.js?v=myccwn2x"></script><script src="flight.js?v=myccwn2x"></script><script src="aliens.js?v=myccwn2x"></script><script src="pods.js?v=myccwn2x"></script><script src="duel.js?v=myccwn2x"></script><script src="arms.js?v=myccwn2x"></script><script src="gems.js?v=myccwn2x"></script>
-<script src="series.js?v=myccwn2x"></script>
-<script src="sets.js?v=myccwn2x"></script>
-<script src="mods.js?v=myccwn2x"></script>
-<script src="modes.js?v=myccwn2x"></script>
-<script src="match.js?v=myccwn2x"></script>
-<script src="match-ui.js?v=myccwn2x"></script><script src="workspace.js?v=myccwn2x"></script><script src="aibuild.js?v=myccwn2x"></script><script src="ui.js?v=myccwn2x"></script><script src="lang.js?v=myccwn2x"></script><script src="i18n.js?v=myccwn2x"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mycef47i"><script src="model.js?v=mycef47i"></script><script src="parse.js?v=mycef47i"></script><script src="textures.js?v=mycef47i"></script><script src="editor.js?v=mycef47i"></script><script src="ship-edit.js?v=mycef47i"></script><script src="templates.js?v=mycef47i"></script><script src="gif.js?v=mycef47i"></script><script src="dock.js?v=mycef47i"></script><script src="flight.js?v=mycef47i"></script><script src="aliens.js?v=mycef47i"></script><script src="pods.js?v=mycef47i"></script><script src="duel.js?v=mycef47i"></script><script src="arms.js?v=mycef47i"></script><script src="gems.js?v=mycef47i"></script>
+<script src="series.js?v=mycef47i"></script>
+<script src="sets.js?v=mycef47i"></script>
+<script src="mods.js?v=mycef47i"></script>
+<script src="modes.js?v=mycef47i"></script>
+<script src="match.js?v=mycef47i"></script>
+<script src="match-ui.js?v=mycef47i"></script><script src="workspace.js?v=mycef47i"></script><script src="aibuild.js?v=mycef47i"></script><script src="ui.js?v=mycef47i"></script><script src="lang.js?v=mycef47i"></script><script src="i18n.js?v=mycef47i"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -110,7 +110,7 @@
         <input type="file" id="refFile" accept="image/*" multiple hidden>
         <div class="vgrp" role="group" aria-label="Editing"><em>Edit</em><button type="button" id="propBtn" aria-pressed="false" title="Proportional editing on / off (O): moving or scaling rings also pulls the rings next to them within the radius of the circle (drag its edge, or the wheel during G / S)">Prop</button><button type="button" id="editBtn" class="legacy" aria-pressed="false" title="Edit mode (Tab): move or scale the sections and points of the selected part; the other parts turn see-through">Edit</button><button type="button" id="snapBtn" aria-pressed="false" title="Snap moves, turns and scales to steps (Shift+Tab; hold Ctrl to switch while dragging)">Snap</button><select id="snapStep" class="snapstep" aria-label="Snap step in units" title="Snap step (units)"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>25</option></select><span class="pivlbl" aria-hidden="true">Pivot</span><select id="pivotSel" class="snapstep" aria-label="Pivot" title="What turning and scaling goes round (the , key picks the next one)"><option value="median">Middle</option><option value="individual">Each part</option><option value="origin">Origin</option></select></div>
         <div class="vgrp" role="group" aria-label="In the game"><em>Game</em><button type="button" id="realBtn" aria-pressed="false" title="Real size (U): every ship on the same scale, with its length and width, so ships can be compared">Real size</button><button type="button" id="flyBtn" aria-pressed="false" title="Test flight (V): fly the ship with the speed, turning and guns of its stats">Test flight</button><button type="button" id="matchBtn" title="Match: play a Team or Survival game with a ship series against ships that the computer flies">Match…</button><button type="button" id="testBtn" aria-pressed="false" aria-controls="testBox" title="Duel test: the computer fights 200 rounds with your ship at once, and again after every edit">Duel test</button></div>
-        <div class="vgrp" role="group" aria-label="Display"><em>Show</em><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" data-menu="optMenu" aria-haspopup="true" aria-expanded="false" title="Pivot, what snapping snaps to, proportional and mirror editing">Options ▾</button><div id="optMenu" class="menu wsmenu optmenu" hidden>
+        <div class="vgrp" role="group" aria-label="Display"><em>Show</em><button type="button" id="gridBtn" aria-pressed="true" title="Show the floor grid (with Snap on, the cells are the snap step)">Grid</button><button type="button" id="axesBtn" aria-pressed="true" title="Show the X, Y and Z axes (red, green, blue)">Axes</button><button type="button" id="hitBtn" aria-pressed="true" title="Show the hitbox: the outline that shots, asteroids and other ships hit, as the game works it out">Hitbox</button><button type="button" id="lineBtn" aria-pressed="true" title="Show where the lasers leave the ship and which way they fly, in the color opposite to that of the ship">Lasers</button><button type="button" id="xrayBtn" aria-pressed="false" title="See through the hull (Alt+Z)">X-ray</button><span class="menuwrap"><button type="button" data-menu="optMenu" aria-haspopup="true" aria-expanded="false" title="Pivot, what snapping snaps to, proportional and mirror editing">Options ▾</button><div id="optMenu" class="menu wsmenu optmenu" hidden>
 <label>Snap to <select id="snapTo" title="What Snap snaps to"><option value="grid">Grid steps</option><option value="points">Points of other parts</option></select></label>
 <label class="chk"><input type="checkbox" id="propOn"> Proportional editing <kbd>O</kbd></label>
 <label>Radius <input type="number" id="propR" min="2" max="400" step="5" value="30" title="How far proportional editing reaches around the selected rings, in the units of the ship code. Drag the edge of the circle in the 3D view, or use the wheel during G / S"> units</label>
@@ -122,8 +122,6 @@
         <div class="vgrp" role="group" aria-label="Look"><em>Look</em><span class="menuwrap"><button type="button" class="mbtn" data-menu="lookMenu" aria-haspopup="true" aria-expanded="false" title="Material, laser style and ship colour of the preview">Look ▾</button><div id="lookMenu" class="menu wsmenu lookmenu" hidden><label>Material <select id="matSel" class="snapstep" aria-label="Ship material" title="Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="zinc" selected>Zinc</option><option value="alloy">Alloy</option><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="gold">Gold</option></select></label><label>Laser <select id="laserSel" class="snapstep" aria-label="Laser style" title="Laser style, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="single" selected>Single</option><option value="double">Double</option><option value="digital">Digital</option><option value="lightning">Lightning</option></select></label><div class="huebox" role="group" aria-labelledby="hueLbl">
         <span class="huelbl" id="hueLbl">Ship color</span>
         <span class="swatches" id="swatches"><button type="button" data-h="0" aria-label="Red" title="Red" style="--sw:hsl(0 100% 65%)"></button><button type="button" data-h="28" aria-label="Orange" title="Orange" style="--sw:hsl(28 100% 65%)"></button><button type="button" data-h="55" aria-label="Yellow" title="Yellow" style="--sw:hsl(55 100% 65%)"></button><button type="button" data-h="130" aria-label="Green" title="Green" style="--sw:hsl(130 100% 65%)"></button><button type="button" data-h="190" aria-label="Cyan" title="Cyan" style="--sw:hsl(190 100% 65%)"></button><button type="button" data-h="225" aria-label="Blue" title="Blue" style="--sw:hsl(225 100% 65%)"></button><button type="button" data-h="275" aria-label="Purple" title="Purple" style="--sw:hsl(275 100% 65%)"></button><button type="button" data-h="325" aria-label="Pink" title="Pink" style="--sw:hsl(325 100% 65%)"></button></span>
-        <input type="range" id="hue" min="0" max="359" step="1" value="190" aria-labelledby="hueLbl" aria-valuetext="190 degrees">
-        <output id="hueOut" for="hue">190°</output>
       </div><p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p></div></span></div>
       </div>
       </div>
@@ -157,6 +155,12 @@
           <div class="fhstick" id="tStick" title="Steering circle: the ship turns to where you push the knob; pushed past the inner ring it also thrusts"><i id="tKnob"></i></div>
           <div class="fhtouch"><button type="button" id="tArm">Rocket</button><button type="button" id="tRcs" aria-pressed="true">RCS</button><button type="button" id="tFire">Fire</button></div>
         </div></div>
+      <div class="huebar" id="hueBar" role="group" aria-label="Look">
+        <label class="huelbl" for="hue">Hue</label>
+        <input type="range" id="hue" min="0" max="359" step="1" value="190" title="Ship color, 0 to 359. The lines of the lasers have the opposite color" aria-valuetext="190 degrees">
+        <span class="huenum"><input type="number" id="hueNum" min="0" max="359" step="1" value="190" inputmode="numeric" aria-label="Hue in degrees">°</span>
+        <span class="huemat" id="matSeg" role="group" aria-label="Ship material"><button type="button" data-mat="zinc">Zinc</button><button type="button" data-mat="alloy">Alloy</button><button type="button" data-mat="gold">Gold</button><button type="button" data-mat="titanium">Titanium</button><button type="button" data-mat="carbon">Carbon</button></span>
+      </div>
             
                 </section>
     <section id="paneProps" class="dpane" role="tabpanel" aria-label="Properties">
@@ -1113,7 +1117,9 @@ const viewer = (() => {
   };
   try { setFlip(localStorage.getItem('ship-studio:invert') === '1', false); } catch (e) {}
   try { const m = localStorage.getItem('ship-studio:material'); if (m && m in MATERIALS) { material = m; const sel = $('matSel'); if (sel) sel.value = m; } } catch (e) {}
-  const matSel = $('matSel'); if (matSel) matSel.onchange = () => { material = matSel.value in MATERIALS ? matSel.value : 'zinc'; try { localStorage.setItem('ship-studio:material', material); } catch (e) {} redraw(); toast(material === 'zinc' ? 'Zinc: the standard look' : 'Material preview: ' + material[0].toUpperCase() + material.slice(1)); };
+  const markMat = () => document.querySelectorAll('#matSeg [data-mat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mat === material))); markMat();
+  const matSel = $('matSel'); $('matSeg').onclick = e => { const b = e.target.closest('[data-mat]'); if (b) { matSel.value = b.dataset.mat; matSel.onchange(); } };
+  matSel.onchange = () => { material = matSel.value in MATERIALS ? matSel.value : 'zinc'; markMat(); try { localStorage.setItem('ship-studio:material', material); } catch (e) {} redraw(); toast(material === 'zinc' ? 'Zinc: the standard look' : 'Material preview: ' + material[0].toUpperCase() + material.slice(1)); };
   try { const m = localStorage.getItem('ship-studio:laser'); if (m && LASERS.includes(m)) { laser = m; const sel = $('laserSel'); if (sel) sel.value = m; } } catch (e) {}
   const laserSel = $('laserSel'); if (laserSel) laserSel.onchange = () => { laser = LASERS.includes(laserSel.value) ? laserSel.value : 'single'; try { localStorage.setItem('ship-studio:laser', laser); } catch (e) {} redraw(); toast('Laser preview: ' + laser[0].toUpperCase() + laser.slice(1)); };
   const invBtn = $('invRot'); if (invBtn) invBtn.onclick = () => { setFlip(flip === 1); toast(flip === -1 ? 'Up / down drag inverted' : 'Up / down drag normal'); };
@@ -1165,12 +1171,14 @@ const viewer = (() => {
   const setHue = (h, save = true) => {
     hue = ((Math.round(h) % 360) + 360) % 360; ACCENT = hsv(hue / 360, .7, 1);
     const r = $('hue'); r.value = hue; r.setAttribute('aria-valuetext', hue + ' degrees');
-    $('hueOut').textContent = hue + '°'; r.style.setProperty('--thumb', `hsl(${hue} 100% 65%)`);
+    const n = $('hueNum'); if (document.activeElement !== n || n.value !== '' && +n.value !== hue) n.value = hue; r.style.setProperty('--thumb', `hsl(${hue} 100% 65%)`);
     document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === hue)));
     if (save) { try { localStorage.setItem('ship-studio:hue', String(hue)); } catch (e) {} }
     redraw();
   };
   $('hue').addEventListener('input', e => setHue(+e.target.value));
+  $('hueNum').addEventListener('input', e => { const v = e.target.value; if (v !== '' && Number.isFinite(+v)) setHue(Math.max(0, Math.min(359, +v))); });
+  $('hueNum').addEventListener('change', e => { e.target.value = hue; });
   $('swatches').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHue(+b.dataset.h); });
   try { const h = parseInt(localStorage.getItem('ship-studio:hue'), 10); if (Number.isFinite(h)) setHue(h, false); else setHue(hue, false); } catch (e) { setHue(hue, false); }
   const fire = on => { firing = on; redraw(); };
@@ -1213,7 +1221,7 @@ const viewer = (() => {
   return { turntable, dpr: dprNow, setMaterial(m) { if (m in MATERIALS) { material = m; redraw(); } }, getMaterial: () => material, setLaser(m) { if (LASERS.includes(m)) { laser = m; redraw(); } }, getLaser: () => laser, setFlameAnim(on) { flameAnim = on; if (on) redraw(); }, setQuality(q) { quality = q; if (q !== 'auto') rscale = 1; redraw(); }, getZoom: () => zoom, sceneRadius: () => radius, setCam(z, px, py) { zoom = Math.max(.2, Math.min(30, z)); pan = [px, py]; redraw(); }, rect: crect, dirtyRect, busy: () => performance.now() < busyUntil, shipColor: () => hsv(hue / 360, .7, 1).map(x => x / 255), setBgAlpha(a) { baseA = bgA = a; redraw(); }, setGhost(k) { ghostKey = k; if (buf) { buf = null; } redraw(); }, show(m, keep = false) {
       load(m, keep); showListeners.forEach(f => f(m, keep));           // a new ship is fitted in the view, but the camera (angle, zoom, position, perspective) stays as you had it
       if (keep || shown) redraw(); else { shown = true; zoom = 1; pan = [0, 0]; view('iso'); }
-    }, view, redraw, fire, isFiring: () => firing, webgl: !!gl,
+    }, view, redraw, fire, hue: () => hue, isFiring: () => firing, webgl: !!gl,
     toScreen, projector, setFov, getFov: () => fov, viewAxis, setOrtho, isOrtho: () => ortho,
     setReal, isReal: () => real, setCompare, getCompare: () => (cmpAt ? { ...compare, at: comparePoint } : null), hasCompare: () => !!compare, compareShip: () => compare, unit: () => unitOf(model),
     setStage(on) { stage = on || null; if (!on) redraw(); }, drawStage, dropMesh, onShow: f => showListeners.push(f), orbit: (dy, dp) => { yaw += dy; pitch = Math.max(0, Math.min(Math.PI, pitch + dp)); ortho = false; axisView = null; redraw(); }, axisView: () => (ortho ? axisView : null), snapshot, canvas: cv, setXray: on => { xray = on; redraw(); }, isXray: () => xray, toast, panTo: (x, y) => { pan = [x, y]; redraw(); }, getPan: () => pan.slice(), resetCamera: () => { pan = [0, 0]; zoom = 1; if (model) { const keepM = model; load(keepM, false); } redraw(); }, atlas: () => atlasCv, atlasUrl: () => atlasObj, onAtlas: f => atlasListeners.push(f), camSig: () => [yaw, pitch, zoom, pan[0], pan[1], fov, ortho, radius, mid[0], mid[1], mid[2], cv.clientWidth, cv.clientHeight].join(','), model: () => model, setHook: h => { hook = h; }, setAfterDraw: f => { afterDraw = f; }, scale: () => Math.min(cv.clientWidth, cv.clientHeight) * .5 / radius * zoom };   // keep: an edit of the code keeps the angle, the zoom and Fire
