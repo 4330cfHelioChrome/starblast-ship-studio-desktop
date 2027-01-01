@@ -1,7 +1,7 @@
 // Shows how an AI builds: the desktop program hands over every change that the AI makes through the MCP server (mcp/), and here the parts that are new grow one after another,
 // the ones that changed move into their new shape, each selected while it is worked on. BuildCore has no page in it and is tested on its own; AiBuild plays the steps in the 3D view.
 const BuildCore = (() => {
-  const GROUPS = ['bodies', 'wings', 'tori'], KEEP = new Set(['texture', 'type', 'section_segments', 'segments', 'number', 'model', 'level', 'rate', 'laser', 'dash', 'radial']);        // (numbers that are a choice or a count, not a shape)
+  const GROUPS = ['bodies', 'wings', 'tori'], KEEP = new Set(['texture', 'livery', 'color', 'glow', 'zone', 'type', 'section_segments', 'segments', 'number', 'model', 'level', 'rate', 'laser', 'dash', 'radial']);        // (numbers that are a choice or a count, not a shape)
   const clone = o => (o === undefined ? undefined : JSON.parse(JSON.stringify(o))), num = v => typeof v === 'number' && Number.isFinite(v), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const all = (v, f) => (Array.isArray(v) ? v.map(x => all(x, f)) : num(v) ? f(v) : v);
   // what a new part looks like at its start: no thickness, everything at its first section
