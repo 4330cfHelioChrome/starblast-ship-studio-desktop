@@ -10,3 +10,6 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 - The ship color (hue) and the material are now in the **Look ▾** menu, with the laser style.
 
 ### Fixes
+
+- Test flight, Match, Duel test, Real size, Fire and the tool buttons work with one press while another mode runs.
+- After a duel is decided the ship flies on; before, it could stay destroyed or frozen.
