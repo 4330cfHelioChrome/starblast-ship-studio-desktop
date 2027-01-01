@@ -213,10 +213,11 @@
 <p>L'éditeur de vaisseaux du jeu connaît quatre champs de plus à côté de <code>texture</code>, et le Studio aussi. Ils fonctionnent dans les corps, les ailes et les anneaux, et ne changent ni la forme, ni la hitbox, ni les statistiques. Dans Properties, ils se trouvent dans la section <b>Apparence</b> : <b>Tout</b> règle toute la pièce, les numéros règlent un segment (0 est le nez, ou l'extrémité intérieure d'une aile) et <b>×</b> retire une couleur.</p>
 <ul>
 <li><code>color: '#ff8800'</code> : une couleur exacte (aussi <code>'#f80'</code> ou <code>0xff8800</code>). Elle cache le dessin de la texture ; laissez donc la vitre du cockpit sans couleur.</li>
-<li><code>glow: '#40e0ff'</code> : la couleur des lumières, à la place de la couleur du joueur. Seules les textures avec des lumières la montrent : 10, 11, 16, 17 et 18.</li>
+<li><code>glow: '#40e0ff'</code> : la couleur des lumières, à la place de la couleur du joueur. Seules les textures avec des lumières la montrent : 10, 11, 16, 17 et 18, ainsi que les livrées 10, 11, 16, 21, 36 à 39 et 55.</li>
 <li><code>zone: 'hull'</code> : la nature de la surface : <code>hull</code>, <code>trim</code>, <code>accent</code>, <code>glass</code>, <code>metal</code>, <code>gun</code> ou <code>nozzle</code>. Les trois premières ajoutent de fines lignes de panneaux. Les skins de vaisseau du jeu sont peints zone par zone.</li>
-<li><code>livery: [2, 0, -1]</code> : les nouvelles textures du jeu ; -1 conserve la texture. Le Studio garde ces numéros dans le code et dans tous les exports, mais sa vue 3D y montre encore la texture.</li>
+<li><code>livery: [2, 0, -1]</code> : les nouvelles textures du jeu ; -1 conserve la texture. Les numéros 0 à 23 et 36 à 57 existent. Cliquez sur une image dans Properties pour choisir parmi toutes.</li>
 </ul>
+<figure><img src="guide-img/liveries.jpg" alt="Les livrées : plaques, bandes, marquages et lumières. Le rouge montre ce qui suit la couleur du vaisseau." loading="lazy"><figcaption>Les livrées : plaques, bandes, marquages et lumières. Le rouge montre ce qui suit la couleur du vaisseau.</figcaption></figure>
 <p>Écrivez une valeur pour toute la pièce, ou une liste avec une valeur par segment, comme <code>color: ['#2b2f36', null, null]</code> ; <code>null</code> ne règle rien, et une liste courte répète sa dernière valeur. La couleur l'emporte sur la livrée, et la livrée sur la texture. Gardez un peu de la couleur du joueur (texture 63) visible d'en haut : dans les parties en équipe, elle distingue les amis des ennemis.</p>
 
 <h2 id="stats">Stats, améliorations et Fire</h2>
