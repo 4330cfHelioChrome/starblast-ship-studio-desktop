@@ -168,7 +168,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   /* ----- the picture ----- */
   // (name plates and marks of the ships in your team are green there)
   // In Survival the others show no color of their own: grey hulls, light, shots, name plates and radar marks. null: no color (see tint in index.html)
-  const hueAt = o => (M.set.mode === 'team' || M.mod || o === M.me ? M.hueOf(o) : null), tagHue = o => (M.allied(o, M.me) ? 130 : hueAt(o)), shade = (h, s, l) => hsl(h || 0, h === null ? 0 : s, l);
+  const hueAt = o => (M.set.mode === 'team' || M.mod || o === M.me ? M.hueOf(o) : null), headed = o => !!(M.mod && M.mod.head && M.mod.head(o)), tagHue = o => (M.allied(o, M.me) && !headed(o) ? 130 : hueAt(o)), shade = (h, s, l) => hsl(h || 0, h === null ? 0 : s, l);
   const HIGH = 70, halfNow = () => { const cv = viewer.canvas; return HIGH * Math.tan(Math.min(2.6, Math.PI / 8 * V.cam.zoom)) * Math.min(1.7, Math.max(1, .8 * cv.clientHeight / Math.max(1, cv.clientWidth))); };
   const seenShip = () => { if (!M.me.out) return M.me; if (!V.watch || V.watch.out) V.watch = M.table().find(o => !o.out) || M.me; return V.watch; };       // who the camera follows: your ship, and when you are out the best of the others
   function tick() {
@@ -289,7 +289,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       g.strokeStyle = g.fillStyle = '#10141a'; g.lineWidth = .2 * r; g.beginPath(); g.moveTo(x + .5 * r, y - .55 * r); g.lineTo(x - .5 * r, y); g.lineTo(x + .5 * r, y + .55 * r); g.stroke(); for (const [a, b] of [[.5, -.55], [-.5, 0], [.5, .55]]) { g.beginPath(); g.arc(x + a * r, y + b * r, .25 * r, 0, 7); g.fill(); }
     }
     g.lineCap = 'round'; for (const o of M.ships) {
-      if (o === me || o.down || o.out) continue; const [x, y] = off(o.s), friend = o.team !== null && o.team === M.me.team; if (!friend && !M.allied(o, M.me) && !all && Math.max(Math.abs(x), Math.abs(y)) > 1) continue; const a = px(x), b = py(y), r = unit * .85;
+      if (o === me || o.down || o.out) continue; const [x, y] = off(o.s), friend = o.team !== null && o.team === M.me.team; if (!friend && !M.allied(o, M.me) && !all && Math.max(Math.abs(x), Math.abs(y)) > 1) continue; const a = px(x), b = py(y), r = unit * (headed(o) ? 1.5 : .85);
       g.beginPath(); g.moveTo(a - r, b - r); g.lineTo(a + r, b + r); g.moveTo(a + r, b - r); g.lineTo(a - r, b + r); g.strokeStyle = 'rgba(0, 0, 0, .7)'; g.lineWidth = 4; g.stroke(); { const c = tagHue(o); g.strokeStyle = c === null ? '#d5d9de' : hsl(c); } g.lineWidth = 2; g.stroke();
     }
     if (!me.down) { const c = w / 2, r = 1.1 * unit, q = .36 * unit; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 3; g.beginPath(); g.rect(c - r, c - q, 2 * r, 2 * q); g.rect(c - q, c - r, 2 * q, 2 * r); g.fill(); g.shadowBlur = 0; }
@@ -371,7 +371,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     const s = M.mod.status(), L = s.sides || [], key = [L.map(q => [q.name, q.value, q.wins, q.flag, q.sum]), s.line, s.place, s.all, s.of, s.best, s.clock === null ? '' : Math.ceil(s.clock / TICK)].join('|');
     if (V.state !== key) {
       V.state = key; const row = el('div', 'msides'), box = q => {
-        const d = el('span', 'mone1'), n = el('span', 'nm', q.name); if (!M.mod.teams && !q.own) n.dataset.noi18n = ''; d.style.setProperty('--c', hsl(q.hue, 80, 74)); d.append(n); if (q.sum !== undefined) { const b = el('span', 'mshare'), i = raw('i'); i.style.width = 100 * q.share + '%'; b.append(i); d.append(b, raw('b', '', q.sum.toLocaleString('en-US'))); } else d.append(raw('b', '', String(q.value) + (q.wins ? ' ' + '●'.repeat(q.wins) : '')));
+        const d = el('span', 'mone1'), n = el('span', 'nm', q.name); if (!M.mod.teams && !q.own) n.dataset.noi18n = ''; d.style.setProperty('--c', hsl(q.hue, 80, 74)); d.append(n); if (q.sum !== undefined) { const b = el('span', 'mshare'), i = raw('i'); i.style.width = 100 * q.share + '%'; if (q.tint !== undefined) i.style.background = hsl(q.tint, 85, 62); b.append(i); d.append(b, raw('b', '', q.sum.toLocaleString('en-US'))); } else d.append(raw('b', '', String(q.value) + (q.wins ? ' ' + '●'.repeat(q.wins) : '')));
         if (q.flag && q.flag !== 'home') d.append(el('small', '', q.flag === 'taken' ? 'Flag taken' : 'Flag lost')); return d;
       }, mid = el('span', 'mtime'); if (s.clock !== null) mid.append(raw('b', s.wait ? 'wait' : '', mmss(Math.ceil(s.clock / TICK)))); if (s.of) mid.append(el('small', '', fill('Goal: {0}', s.of))); if (s.race && s.place) mid.append(raw('b', '', `${s.place}/${s.all}`)); if (L[0]) row.append(box(L[0])); if (mid.childNodes.length) row.append(mid); if (L[1]) row.append(box(L[1]));
       const out = [row]; if (s.line) out.push(el('p', '', fill(...s.line))); if (s.race) { const p = el('p', 'mlap'); H.lap = raw('b'); p.append(H.lap); if (s.best) p.append(' ', el('span', 'dim', 'Best lap'), ' ', raw('span', '', s.best)); out.push(p); } H.state.replaceChildren(...out);
