@@ -38,8 +38,8 @@
   // An asteroid r (x, y, r) that breaks sets its gems free: more for a large one, also for the damage it takes, and in larger pieces (wiki). The number is decided on the server, so it is an estimate: 1 up to radius 1.9, 8 at 3, 63 at 5.
   // They lie in the rock and drift apart to about its edge.
   const ore = r => Math.max(1, Math.round(.1 * Math.pow(r, 4)));
-  function mine(r, free = () => true, rnd = Math.random) {
-    const P = split(ore(r.r), rnd), turn = rnd(), one = P.length === 1;
+  function mine(r, free = () => true, rnd = Math.random, rich = 1) {        // rich: a factor for their number
+    const n = ore(r.r) * rich, whole = Math.floor(n) + (rnd() < n % 1 ? 1 : 0); if (whole < 1) return []; const P = split(whole, rnd), turn = rnd(), one = P.length === 1;
     return P.map((value, i) => {
       let q = null;
       for (let t = 0; t < 8; t++) {
@@ -56,13 +56,13 @@
     const n = 1 - Math.exp(-Math.max(0, g.age - late) / TICK), o = out(g, late), x = g.x + (g.ox || 0) * o + g.vx * n, y = g.y + (g.oy || 0) * o + g.vy * n; if (!g.by) return [x, y];
     const e = Math.max(0, Math.min(1, (g.eaten - late) / FLY)); return [x + (g.by.s.x - x) * e, y + (g.by.s.y - y) * e];
   }
-  // One tick of all gems that lie around. ships: those that can pick up, { s, gems, cargo, touch(x, y, r) }; a ship with a full cargo flies over them, and what does not fit any more is lost. The ship that lost a gem (g.from) gets it back only once the gem has been clear of it, or after two seconds, so that a ship that stands still does not swallow its gems on their way out. took(g, x, y): called for each gem that a ship takes. Returns the gems that are left.
+  // One tick of all gems that lie around. ships: those that can pick up, { s, gems, cargo, touch(x, y, r) }; a ship with a full cargo flies over them, and what does not fit any more is lost. The ship that lost a gem (g.from) gets it back only once the gem has been clear of it, or after two seconds, so that a ship that stands still does not swallow its gems on their way out. took(g, x, y, o): called for each gem that a ship o takes. Returns the gems that are left.
   function step(list, ships, took = () => {}) {
     return list.filter(g => {
       g.age++; if (g.by) return ++g.eaten < FLY; if (g.age >= STAY + SHRINK) return false; const [x, y] = at(g), r = size(g);
       if (g.from && (g.age >= 4 * WAIT || g.age > OUT && !g.from.touch(x, y, r))) g.from = null;
       if (g.age < WAIT) return true;
-      for (const o of ships) if (o !== g.from && o.gems < o.cargo && o.touch(x, y, r)) { o.gems = Math.min(o.cargo, o.gems + g.value); g.by = o; took(g, x, y); break; }
+      for (const o of ships) if (o !== g.from && o.gems < o.cargo && o.touch(x, y, r)) { o.gems = Math.min(o.cargo, o.gems + g.value); g.by = o; took(g, x, y, o); break; }
       return true;
     }).slice(-MOST);
   }
