@@ -270,7 +270,13 @@ footer a.gh:hover { color: var(--text); }
 #hue:focus-visible { outline: none; }
 #hue:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--text); outline-offset: 3px; }
 #hue:focus-visible::-moz-range-thumb { outline: 2px solid var(--text); outline-offset: 3px; }
-#hueOut { min-width: 4ch; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+/* the bar under the 3D view, as in the ship editor of the game: the hue as a slider and a number, and the materials where there is room */
+.huebar { display: flex; flex: none; align-items: center; gap: 6px 14px; margin-top: 6px; padding: 4px 10px; border: 1px solid var(--line2); background: var(--panel); min-width: 0; container-type: inline-size; } .flying .huebar { display: none; }
+.huebar #hue { min-width: 80px; max-width: 420px; }
+.huenum { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--text); } .huenum input { width: 50px; padding: 3px 4px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--text); background: var(--bg); border: 1px solid var(--line2); -moz-appearance: textfield; } .huenum input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.huemat { display: inline-flex; gap: 2px; margin-left: auto; } .huemat button { padding: 4px 7px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; } .huemat button:hover { color: var(--text); } .huemat button[aria-pressed=true] { color: var(--text); border-bottom-color: var(--text); } .huemat button:focus-visible { outline: 1px solid var(--dim); }
+@container (max-width: 500px) { .huemat { display: none; } }
+@media (pointer: coarse) { .huenum input { min-height: 36px; font-size: 16px; } }
 @media (max-width: 640px) { .swatches button { width: 30px; height: 30px; } #hue { height: 40px; max-width: none; } #hue::-webkit-slider-thumb { width: 16px; height: 32px; margin-top: -11px; } #hue::-moz-range-thumb { width: 12px; height: 28px; } }
 
 /* the dialog's own scroll: tabs, note and footer stay in flow; short screens (phones on their side) get a shorter picture */
