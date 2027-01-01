@@ -22,11 +22,11 @@
     const m = typeof v === 'string' && /^#(?:([0-9a-f]{3})|([0-9a-f]{6}))$/i.exec(v.trim()); if (!m) return null;
     const h = m[2] || m[1].replace(/./g, '$&$&'); return [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16));
   }
-  // segment i of a part: { paint, glow, lines } or undefined when it has only its texture. Colour wins over livery, livery over texture; the fine panel lines of a zone come only without a livery.
+  // segment i of a part: { paint, glow, lines, livery } or undefined when it has only its texture. Colour wins over livery, livery over texture; the fine panel lines of a zone come only without a livery.
   function look(e, i) {
-    if (e.color == null && e.glow == null && e.zone == null) return undefined;
-    const paint = rgb(lookAt(e.color, i)), glow = rgb(lookAt(e.glow, i)), lv = lookAt(e.livery, i), lines = LINED.has(lookAt(e.zone, i)) && !(lv !== null && lv >= 0);
-    return paint || glow || lines ? { paint, glow, lines } : undefined;
+    if (e.color == null && e.glow == null && e.zone == null && e.livery == null) return undefined;
+    const paint = rgb(lookAt(e.color, i)), glow = rgb(lookAt(e.glow, i)), lv = lookAt(e.livery, i), livery = typeof lv === 'number' && lv >= 0 ? lv : null, lines = livery === null && LINED.has(lookAt(e.zone, i));
+    return paint || glow || lines || livery !== null ? { paint, glow, lines, livery: paint ? null : livery } : undefined;
   }
 
   function addBody(m, e, t) {
