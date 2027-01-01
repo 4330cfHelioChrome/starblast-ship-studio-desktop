@@ -1089,3 +1089,21 @@ body.matching .wsbar, body.matching .statusbar { visibility: hidden; }
 .lkx { border: 0; background: none; color: var(--dim); padding: 0 3px; font-size: 14px; line-height: 1; cursor: pointer; } .lkx:hover { color: var(--text); } .lk select { min-height: 20px; max-width: 84px; padding: 0 2px; font: inherit; font-size: 11px; background: var(--bg); color: var(--text); border: 1px solid var(--line2); }
 @media (pointer: coarse) { .lkc { width: 40px; height: 36px; } .lkx { min-width: 32px; min-height: 36px; } .lk select { min-height: 36px; } }
 .lvt .sw { width: 40px; height: 40px; background-color: #17191d; } .livpick .texgrid { grid-template-columns: repeat(8, 1fr); } .livpick .tcell .sw { width: 56px; height: 56px; } .livpick .note { max-width: 520px; margin: 4px 0 8px; } @media (max-width: 600px) { .livpick .texgrid { grid-template-columns: repeat(5, 1fr); } .livpick .tcell .sw { width: 100%; height: auto; aspect-ratio: 1; } }
+
+/* the header of the 3D view: three named rows (edit, view, game), the names in one column, buttons that belong together joined */
+.vhead { gap: 5px; }
+.vhead .vrow { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 0; margin: 0; overflow: visible; }
+.vhead .vrow > em { flex: none; width: 46px; font-style: normal; font-size: 10px; line-height: 28px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; }
+.vhead .vline { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 5px 12px; min-width: 0; }
+.vhead .vline button, .vhead .vline .snapstep { height: 28px; box-sizing: border-box; }
+.vhead .vline .menu button { height: auto; }
+.vhead .vpair { display: inline-flex; align-items: center; gap: 6px; }
+.vhead .vline .modesel, .vhead .vline .fire, .vhead .vline .seg { margin: 0; }
+.vhead .vline .seg button { margin-left: -1px; }
+@media (pointer: coarse) { .vhead .vline button, .vhead .vline .snapstep { height: auto; min-height: 40px; } .vhead .vrow > em { line-height: 40px; } }
+@media (max-width: 700px) {
+  .vhead .vrow > em { display: none; }
+  .vhead .vline { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .vhead .vline::-webkit-scrollbar { display: none; }
+  .vhead .vline > *, .vhead .vgrp { flex: none; flex-wrap: nowrap; }
+}
