@@ -254,14 +254,8 @@ footer a.gh:hover { color: var(--text); }
 @media (max-width: 640px) { .info { width: 32px; height: 32px; } .tabrow .info { margin-bottom: 2px; } }
 
 
-/* ship color control: swatches, a slider with the color range as its track, and a readout */
-.huebox { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line2); background: var(--panel); }
+/* ship color control: a slider with the color range as its track, and a number */
 .huelbl { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
-.swatches { display: inline-flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
-.swatches button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line2); background: var(--sw); cursor: pointer; }
-.swatches button:hover { border-color: var(--text); }
-.swatches button[aria-pressed=true] { outline: 2px solid var(--text); outline-offset: 2px; border-color: var(--bg); }
-.swatches button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 #hue { -webkit-appearance: none; appearance: none; flex: 1 1 160px; min-width: 140px; max-width: 320px; height: 28px; margin: 0; background: transparent; cursor: pointer; }
 #hue::-webkit-slider-runnable-track { height: 12px; border: 1px solid var(--line2); background: linear-gradient(to right, hsl(0 100% 65%), hsl(60 100% 65%), hsl(120 100% 65%), hsl(180 100% 65%), hsl(240 100% 65%), hsl(300 100% 65%), hsl(360 100% 65%)); }
 #hue::-moz-range-track { height: 12px; border: 1px solid var(--line2); background: linear-gradient(to right, hsl(0 100% 65%), hsl(60 100% 65%), hsl(120 100% 65%), hsl(180 100% 65%), hsl(240 100% 65%), hsl(300 100% 65%), hsl(360 100% 65%)); }
@@ -270,18 +264,19 @@ footer a.gh:hover { color: var(--text); }
 #hue:focus-visible { outline: none; }
 #hue:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--text); outline-offset: 3px; }
 #hue:focus-visible::-moz-range-thumb { outline: 2px solid var(--text); outline-offset: 3px; }
-/* the bar under the 3D view, as in the ship editor of the game: the hue as a slider and a number, and the materials where there is room */
+/* the bar under the 3D view, as in the ship editor of the game: the hue as a slider and a number, and the materials (buttons, or a list where there is no room for them) */
 .huebar { display: flex; flex: none; align-items: center; gap: 6px 14px; margin-top: 6px; padding: 4px 10px; border: 1px solid var(--line2); background: var(--panel); min-width: 0; container-type: inline-size; } .flying .huebar { display: none; }
 .huebar #hue { min-width: 80px; max-width: 420px; }
 .huenum { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--text); } .huenum input { width: 50px; padding: 3px 4px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--text); background: var(--bg); border: 1px solid var(--line2); -moz-appearance: textfield; } .huenum input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .huemat { display: inline-flex; gap: 2px; margin-left: auto; } .huemat button { padding: 4px 7px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; } .huemat button:hover { color: var(--text); } .huemat button[aria-pressed=true] { color: var(--text); border-bottom-color: var(--text); } .huemat button:focus-visible { outline: 1px solid var(--dim); }
-@container (max-width: 500px) { .huemat { display: none; } }
+.huebar #matSel { display: none; margin-left: auto; padding-top: 3px; padding-bottom: 3px; font-size: 12px; }
+@container (max-width: 500px) { .huemat { display: none; } .huebar #matSel { display: block; } } @container (max-width: 300px) { .huelbl { display: none; } }
 @media (pointer: coarse) { .huenum input { min-height: 36px; font-size: 16px; } }
-@media (max-width: 640px) { .swatches button { width: 30px; height: 30px; } #hue { height: 40px; max-width: none; } #hue::-webkit-slider-thumb { width: 16px; height: 32px; margin-top: -11px; } #hue::-moz-range-thumb { width: 12px; height: 28px; } }
+@media (max-width: 640px) { #hue { height: 40px; max-width: none; } #hue::-webkit-slider-thumb { width: 16px; height: 32px; margin-top: -11px; } #hue::-moz-range-thumb { width: 12px; height: 28px; } }
 
 /* the dialog's own scroll: tabs, note and footer stay in flow; short screens (phones on their side) get a shorter picture */
 .dtabs, .dnote, .dfoot { flex: none; }
-@media (max-height: 520px) { #modelCv, #codeText { height: clamp(160px, 46vh, 260px); } .huebox { margin-top: 8px; padding: 6px 10px; } .vnote { display: none; } }
+@media (max-height: 520px) { #modelCv, #codeText { height: clamp(160px, 46vh, 260px); } .vnote { display: none; } }
 
 /* hints and spacing */
 .swipe { color: var(--dim); font-size: 12px; margin: 6px 0 0; }
@@ -296,7 +291,6 @@ footer a.gh:hover { color: var(--text); }
   .info { width: 40px; height: 40px; }
   .more-select, .set-select, select { min-height: 40px; }
   .opts button, .dtabs button, .vbtns button { min-height: 38px; }
-  .swatches button { width: 32px; height: 32px; }
   #hue { height: 40px; }
   .tabs button { padding-top: 10px; padding-bottom: 10px; }
   input[type=search] { min-height: 40px; }
@@ -492,7 +486,6 @@ body.has-fab { padding-bottom: 96px; }
   .studio .cvwrap { flex: 1 1 auto; min-height: 0; }
   .studio #modelCv { height: 100%; min-height: 0; display: block; }
   .studio .vbar { margin-top: 6px; }
-  .studio .huebox { margin-top: 6px; padding: 6px 10px; }
   .studio .vnote { display: none; }
   .studio .gunnote { margin: 4px 0 0; }
   .studio .wstree { flex: 1 1 auto; max-height: none; min-height: 0; }
@@ -881,10 +874,6 @@ select option { background: #12151a; color: var(--text); }
 .cammenu #invRot { border-bottom: 1px solid var(--line2); }
 .lookmenu { min-width: 300px; padding: 10px 12px; gap: 10px; }
 .lookmenu > label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text); }
-.lookmenu .huebox { margin: 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line2); background: none; }
-.lookmenu .swatches button, .vtool .lookmenu .swatches button { width: 22px; height: 22px; padding: 0; margin: 0; border: 1px solid var(--line2); background: var(--sw); }
-.lookmenu .swatches button:hover { border-color: var(--text); background: var(--sw); }
-.lookmenu .swatches button[aria-pressed=true] { outline: 2px solid var(--text); outline-offset: 2px; border-color: var(--bg); }
 .studio .lookmenu .vnote, .lookmenu .vnote { display: block; margin: 0; font-size: 11px; line-height: 1.4; white-space: normal; }
 
 /* the gaps between the windows can be dragged: show where */
