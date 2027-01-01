@@ -122,13 +122,18 @@
     }
   }
 
+  // The top of a picture points to the front of a body (so the help of the ship editor says, and its pictures of December 2026 show it). The drawings below and the wiki's chart have
+  // the tiles upside down, which shows on 11, 12, 17, 18, 42, 43 and 48 to 50: they are turned over on their way to the sheet.
+  const over = g => ({ set fillStyle(v) { g.fillStyle = v; }, fillRect: (x, y, w, h) => g.fillRect(x, TH - y - h, w, h), createLinearGradient: (x0, y0, x1, y1) => g.createLinearGradient(x0, TH - y0, x1, TH - y1),
+    beginPath: () => g.beginPath(), ellipse: (x, y, ...rest) => g.ellipse(x, TH - y, ...rest), fill: () => g.fill() });
+
   // one canvas holding all 64 textures: 8 columns x 8 rows of TW x TH tiles, number n at column n % 8, row floor(n / 8)
   // (cv: another canvas to draw on; the MCP server, which has no page, brings its own)
   function atlas(cv = document.createElement('canvas')) {
     cv.width = COLS * TW; cv.height = ROWS * TH;
     const g = cv.getContext('2d');
     for (let n = 0; n < COLS * ROWS; n++) {
-      g.save(); g.translate((n % COLS) * TW, Math.floor(n / COLS) * TH); g.beginPath(); g.rect(0, 0, TW, TH); g.clip(); draw(g, n); g.restore();
+      g.save(); g.translate((n % COLS) * TW, Math.floor(n / COLS) * TH); g.beginPath(); g.rect(0, 0, TW, TH); g.clip(); draw(over(g), n); g.restore();
     }
     return cv;
   }
@@ -148,7 +153,7 @@
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     for (const grp of CHART) grp.ns.forEach((t, i) => {
       const y0 = grp.ys[i] + 2, y1 = grp.ys[i + 1] - 2;                       // skip the thin separator lines
-      g.drawImage(img, grp.x + 3, y0, grp.w - 6, y1 - y0, (t % COLS) * TW, Math.floor(t / COLS) * TH, TW, TH); n++;
+      g.save(); g.translate((t % COLS) * TW, (Math.floor(t / COLS) + 1) * TH); g.scale(1, -1); g.drawImage(img, grp.x + 3, y0, grp.w - 6, y1 - y0, 0, 0, TW, TH); g.restore(); n++;
     });
     return n;
   }
