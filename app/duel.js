@@ -17,7 +17,8 @@
   const APART = 26, READY = 1.5 * TICK, PAUSE = 2.5 * TICK, RAM = .6;       // how far apart a round starts, in map units; ticks before the ships may move; ticks from a destroyed ship to the next round; how hard ships hit each other (two Barracudas that dash head-on lose about a third of their shield, a ship they catch about half)
 
   // The guns as the pilot sees them: the direction most of the damage goes (off, from the nose), the speed of those shots and how far they fly; big: the energy of the most expensive one. null: a ship without guns.
-  function mainGun(guns, up = 1) {
+  // p (its params): a ship with a dash whose guns point backwards, as U-Smasher, is made to ram; its guns only push it on, so it counts as one without guns.
+  function mainGun(guns, up = 1, p = null) {
     let best = null; const dir = g => -Math.atan2(g.d[1], -g.d[0]);
     for (const { g } of guns) {
       const near = guns.filter(q => Math.abs(wrap(dir(q.g) - dir(g))) < .3), w = near.reduce((n, q) => n + C.cost(q.g, up) * q.g.rate, 0);
@@ -25,7 +26,8 @@
     }
     if (!best) return null;
     let x = 0, y = 0, v = 0, W = 0; for (const { g } of best.near) { const w = Math.max(.01, C.cost(g, up) * g.rate), a = dir(g); x += w * Math.cos(a); y += w * Math.sin(a); v += w * C.stat(g.speed, up); W += w; }
-    const speed = Math.max(1, v / W); return { off: Math.atan2(y, x), big: Math.max(...guns.map(q => C.cost(q.g, up))), speed, range: C.flown(speed, C.lifeOf(speed)) };
+    const off = Math.atan2(y, x); if (p && p.dash && Math.abs(off) > 2) return null;
+    const speed = Math.max(1, v / W); return { off, big: Math.max(...guns.map(q => C.cost(q.g, up))), speed, range: C.flown(speed, C.lifeOf(speed)) };
   }
   // Where to aim: a shot keeps the speed of its ship, so what counts is how the target moves seen from the ship. { a: the direction, d: how far the shot flies, t: seconds }
   function lead(s, foe, speed, life = C.lifeOf(speed)) {
@@ -55,8 +57,8 @@
     if (b.mode === 'flee') { u.aim = to + Math.PI + .5 * b.side; u.thrust = true; }
     else if (b.mode === 'slip') { u.aim = to + b.side * (d > near ? 1.1 : 1.7); u.thrust = true; }
     else if (ram) {
-      const q = lead(s, t, 2 * dash.speed * TICK, 1.5); u.aim = q.a + 2.5 * b.err; const off = Math.abs(wrap(q.a - s.r)); u.thrust = off < 1.2;
-      b.fire = s.dash ? off < 1 : off < .25 && d < 40 && s.energy >= Math.min(p.energy, dash.start + .3 * (p.energy - dash.start)) && !(tick % 3); u.fire = b.fire && !b.hold;
+      const q = lead(s, t, 2 * dash.speed * TICK, 1.5); u.aim = q.a + 1.5 * b.err; const off = Math.abs(wrap(u.aim - s.r)), run = Math.min(.3 * (p.energy - dash.start), 90 * dash.cost); u.thrust = off < 1.2;        // run: the energy for a dash of 1.5 seconds
+      b.fire = s.dash ? off < 1 : off < Math.max(.25, Math.atan(.6 * touch / d)) && d < 50 && s.energy >= Math.min(p.energy, dash.start + run) && !(tick % 3); u.fire = b.fire && !b.hold;
     } else {
       const g = me.gun, q = g ? lead(s, t, g.speed) : { a: to, d }; u.aim = q.a - (g ? g.off : 0) + b.err;
       const ahead = Math.cos(wrap(to - s.r)), out = (s.vx * dx + s.vy * dy) / d < 0;
@@ -104,7 +106,7 @@
   // Returns { won: 0 (a), 1 (b) or null (both destroyed, or nobody after a minute), time (seconds), ships: for each { dealt: the damage it did, fired and hit: that of its shots, left: the share of its shield at the end } }.
   const LONGEST = 60 * TICK, SHOT = 1 / TICK;
   function bout(a, b, up = 1, level = 'normal', rnd = Math.random) {
-    const S = [a, b].map((o, k) => ({ p: o.p, arm: o.arm, hull: o.hull, unit: o.model.unit, held: 0, on: 0, s: { ...C.start(o.p), y: (k ? .5 : -.5) * APART, r: k ? -Math.PI / 2 : Math.PI / 2 }, guns: o.guns.map(q => ({ g: q.g, v: q.v, next: 0 })), gun: mainGun(o.guns, up),
+    const S = [a, b].map((o, k) => ({ p: o.p, arm: o.arm, hull: o.hull, unit: o.model.unit, held: 0, on: 0, s: { ...C.start(o.p), y: (k ? .5 : -.5) * APART, r: k ? -Math.PI / 2 : Math.PI / 2 }, guns: o.guns.map(q => ({ g: q.g, v: q.v, next: 0 })), gun: mainGun(o.guns, up, o.p),
       brain: brain(level, rnd), shield: o.arm.full, reach: o.hull.reach, queue: [], shots: [], dealt: 0, fired: 0, hit: 0 }));
     const see = o => ({ s: o.s, p: o.p, reach: o.reach, gun: o.gun, share: o.shield / o.arm.full }), tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
     let t = 0;
