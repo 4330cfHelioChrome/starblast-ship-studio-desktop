@@ -208,6 +208,17 @@
 
 <p>En Properties cada número de textura se muestra como una pequeña imagen. Haz clic en una para elegir otra de la cuadrícula de las 64 (y la <b>111</b>, el arcoíris que usan algunas naves como las KEST); <b>+</b> añade una para la siguiente sección, <b>×</b> quita una. Un número con parte decimal (3.9, 10.24 ...) no es otra textura: el juego lee la hoja de texturas a número × 1/8 de ancho, así que la parte decimal desliza la ventana hacia un lado: 3.9 muestra (casi) la textura 4. El selector tiene un deslizador <b>Decimal part</b> para esto. El contorno de la selección se oculta mientras trabajas en una textura. Aparece un aviso de <b>Check</b> para números que no existen.</p>
 
+<h3 id="looks">Color, brillo, zona y librea</h3>
+<figure><img src="guide-img/looks.jpg" alt="La sección Aspecto de un cuerpo: proa dorada, luces naranjas y las zonas de sus segmentos." loading="lazy"><figcaption>La sección Aspecto de un cuerpo: proa dorada, luces naranjas y las zonas de sus segmentos.</figcaption></figure>
+<p>El editor de naves del juego conoce cuatro campos más junto a <code>texture</code>, y el Studio también. Sirven en cuerpos, alas y anillos, y no cambian la forma, ni el hitbox, ni las estadísticas. En Properties están en la sección <b>Aspecto</b>: <b>Todo</b> cambia toda la pieza, los números cambian un segmento (0 es la proa, o el extremo interior de un ala) y <b>×</b> quita un color.</p>
+<ul>
+<li><code>color: '#ff8800'</code>: un color exacto (también <code>'#f80'</code> o <code>0xff8800</code>). Oculta el dibujo de la textura, así que deja sin color el cristal de la cabina.</li>
+<li><code>glow: '#40e0ff'</code>: el color de las luces, en lugar del color del jugador. Solo se ve en las texturas con luces: 10, 11, 16, 17 y 18.</li>
+<li><code>zone: 'hull'</code>: qué es la superficie: <code>hull</code>, <code>trim</code>, <code>accent</code>, <code>glass</code>, <code>metal</code>, <code>gun</code> o <code>nozzle</code>. Las tres primeras añaden líneas finas de paneles. Los aspectos de nave del juego se pintan zona por zona.</li>
+<li><code>livery: [2, 0, -1]</code>: las nuevas texturas del juego; -1 conserva la textura. El Studio guarda estos números en el código y en todas las exportaciones, pero su vista 3D todavía muestra ahí la textura.</li>
+</ul>
+<p>Escribe un valor para toda la pieza, o una lista con un valor por segmento, como <code>color: ['#2b2f36', null, null]</code>; <code>null</code> no pone nada, y una lista corta repite su último valor. El color gana a la librea y la librea a la textura. Deja visible desde arriba algo del color del jugador (textura 63): en las partidas por equipos distingue a amigos y enemigos.</p>
+
 <h2 id="stats">Stats, mejoras y Fire</h2>
 <p>Sin nada seleccionado, Properties muestra el nombre, tier, model, size, scale y mass de la nave, y cada stat como dos números: <b>None</b> (sin mejoras) y <b>Full</b> (todas las mejoras), con el cambio en porcentaje. <b>Damage</b> y <b>DPS</b> de todos los cañones se calculan para ambos. El damage y la velocidad de un cañón son también dos casillas así (bajo su body, Cannon). El selector <b>Upgrade</b> sobre la vista 3D (None / Full / Range) muestra la vista previa de los cañones en ese nivel.</p>
 <p>Las naves de <b>nivel 7</b> no tienen mejoras. Con el nivel en 7, cada valor (también el dash y cada cañón) es una sola casilla que escribe el mismo número dos veces en el código, no hay columna Cambio y los selectores Sin / Máx. de la vista 3D y del vuelo de prueba se ocultan.</p>
