@@ -208,6 +208,17 @@
 
 <p>In Properties every texture number is shown as a small picture. Click one to choose another from the grid of all 64 (and <b>111</b>, the rainbow that some ships such as the KEST ones use); <b>+</b> adds one for the next section, <b>×</b> removes one. A number with a decimal part (3.9, 10.24 ...) is not another texture: the game reads the texture sheet at number × 1/8 across, so the decimal part slides the window sideways: 3.9 shows (almost) texture 4. The picker has a <b>Decimal part</b> slider for this. The selection outline hides itself while you work on a texture. A <b>Check</b> warning appears for numbers that do not exist.</p>
 
+<h3 id="looks">Color, glow, zone and livery</h3>
+<figure><img src="guide-img/looks.jpg" alt="The Look section of a body: a gold nose, orange lights and the zones of its segments." loading="lazy"><figcaption>The Look section of a body: a gold nose, orange lights and the zones of its segments.</figcaption></figure>
+<p>The ship editor of the game knows four more fields beside <code>texture</code>, and so does the Studio. They work in bodies, wings and rings, and change neither the shape nor the hitbox nor the stats. In Properties they are in the section <b>Look</b>: <b>All</b> sets the whole part, the numbers set one segment (0 is the nose, or the inner end of a wing), <b>×</b> takes a color off.</p>
+<ul>
+<li><code>color: '#ff8800'</code>: an exact color (also <code>'#f80'</code> or <code>0xff8800</code>). It hides the drawing of the texture, so leave cockpit glass without one.</li>
+<li><code>glow: '#40e0ff'</code>: the color of the lights, instead of the color of the player. Only textures with lights show it: 10, 11, 16, 17 and 18.</li>
+<li><code>zone: 'hull'</code>: what the surface is: <code>hull</code>, <code>trim</code>, <code>accent</code>, <code>glass</code>, <code>metal</code>, <code>gun</code> or <code>nozzle</code>. The first three add fine panel lines. Ship skins of the game are painted zone by zone.</li>
+<li><code>livery: [2, 0, -1]</code>: the new textures of the game; -1 keeps the texture. The Studio keeps these numbers in the code and in every export, but its 3D view still shows the texture there.</li>
+</ul>
+<p>Write one value for the whole part, or a list with one value per segment, such as <code>color: ['#2b2f36', null, null]</code>; <code>null</code> sets nothing, and a short list repeats its last value. Color wins over livery, and livery wins over texture. Keep some of the player's color (texture 63) in sight from the top: in team games it tells friends from foes.</p>
+
 <h2 id="stats">Stats, upgrades and Fire</h2>
 <p>With nothing selected, Properties shows the ship's name, tier, model, size, scale and mass, and every stat as two numbers: <b>None</b> (no upgrades) and <b>Full</b> (all upgrades), with the change in percent. <b>Damage</b> and <b>DPS</b> of all cannons are worked out for both. A cannon's own damage and speed are two boxes the same way (under its body, Cannon). The <b>Upgrade</b> switch above the 3D view (None / Full / Range) shows the cannon preview at that level.</p>
 <p><b>Tier 7</b> ships have no upgrades. With the tier set to 7, every stat (also the dash and each cannon) is a single box that writes the same number twice in the code, there is no Change column, and the None / Full switches of the 3D view and the test flight are hidden.</p>
