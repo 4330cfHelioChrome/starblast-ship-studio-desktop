@@ -7,7 +7,7 @@
   else root.GemCore = factory(root.FlightCore);
 })(typeof self !== 'undefined' ? self : this, function (C) {
   const TICK = C.TICK, STAY = 9 * TICK, SHRINK = TICK, FLY = TICK / 2;       // a gem lies there for nine seconds, shrinks away in one, and needs half a second to fly into the ship that takes it
-  const WAIT = TICK / 2, BEAT = 6, MOST = 240, OUT = TICK / 8, NOTE = 2 * TICK;       // ticks until a lost gem can be picked up; ticks between two losses of a steady leak; how many lie around at most; how quickly a gem slides out from under the ship; how long the number of a pick-up shows
+  const WAIT = TICK / 2, BEAT = 6, MOST = 240, OUT = TICK / 8, NOTE = 2 * TICK, GRAB = 1.25;       // ticks until a lost gem can be picked up; ticks between two losses of a steady leak; how many lie around at most; how quickly a gem slides out from under the ship; how long the number of a pick-up shows; GRAB: how far beyond its outline a ship picks gems up, in map units
 
   const capacity = level => { const l = Math.max(1, Math.min(8, Math.round(Number(level)) || 1)); return 20 * l * l; };
   // Damage to a ship o { shield, gems }: first the shield, then the gems. Returns { lost: the gems it cost, dead, soaked: the share of the damage the shield took }.
@@ -68,5 +68,5 @@
   }
   // The number of a pick-up, `age` ticks old: { rise: how far it has moved up, in heights of the view, fade, size }
   function note(age) { const t = Math.max(0, Math.min(1, age / NOTE)); return { rise: .2 * (1 - Math.exp(-t)), fade: Math.sqrt(1 - t), size: Math.pow(1 - t, .1) }; }
-  return { capacity, hit, split, drop, ore, mine, size, out, at, step, note, NOTE, STAY, SHRINK, FLY, WAIT, BEAT, MOST };
+  return { capacity, hit, split, drop, ore, mine, size, out, at, step, note, NOTE, STAY, SHRINK, FLY, WAIT, BEAT, MOST, GRAB };
 });
