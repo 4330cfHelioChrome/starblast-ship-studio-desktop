@@ -227,6 +227,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   function names(tags, cam, half) {
     const cv = viewer.canvas, w = cv.clientWidth, h = cv.clientHeight, g = canvas(H.names, w, h), k = h / 2 / half, pw = Math.max(128, 10 * k * (small() ? 1.5 : 1)), mark = medals(); if (M.mod) ground(g, cam, k, w, h);
     for (const [x, y, o, hue] of tags) S1.plate(g, { x: w / 2 + (x - cam.x) * k, y: h / 2 - (y - cam.y) * k, w: pw, small: small(), hue, name: o.call, level: o.level, rank: V.rank.get(o), score: o.score, shield: o.shield / o.arm.full, gems: o.gems / o.cargo, medals: mark.get(o) });
+    // the points for a destroyed ship, large and white where it was, rising and fading
+    g.save(); g.font = `800 ${small() ? 24 : 34}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 6; for (const q of M.fx.wins) { const t = q.age / (2 * TICK); g.globalAlpha = Math.min(1, 2 * (1 - t)); g.fillText('+' + q.n, w / 2 + (M.near(q.x, cam.x) - cam.x) * k, h / 2 - (q.y - cam.y) * k - 30 * t); } g.restore();
   }
   // What the rules of a mod put on the map: bases, arenas, stands and flags, the gates of a track. Where the way leads out of the picture, an arrow around your ship points there
   function ground(g, cam, k, w, h) {
