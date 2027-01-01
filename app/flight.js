@@ -497,7 +497,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function round() {                                           // both ships face each other again, whole and loaded
     const d = F.duel, put = (o, y, r) => { Object.assign(o, { s: { ...C.start(o.p), y, r }, shield: o.arm.full, gems: laden ? o.cargo : 0, owed: 0, queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), held: 0, on: 0, flame: 0, glint: 0, lit: 0 }); o.guns.forEach(q => { q.next = 0; }); };
-    put(F, -D.APART / 2, Math.PI / 2); put(d, D.APART / 2, -Math.PI / 2); d.gun = D.mainGun(d.guns, up); d.brain = D.brain(level2); d.u = { aim: -Math.PI / 2, rcs: true };
+    put(F, -D.APART / 2, Math.PI / 2); put(d, D.APART / 2, -Math.PI / 2); d.gun = D.mainGun(d.guns, up, d.p); d.brain = D.brain(level2); d.u = { aim: -Math.PI / 2, rcs: true };
     d.round++; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.loose = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
     score(); viewer.toast('Round ' + d.round);
   }
