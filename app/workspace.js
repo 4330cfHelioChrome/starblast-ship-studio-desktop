@@ -885,7 +885,7 @@ const Workspace = (() => {
     row.innerHTML = list.map((n, i) => `<span class="tex" data-i="${i}" role="button" tabindex="0" title="Texture ${n}: click to change"><span class="sw" style="${swStyle(n, 64, 16)}"></span><b>${n}</b><i data-del="${i}" title="Remove" aria-label="Remove texture ${n}">×</i></span>`).join('') + '<button type="button" class="tex add" data-add title="Add a texture for the next section">+</button>';
   }
   // colour, glow and zone: one chip for the whole part and one for every segment (the strip between two sections)
-  const LOOKS = [['color', 'Color', 'Exact color: it hides the texture'], ['glow', 'Glow', 'Color of the lights (textures 10, 11, 16, 17, 18)'], ['zone', 'Zone', 'What the surface is']], MOST = 24;
+  const LOOKS = [['livery', 'Livery', 'The new textures of the game: click one to choose'], ['color', 'Color', 'Exact color: it hides the texture'], ['glow', 'Glow', 'Color of the lights (textures 10, 11, 16, 17, 18; liveries 10, 11, 16, 21, 36-39, 55)'], ['zone', 'Zone', 'What the surface is']], MOST = 24;
   const hexOf = v => { const c = ShipModel.rgb(v); return c ? '#' + c.map(x => x.toString(16).padStart(2, '0')).join('') : ''; };
   function looksHtml(id, src) {
     const n = E.segments(ship, id); if (!n) return '';
@@ -894,10 +894,26 @@ const Workspace = (() => {
       const chip = (i, v) => {
         const who = i < 0 ? 'All' : String(i), name = i < 0 ? 'All segments' : 'Segment ' + i;
         if (k === 'zone') return `<label class="lk"><b>${who}</b><select data-look="zone" data-i="${i}" aria-label="${name}"><option value="">–</option>${ShipModel.ZONES.map(z => `<option value="${z}" ${v === z ? 'selected' : ''}>${z}</option>`).join('')}</select></label>`;
+        if (k === 'livery') { const on = ShipLivery.has(v); return `<span class="tex lvt" data-liv="${i}" role="button" tabindex="0" title="${name}${on ? ': ' + v : ''}"><span class="sw" style="${on ? livStyle(v) : ''}"></span><b>${who}${on ? ' · ' + v : ''}</b></span>`; }
         const hex = hexOf(v); return `<span class="lk"><b>${who}</b><label class="lkc ${hex ? '' : 'none'}" title="${name}${hex ? ': ' + hex : ''}"><input type="color" data-look="${k}" data-i="${i}" value="${hex || '#ffffff'}" aria-label="${name}"></label>${hex ? `<button type="button" class="lkx" data-lookdel="${k}" data-i="${i}" title="No color" aria-label="No color">×</button>` : ''}</span>`;
       };
-      return `<div class="fld wide lookrow"><span title="${tip}">${label}</span><div class="lks">${chip(-1, same ? vals[0] : null)}${n > 1 ? vals.map((v, i) => chip(i, v)).join('') : ''}</div></div>`;
+      return `<div class="fld wide lookrow">${k === 'livery' ? '' : `<span title="${tip}">${label}</span>`}<div class="lks">${chip(-1, same ? vals[0] : null)}${n > 1 ? vals.map((v, i) => chip(i, v)).join('') : ''}</div></div>`;
     }).join('') + '</div><p class="note dim">Number 0 is the first segment (the nose, or the inner end of a wing). Color wins over livery, livery over texture; -1 in Livery keeps the texture.</p>';
+  }
+  // a livery as a CSS picture (made once for each number); red is the part that follows the ship color
+  const livUrl = new Map();
+  function livStyle(n) {
+    let u = livUrl.get(n); if (!u) { const S = ShipLivery.S, c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(ShipLivery.pixels(n)), S, S), 0, 0); livUrl.set(n, u = c.toDataURL()); }
+    return `background-image:url(${u});background-size:100% 100%`;
+  }
+  function openLivery(anchor, cur, onPick) {
+    closePick(); peek(true);
+    pop = document.createElement('div'); pop.className = 'texpick livpick'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a livery');
+    const none = !ShipLivery.has(cur);
+    pop.innerHTML = `<div class="texhead"><b>Liveries</b><span class="dim">click one · Esc closes</span></div><p class="note dim">Red shows what follows the ship color. The top points to the front of a body; on a wing the left edge touches the ship and the bottom is the front.</p><div class="texgrid"><button type="button" class="tcell ${none ? 'on' : ''}" data-n="-1" title="No livery: the texture shows"><span class="sw"></span><b>-1</b></button>` +
+      ShipLivery.NUMBERS.map(n => `<button type="button" class="tcell ${n === cur ? 'on' : ''}" data-n="${n}" title="Livery ${n}"><span class="sw" style="${livStyle(n)}"></span><b>${n}</b></button>`).join('') + '</div>';
+    placePick(anchor);
+    pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { closePick(); onPick(+b.dataset.n); } });
   }
   function setLookAt(k, i, v) {
     const id = active(), kind = kindOf(id);
@@ -906,7 +922,15 @@ const Workspace = (() => {
   let pop = null;
   const peek = on => { if (texPeek !== on) { texPeek = on; viewer.redraw(); } };
   function closePick() { peek(false); if (pop) { pop.remove(); pop = null; document.removeEventListener('pointerdown', outside, true); } }
-  const outside = e => { if (pop && !pop.contains(e.target) && !e.target.closest('.texrow')) closePick(); };
+  const outside = e => { if (pop && !pop.contains(e.target) && !e.target.closest('.texrow, .lookrow')) closePick(); };
+  function placePick(anchor) {                                                // puts the open picker beside what was clicked, on the screen; Esc or a press outside closes it
+    document.body.appendChild(pop); const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    pop.addEventListener('keydown', e => { if (e.key === 'Escape') { closePick(); anchor.focus && anchor.focus(); } });
+    document.addEventListener('pointerdown', outside, true);
+    (pop.querySelector('.tcell.on') || pop.querySelector('.tcell')).focus();
+  }
   function openPick(anchor, cur, onPick) {
     closePick(); peek(true);
     pop = document.createElement('div'); pop.className = 'texpick'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a texture');
@@ -915,16 +939,10 @@ const Workspace = (() => {
     let html = `<div class="texhead"><b>Textures</b><span class="dim">click one · Esc closes</span></div><label class="shiftopt" title="The decimal part of a texture number (3.9, 10.24 ...) slides the sampling window sideways over the sheet: 3.9 shows texture 4">Decimal part <input type="range" id="texShift" min="0" max="0.99" step="0.01" value="${f0}"><output id="texShiftOut">.${String(Math.round(f0 * 100)).padStart(2, '0')}</output></label><div class="texgrid">`;
     for (let n = 0; n < N; n++) html += `<button type="button" class="tcell ${n === Math.floor(cur) ? 'on' : ''}" data-n="${n}" title="Texture ${n}"><span class="sw" style="${swStyle(n + f0, 70, 18)}"></span><b>${n}</b></button>`;
     html += `<button type="button" class="tcell ${Math.floor(cur) === 111 ? 'on' : ''}" data-n="111" title="Texture 111: the rainbow"><span class="sw" style="${swStyle(111 + f0, 70, 18)}"></span><b>111</b></button>`;
-    pop.innerHTML = html + '</div>'; document.body.appendChild(pop);
-    const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
-    pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    pop.innerHTML = html + '</div>'; placePick(anchor);
     const shift = () => Math.round(Number($('texShift').value) * 100) / 100;
     pop.addEventListener('input', e => { if (e.target.id !== 'texShift') return; $('texShiftOut').textContent = '.' + String(Math.round(shift() * 100)).padStart(2, '0'); pop.querySelectorAll('.tcell').forEach(b => { b.querySelector('.sw').style.cssText = swStyle(+b.dataset.n + shift(), 70, 18); }); });
     pop.addEventListener('click', e => { const b = e.target.closest('.tcell'); if (b) { const n = Math.round((+b.dataset.n + shift()) * 100) / 100; closePick(); onPick(n); } });
-    pop.addEventListener('keydown', e => { if (e.key === 'Escape') { closePick(); anchor.focus && anchor.focus(); } });
-    document.addEventListener('pointerdown', outside, true);
-    (pop.querySelector('.tcell.on') || pop.querySelector('.tcell')).focus();
   }
   function setTexture(fn) {                                                   // fn(list) -> new list; applied to every selected part of this kind
     const id = active(), kind = id ? kindOf(id) : null, targets = id ? sel.filter(i => kindOf(i) === kind) : [];
@@ -976,6 +994,10 @@ const Workspace = (() => {
       const segs = facesOf(), one = c.dataset.face === 'all' ? null : +c.dataset.face, list = one === null ? segs : [one];
       openPick(c, faceTexAt(partNow(), list[0]), n => setFaceTexture(list, n)); return true;
     };
+    const livAct = e => {
+      const c = e.target.closest('[data-liv]'); if (!c) return false; const i = +c.dataset.liv;
+      openLivery(c, E.lookOf(partNow(), 'livery', Math.max(0, i)), n => setLookAt('livery', i, n)); return true;
+    };
     const texAct = e => {
       const del = e.target.closest('[data-del]'), chip = e.target.closest('.tex[data-i]'), add = e.target.closest('[data-add]');
       if (del) { const i = +del.dataset.del; setTexture(l => l.filter((_, k) => k !== i)); return true; }
@@ -984,9 +1006,9 @@ const Workspace = (() => {
       return false;
     };
     const partNow = () => (active() ? E.partOf(ship, active()) : ship);
-    box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-face]')) { e.preventDefault(); faceAct(e); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
+    box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-face]')) { e.preventDefault(); faceAct(e); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-liv]')) { e.preventDefault(); livAct(e); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
     box.addEventListener('click', e => {
-      if (faceAct(e) || texAct(e)) return;
+      if (faceAct(e) || livAct(e) || texAct(e)) return;
       const ld = e.target.closest('[data-lookdel]'); if (ld) { setLookAt(ld.dataset.lookdel, +ld.dataset.i, null); return; }
       if (e.target.closest('.pname')) { renameInProps(active()); return; }
       if (e.target.id === 'sepBtn') { separateSel(); return; }
@@ -1806,6 +1828,15 @@ const Workspace = (() => {
     const a = document.createElement('a'), blob = data instanceof Blob ? data : new Blob([data], { type });
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
+  function livMap(list, done) {                                                   // the sheet of the liveries in `list` (8 x 8 tiles, like the texture sheet) in the current ship color
+    const L = ShipLivery, cv = document.createElement('canvas'), g = cv.getContext('2d'), rgb = viewer.shipColor(); cv.width = L.COLS * L.S; cv.height = L.ROWS * L.S;
+    for (const n of list) {
+      const d = new Uint8ClampedArray(L.pixels(n)), t = L.tile(n);
+      if (t.tint) for (let i = 0; i < d.length; i += 4) { const low = Math.min(d[i + 1], d[i + 2]), k = Math.max(0, d[i] - low); for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, low + rgb[j] * k); }
+      g.putImageData(new ImageData(d, L.S, L.S), t.col * L.S, t.row * L.S);
+    }
+    cv.toBlob(b => (b ? done(b) : api.status('The texture sheet could not be saved.')), 'image/png');
+  }
   function texMap(done) {                                                         // the texture sheet (8 x 8 tiles; tile n is at column n % 8, row n / 8) as a picture
     const src = viewer.atlas(); if (!src || !src.getContext) { api.status('The texture sheet is not ready yet.'); return; }
     // the sheet as the ship looks now: tiles the game tints with the ship color get that color (the same rule as the 3D view: grey stays, red follows the color)
@@ -1864,12 +1895,13 @@ const Workspace = (() => {
         case 'game': StudioMods.open('one'); break;
         case 'png': case 'pngt': viewer.snapshot(b.dataset.export === 'pngt', blob => { if (blob) save(blob, E.fileName(s, '.png')); else api.status('The picture needs WebGL.'); }); break;
         case 'gif': case 'webm': turningExport(b.dataset.export, s); break;
-        case 'obj': save(E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), E.fileName(s, '.obj'), 'text/plain'); break;
+        case 'obj': save(E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, livery: ShipLivery.tile, mtl: E.fileName(s, '.mtl') }), E.fileName(s, '.obj'), 'text/plain'); break;
         case 'fbx': save(E.toFBX(ShipModel.build(s), s, { tile: ShipTextures.tile }), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
         case 'texmap': texMap(blob => save(blob, E.fileName(s, '_texture.png'))); break;
         case 'objtex': {                                                              // the model, its material and the texture sheet: three files that belong together
-          const mo = ShipModel.build(s), obj = E.toOBJ(mo, s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), mtl = E.toMTL(mo, E.fileName(s, '_texture.png'));
+          const mo = ShipModel.build(s), obj = E.toOBJ(mo, s, { tile: ShipTextures.tile, livery: ShipLivery.tile, mtl: E.fileName(s, '.mtl') }), livs = [...new Set(mo.faces.filter(f => f.look && ShipLivery.has(f.look.livery)).map(f => f.look.livery))], mtl = E.toMTL(mo, E.fileName(s, '_texture.png'), livs.length ? E.fileName(s, '_livery.png') : '');
           save(obj, E.fileName(s, '.obj'), 'text/plain'); setTimeout(() => save(mtl, E.fileName(s, '.mtl'), 'text/plain'), 350); setTimeout(() => texMap(blob => save(blob, E.fileName(s, '_texture.png'))), 700);
+          if (livs.length) { setTimeout(() => livMap(livs, blob => save(blob, E.fileName(s, '_livery.png'))), 1050); api.status('Saved 4 files: the OBJ, its MTL and the PNGs of the textures and the liveries. Keep them in one folder; the UVs point into the 8 × 8 sheets.'); break; }
           api.status('Saved 3 files: the OBJ, its MTL and the texture PNG. Keep them in one folder; the UVs point into the 8 × 8 texture sheet.'); break;
         }
         case 'code': $('codeDownload').click(); break;
