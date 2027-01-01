@@ -12,6 +12,23 @@
   // the editor's getTextureIndex: a number applies everywhere, a list is indexed by section (last entry repeats)
   const texAt = (t, i) => (t == null ? 0 : typeof t === 'number' ? t : (t[i] != null ? t[i] : t[t.length - 1]) || 0);
 
+  // The looks of a part beside its texture, as the ship editor has them since December 2026: `livery` (a number, -1 = none), `color` (an exact colour), `glow` (the colour of
+  // its lights) and `zone` (what the surface is). One value is for the whole part; a list has one per segment and repeats its last entry, and null leaves a segment as it is.
+  const ZONES = ['hull', 'trim', 'accent', 'glass', 'metal', 'gun', 'nozzle'], LINED = new Set(['hull', 'trim', 'accent']);
+  const lookAt = (v, i) => { const x = Array.isArray(v) ? (i < v.length ? v[i] : v[v.length - 1]) : v; return x === undefined ? null : x; };
+  // '#ff8800', '#f80' or 0xff8800 -> [255, 136, 0]; anything else -> null
+  function rgb(v) {
+    if (typeof v === 'number') return Number.isInteger(v) && v >= 0 && v <= 0xffffff ? [v >> 16, v >> 8 & 255, v & 255] : null;
+    const m = typeof v === 'string' && /^#(?:([0-9a-f]{3})|([0-9a-f]{6}))$/i.exec(v.trim()); if (!m) return null;
+    const h = m[2] || m[1].replace(/./g, '$&$&'); return [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16));
+  }
+  // segment i of a part: { paint, glow, lines } or undefined when it has only its texture. Colour wins over livery, livery over texture; the fine panel lines of a zone come only without a livery.
+  function look(e, i) {
+    if (e.color == null && e.glow == null && e.zone == null) return undefined;
+    const paint = rgb(lookAt(e.color, i)), glow = rgb(lookAt(e.glow, i)), lv = lookAt(e.livery, i), lines = LINED.has(lookAt(e.zone, i)) && !(lv !== null && lv >= 0);
+    return paint || glow || lines ? { paint, glow, lines } : undefined;
+  }
+
   function addBody(m, e, t) {
     if (t === undefined) { addBody(m, e, 1); if (e.mirror !== false && num(e.offset && e.offset.x) !== 0) addBody(m, e, -1); return; }
     const off = Object.assign({ x: 0, y: 0, z: 0 }, e.offset), pos = e.position || {};
@@ -38,7 +55,7 @@
     }
     for (let c = 0; c <= d; c++) m.sections.push({ sec: c, side: t, v: Array.from({ length: f }, (_, u) => D + c * f + u) });     // the vertices of each section (for picking one value)
     for (let c = 0; c < d; c++) {
-      const tex = texAt(e.texture, c);
+      const tex = texAt(e.texture, c), lk = look(e, c);
       // texture coordinates as the editor sets them: across = angle round the section in half turns (repeated 2 or 4 times on long thin
       // bodies), down = once from section c (top of the texture) to section c+1 (bottom)
       const ring = .25 * (W[c] + W[c + 1] + H[c] + H[c + 1]) * 6.28, len = Math.abs(py[c] - py[c + 1]);
@@ -48,8 +65,8 @@
         const ua = ((o[u] - o[0] + Math.PI / 2) / Math.PI * rep) % 1;
         let span = o[(u + 1) % f] - o[u]; if (span < 0) span += 2 * Math.PI;
         const uh = ua + span / Math.PI * rep, T = .1, B = .9;           // T: section c (top of the texture), B: section c+1
-        if (u < f / 2) m.faces.push({ i: [a, b, n], tex, part: 'body', seg: c, side: t, uv: [[ua, B], [ua, T], [uh, T]] }, { i: [q, a, n], tex, part: 'body', seg: c, side: t, uv: [[uh, B], [ua, B], [uh, T]] });
-        else m.faces.push({ i: [a, b, q], tex, part: 'body', seg: c, side: t, uv: [[ua, B], [ua, T], [uh, B]] }, { i: [b, n, q], tex, part: 'body', seg: c, side: t, uv: [[ua, T], [uh, T], [uh, B]] });
+        if (u < f / 2) m.faces.push({ i: [a, b, n], tex, look: lk, part: 'body', seg: c, side: t, uv: [[ua, B], [ua, T], [uh, T]] }, { i: [q, a, n], tex, look: lk, part: 'body', seg: c, side: t, uv: [[uh, B], [ua, B], [uh, T]] });
+        else m.faces.push({ i: [a, b, q], tex, look: lk, part: 'body', seg: c, side: t, uv: [[ua, B], [ua, T], [uh, B]] }, { i: [b, n, q], tex, look: lk, part: 'body', seg: c, side: t, uv: [[ua, T], [uh, T], [uh, B]] });
       }
     }
   }
@@ -80,14 +97,14 @@
     }
     for (let r = 0; r <= a; r++) m.sections.push({ sec: r, side: 1, v: Array.from({ length: p }, (_, h) => base + r * p + h) });
     for (let r = 0; r < a; r++) {
-      const tex = texAt(e.texture, r);
+      const tex = texAt(e.texture, r), lk = look(e, r);
       for (let h = 0; h < p; h++) {
         const n = (h + 1) % p;
         const ua = ((s[h] - s[0]) / Math.PI) % 1;
         let span = s[n] - s[h]; if (span < 0) span += 2 * Math.PI;
         const uh = ua + span / Math.PI, T = .1, B = .9;
-        m.faces.push({ i: [base + (r + 1) * p + h, base + r * p + h, base + r * p + n], tex, part: 'ring', seg: r, side: 1, uv: [[ua, B], [ua, T], [uh, T]] },
-                     { i: [base + (r + 1) * p + n, base + (r + 1) * p + h, base + r * p + n], tex, part: 'ring', seg: r, side: 1, uv: [[uh, B], [ua, B], [uh, T]] });
+        m.faces.push({ i: [base + (r + 1) * p + h, base + r * p + h, base + r * p + n], tex, look: lk, part: 'ring', seg: r, side: 1, uv: [[ua, B], [ua, T], [uh, T]] },
+                     { i: [base + (r + 1) * p + n, base + (r + 1) * p + h, base + r * p + n], tex, look: lk, part: 'ring', seg: r, side: 1, uv: [[uh, B], [ua, B], [uh, T]] });
       }
     }
   }
@@ -120,7 +137,7 @@
     }
     for (let o = 0; o <= p; o++) m.sections.push({ sec: o, side, v: o < p ? [R + 4 * o, R + 4 * o + 1, R + 4 * o + 2, R + 4 * o + 3] : [R + 4 * p, R + 4 * p + 1] });
     for (let o = 0; o < p; o++) {
-      const tex = texAt(e.texture, o), b = R + 4 * o, last = o >= p - 1;
+      const tex = texAt(e.texture, o), lk = look(e, o), b = R + 4 * o, last = o >= p - 1;
       // texture coordinates by role: across the segment from its start (0) to its end (1); along the wing the leading edge is at the
       // bottom of the texture, the trailing edge at the top, and the bump line sits in between depending on bump.position
       const bumpV = 1 - (.1 + .8 * (.5 + .01 * bump.position));
@@ -129,7 +146,7 @@
         const role = sec === p ? (r === 0 ? 'lead' : 'trail') : (r === 0 ? 'lead' : r === 3 ? 'trail' : 'bump');
         return [sec === o ? 0 : .9999, role === 'lead' ? .9 : role === 'trail' ? .1 : bumpV];
       };
-      const tri = (a, b2, c) => { const i = side === 1 ? [a, b2, c] : [b2, a, c]; m.faces.push({ i, tex, part: 'wing', seg: o, side, uv: i.map(uvOf) }); };
+      const tri = (a, b2, c) => { const i = side === 1 ? [a, b2, c] : [b2, a, c]; m.faces.push({ i, tex, look: lk, part: 'wing', seg: o, side, uv: i.map(uvOf) }); };
       tri(b, b + 1, b + 4); tri(b + 4, b + 1, b + 5); tri(b + 1, b + 3, b + 5);
       if (!last) tri(b + 5, b + 3, b + 7);
       if (e.doubleside) {
@@ -184,7 +201,7 @@
       for (const v of c.vertices) m.vertices.push(v);                          // the points are shared, never changed
       // the faces and sections placed at this offset are kept too (nothing changes them): an unchanged part costs no new objects
       if (!c.placed || c.placed.off !== off) {
-        c.placed = { off, faces: c.faces.map(f => { const i = f.i; return { i: [i[0] + off, i[1] + off, i[2] + off], tex: f.tex, part: f.part, seg: f.seg, side: f.side, uv: f.uv, key: id }; }),
+        c.placed = { off, faces: c.faces.map(f => { const i = f.i; return { i: [i[0] + off, i[1] + off, i[2] + off], tex: f.tex, look: f.look, part: f.part, seg: f.seg, side: f.side, uv: f.uv, key: id }; }),
           sections: c.sections.map(q => ({ sec: q.sec, side: q.side, v: q.v.map(x => x + off), key: id })) };
       }
       m.parts.push({ key: id, geo: c, f0: m.faces.length, nf: c.faces.length });          // where each part's faces are (the 3D view refreshes only the parts that changed)
@@ -236,5 +253,5 @@
     return m;
   }
 
-  return { build, texAt };
+  return { build, texAt, lookAt, rgb, ZONES };
 });
