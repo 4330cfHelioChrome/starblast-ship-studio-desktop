@@ -7,4 +7,6 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
+- An **AI** button in the top bar opens the window that connects an AI (MCP). Its dot turns green when an AI has shown a ship.
+
 ### Fixes
