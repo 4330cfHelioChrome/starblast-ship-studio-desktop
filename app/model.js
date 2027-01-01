@@ -10,7 +10,8 @@
   const num = (v, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
   const list = v => (Array.isArray(v) ? v : []);
   // the editor's getTextureIndex: a number applies everywhere, a list is indexed by section (last entry repeats)
-  const texAt = (t, i) => (t == null ? 0 : typeof t === 'number' ? t : (t[i] != null ? t[i] : t[t.length - 1]) || 0);
+  // (as the game does it: a missing entry, and also a 0 in a list, takes the last entry of the list: [63, 0, 17] shows 63, 17, 17)
+  const texAt = (t, i) => (t == null ? 0 : typeof t === 'number' ? t : t[i] || t[t.length - 1] || 0);
 
   // The looks of a part beside its texture, as the ship editor has them since December 2026: `livery` (a number, -1 = none), `color` (an exact colour), `glow` (the colour of
   // its lights) and `zone` (what the surface is). One value is for the whole part; a list has one per segment and repeats its last entry, and null leaves a segment as it is.
