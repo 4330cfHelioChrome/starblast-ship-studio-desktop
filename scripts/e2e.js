@@ -22,6 +22,10 @@ const path = require('path'), fs = require('fs'), os = require('os'), assert = r
   await w.selectOption('#matSel', 'gold'); assert.equal(await w.inputValue('#matSel'), 'gold'); await w.selectOption('#matSel', 'zinc'); await w.click('[data-menu="lookMenu"]');
   const drawn = () => w.evaluate(async () => { viewer.redraw(); await new Promise(r => setTimeout(r, 300)); const c = document.getElementById('selCv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let white = 0, tone = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250 && d[i + 3] > 200) white++; if (Math.abs(d[i] - 77) < 6 && Math.abs(d[i + 1] - 136) < 6 && d[i + 2] > 250 && d[i + 3] > 200) tone++; } return { white, tone }; });
   const both = await drawn(); await w.click('#hitBtn'); await w.click('#lineBtn'); const none = await drawn(); assert.ok(both.tone > 20 && !none.tone, 'the laser lines have the color opposite to the hue'); assert.ok(both.white > none.white + 100, 'the hitbox'); await w.click('#hitBtn'); await w.click('#lineBtn'); await w.click('[data-menu="lookMenu"]'); await w.fill('#hueNum', '190'); await w.click('[data-menu="lookMenu"]');
+  // the AI button of the top bar opens the window that connects an AI
+  await app.evaluate(({ dialog }) => { global.asked = []; global.box = dialog.showMessageBox; dialog.showMessageBox = async (w, o) => { global.asked.push(o.title); return { response: 2 }; }; });
+  await w.click('#aiBtn'); await w.waitForTimeout(500); assert.deepEqual(await app.evaluate(() => global.asked), ['Build ships with an AI'], 'the AI button');
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = global.box; });
   // saving: the page downloads a file; the program must ask for a place and write the file there
   const target = path.join(out, 'saved-ship.txt');
   await app.evaluate(({ dialog }, t) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: t }); }, target);
