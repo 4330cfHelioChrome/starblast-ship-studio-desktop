@@ -52,6 +52,8 @@
       { sep: true },
       { label: 'Grid', ...toggle('gridBtn') },
       { label: 'Axes', ...toggle('axesBtn') },
+      { label: 'Hitbox', ...toggle('hitBtn') },
+      { label: 'Lasers', ...toggle('lineBtn') },
       { label: 'X-ray', key: 'Alt+Z', ...toggle('xrayBtn') },
       { label: 'Show / hide kinds, field of view…', run: () => setTimeout(press('showBtn'), 0) },
       { label: 'Look (material, laser, colour)…', run: () => setTimeout(press(document.querySelector('[data-menu="lookMenu"]')), 0) },
