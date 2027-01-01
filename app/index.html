@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mycef47i"><script src="model.js?v=mycef47i"></script><script src="parse.js?v=mycef47i"></script><script src="textures.js?v=mycef47i"></script><script src="editor.js?v=mycef47i"></script><script src="ship-edit.js?v=mycef47i"></script><script src="templates.js?v=mycef47i"></script><script src="gif.js?v=mycef47i"></script><script src="dock.js?v=mycef47i"></script><script src="flight.js?v=mycef47i"></script><script src="aliens.js?v=mycef47i"></script><script src="pods.js?v=mycef47i"></script><script src="duel.js?v=mycef47i"></script><script src="arms.js?v=mycef47i"></script><script src="gems.js?v=mycef47i"></script>
-<script src="series.js?v=mycef47i"></script>
-<script src="sets.js?v=mycef47i"></script>
-<script src="mods.js?v=mycef47i"></script>
-<script src="modes.js?v=mycef47i"></script>
-<script src="match.js?v=mycef47i"></script>
-<script src="match-ui.js?v=mycef47i"></script><script src="workspace.js?v=mycef47i"></script><script src="aibuild.js?v=mycef47i"></script><script src="ui.js?v=mycef47i"></script><script src="lang.js?v=mycef47i"></script><script src="i18n.js?v=mycef47i"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mycfffyu"><script src="model.js?v=mycfffyu"></script><script src="parse.js?v=mycfffyu"></script><script src="textures.js?v=mycfffyu"></script><script src="editor.js?v=mycfffyu"></script><script src="ship-edit.js?v=mycfffyu"></script><script src="templates.js?v=mycfffyu"></script><script src="gif.js?v=mycfffyu"></script><script src="dock.js?v=mycfffyu"></script><script src="flight.js?v=mycfffyu"></script><script src="aliens.js?v=mycfffyu"></script><script src="pods.js?v=mycfffyu"></script><script src="duel.js?v=mycfffyu"></script><script src="arms.js?v=mycfffyu"></script><script src="gems.js?v=mycfffyu"></script>
+<script src="series.js?v=mycfffyu"></script>
+<script src="sets.js?v=mycfffyu"></script>
+<script src="mods.js?v=mycfffyu"></script>
+<script src="modes.js?v=mycfffyu"></script>
+<script src="match.js?v=mycfffyu"></script>
+<script src="match-ui.js?v=mycfffyu"></script><script src="workspace.js?v=mycfffyu"></script><script src="aibuild.js?v=mycfffyu"></script><script src="ui.js?v=mycfffyu"></script><script src="lang.js?v=mycfffyu"></script><script src="i18n.js?v=mycfffyu"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -468,21 +468,23 @@ const viewer = (() => {
     return p;
   }
   function initGL() {
-    prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile;
-      uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile;
-      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vUv = aUv; vTile = aTile;
+    prog = compile(`attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute vec3 aTile; attribute vec4 aPaint, aGlow;
+      uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow;
+      void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vUv = aUv; vTile = aTile; vPaint = aPaint; vGlow = aGlow;      // aPaint: an exact colour (a = 1); aGlow: the colour of the lights, a = 1/3 when set + 2/3 for fine panel lines
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
-      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha; uniform float uDark;      // uDark: 0 = as it is, 1 = black
+      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha; uniform float uDark;      // uDark: 0 = as it is, 1 = black
       uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
       float tileH(vec4 t, vec2 loc) { loc = clamp(loc, vec2(0.004, 0.008), vec2(0.996, 0.992)); vec3 c = texture2D(uTex, vec2(mod(t.x + t.w + loc.x, 8.0), t.y + loc.y) / 8.0).rgb; return t.z > 0.5 ? min(c.g, c.b) : dot(c, vec3(0.299, 0.587, 0.114)); }
       float barH(float y) { return max(1.0 - smoothstep(0.008, 0.022, abs(y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(y - 0.62))); }
       vec3 ramp(float g) { g = clamp(g, 0.0, 1.0); return g < 0.25 ? mix(uM0, uM1, g * 4.0) : g < 0.5 ? mix(uM1, uM2, (g - 0.25) * 4.0) : g < 0.75 ? mix(uM2, uM3, (g - 0.5) * 4.0) : mix(uM3, uM4, (g - 0.75) * 4.0); }
+      float seam(float x, float w) { x = abs(fract(x) - 0.5); return 1.0 - smoothstep(w * 0.5, w, 0.5 - x); }
+      float panel(vec2 q) { float row = floor(q.y * 3.0); return max(seam(q.y * 3.0, 0.045), seam(q.x * 3.0 + row * 0.37, 0.02)); }      // the fine panel lines of the zones hull, trim and accent: rows of plates, each row shifted
       void main() {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
         local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
         float tn = step(2.0, vTile.z), fr = vTile.z - 4.0 * tn;                          // tint flag and the decimal part of the texture number (slides the window)
         vec3 col = texture2D(uTex, vec2(mod(vTile.x + fr + local.x, 8.0), vTile.y + local.y) / 8.0).rgb;
-        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0, isGlass = 0.0; vec3 shipC = mix(uShip, vec3(1.0), uShipMix);        // (a material can lighten the ship colour)
+        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0, isGlass = 0.0; float lines = step(0.5, vGlow.a), own = step(0.17, vGlow.a - lines * 0.6667); vec3 shipC = mix(mix(uShip, vec3(1.0), uShipMix), vGlow.rgb, own);        // (a material can lighten the ship colour)
         if (tn > 0.5) {
           float base = min(col.g, col.b); glow = max(col.r - base, 0.0);
           col = (uMatOn > 0.5 ? ramp(base) : vec3(base)) + shipC * glow;                           // the grey follows the material, the ship colour stays
@@ -496,8 +498,10 @@ const viewer = (() => {
         } else if (uMatOn > 0.5 && max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)) < 0.1 * (max(col.r, max(col.g, col.b)) + 0.001)) {
           col = ramp(lum);
         }
+        if (vPaint.a > 0.5) { col = vPaint.rgb; glow = 0.0; isGlass = 0.0; }                       // an exact colour hides the drawing of the texture and does not follow the material
+        col *= 1.0 - 0.28 * lines * panel(vUv);
         vec3 nn = normalize(vNor);
-        if (uBump > 0.0) {                                                                      // depth: the light and dark lines of a panel become raised and sunken edges
+        if (vPaint.a < 0.5 && uBump > 0.0) {                                                                      // depth: the light and dark lines of a panel become raised and sunken edges
           vec4 tt = vec4(vTile.x, vTile.y, tn, fr); vec2 e = vec2(0.006, 0.024);
           float hx = tileH(tt, local + vec2(e.x, 0.0)) - tileH(tt, local - vec2(e.x, 0.0)), hy = tileH(tt, local + vec2(0.0, e.y)) - tileH(tt, local - vec2(0.0, e.y));
           hy += isGlass * (barH(local.y + e.y) - barH(local.y - e.y)) * 0.6;                       // the cross bars of the cockpit are raised too
@@ -551,13 +555,14 @@ const viewer = (() => {
   function partChunk(geo) {
     let c = chunkOf.get(geo); if (c) return c;
     const V = geo.vertices, F = geo.faces, n = F.length;
-    const pos = new Float32Array(n * 9), nor = new Float32Array(n * 9), uv = new Float32Array(n * 6), tile = new Float32Array(n * 9);
+    const pos = new Float32Array(n * 9), nor = new Float32Array(n * 9), uv = new Float32Array(n * 6), tile = new Float32Array(n * 9), look = new Uint8Array(n * 24);
     for (let k = 0; k < n; k++) {
       const f = F[k], a = V[f.i[0]], b = V[f.i[1]], d = V[f.i[2]];
       const ax = a[1], ay = -a[0], az = a[2], ux = b[1] - ax, uy = -b[0] - ay, uz = b[2] - az, vx = d[1] - ax, vy = -d[0] - ay, vz = d[2] - az;
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } const tz = t.tint * 4 + t.frac;
-      const o = k * 9, o2 = k * 6, P = [a, b, d];
+      const o = k * 9, o2 = k * 6, P = [a, b, d], lk = f.look;
+      if (lk) { const gl3 = lk.glow && t.lit ? lk.glow : null, w = [...(lk.paint || [0, 0, 0]), lk.paint ? 255 : 0, ...(gl3 || [0, 0, 0]), (gl3 ? 85 : 0) + (lk.lines ? 170 : 0)]; for (let c3 = 0; c3 < 3; c3++) look.set(w, k * 24 + c3 * 8); }
       for (let c3 = 0; c3 < 3; c3++) {
         const p = P[c3], q = f.uv ? f.uv[c3] : null;
         pos[o + c3 * 3] = p[1]; pos[o + c3 * 3 + 1] = -p[0]; pos[o + c3 * 3 + 2] = p[2];
@@ -565,7 +570,7 @@ const viewer = (() => {
         uv[o2 + c3 * 2] = q ? q[0] : 0; uv[o2 + c3 * 2 + 1] = q ? q[1] : .5; tile[o + c3 * 3] = t.col; tile[o + c3 * 3 + 1] = t.row; tile[o + c3 * 3 + 2] = tz;
       }
     }
-    c = { pos, nor, uv, tile, n }; chunkOf.set(geo, c); return c;
+    c = { pos, nor, uv, tile, look, n }; chunkOf.set(geo, c); return c;
   }
   function flameData(m) {
     const fp = [], fu = [], U = [[0, 0], [0, 1], [1, 1], [1, 0]];
@@ -578,11 +583,11 @@ const viewer = (() => {
     let b = meshes.get(m); if (b) return b;
     const list = (m.parts || [{ geo: { vertices: m.vertices, faces: m.faces } }]).map(p => partChunk(p.geo)), nF = list.reduce((a, c) => a + c.n, 0), { fp, fu } = flameData(m);
     const put = arr => { const x = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return x; };
-    const all = (name, w) => { const out = new Float32Array(nF * w); let o = 0; for (const c of list) { out.set(c[name], o); o += c[name].length; } return put(out); };
-    b = { pos: all('pos', 9), nor: all('nor', 9), uv: all('uv', 6), tile: all('tile', 9), n: nF * 3, flame: fp.length ? put(new Float32Array(fp)) : null, flameUv: fp.length ? put(new Float32Array(fu)) : null, nf: fp.length / 3 };
+    const all = (name, w) => { const out = new (name === 'look' ? Uint8Array : Float32Array)(nF * w); let o = 0; for (const c of list) { out.set(c[name], o); o += c[name].length; } return put(out); };
+    b = { pos: all('pos', 9), nor: all('nor', 9), uv: all('uv', 6), tile: all('tile', 9), look: all('look', 24), n: nF * 3, flame: fp.length ? put(new Float32Array(fp)) : null, flameUv: fp.length ? put(new Float32Array(fu)) : null, nf: fp.length / 3 };
     meshes.set(m, b); return b;
   }
-  function dropMesh(m) { const b = meshes.get(m); if (!b) return; meshes.delete(m); for (const k of ['pos', 'nor', 'uv', 'tile', 'flame', 'flameUv']) if (b[k]) gl.deleteBuffer(b[k]); }
+  function dropMesh(m) { const b = meshes.get(m); if (!b) return; meshes.delete(m); for (const k of ['pos', 'nor', 'uv', 'tile', 'look', 'flame', 'flameUv']) if (b[k]) gl.deleteBuffer(b[k]); }
   let lastList = null;                                           // the part data now in the buffers, in order
   function upload() {
     const parts = model.parts || [{ key: null, geo: { vertices: model.vertices, faces: model.faces }, nf: model.faces.length }];
@@ -595,19 +600,19 @@ const viewer = (() => {
       let off = 0;
       for (let k = 0; k < list.length; k++) {
         const c = list[k];
-        if (c !== lastList[k]) for (const [name, arr, w] of [['pos', c.pos, 9], ['nor', c.nor, 9], ['uv', c.uv, 6], ['tile', c.tile, 9]]) { gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferSubData(gl.ARRAY_BUFFER, off * w * 4, arr); }
+        if (c !== lastList[k]) for (const [name, arr, w] of [['pos', c.pos, 9], ['nor', c.nor, 9], ['uv', c.uv, 6], ['tile', c.tile, 9], ['look', c.look, 24]]) { gl.bindBuffer(gl.ARRAY_BUFFER, glb[name]); gl.bufferSubData(gl.ARRAY_BUFFER, off * w * arr.BYTES_PER_ELEMENT, arr); }
         off += c.n;
       }
     } else {
-      const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = new Float32Array(nF * 6), tile = new Float32Array(nF * 9);
-      let off = 0; for (const c of list) { pos.set(c.pos, off * 9); nor.set(c.nor, off * 9); uv.set(c.uv, off * 6); tile.set(c.tile, off * 9); off += c.n; }
-      fill('pos', pos); fill('nor', nor); fill('uv', uv); fill('tile', tile);
+      const pos = new Float32Array(nF * 9), nor = new Float32Array(nF * 9), uv = new Float32Array(nF * 6), tile = new Float32Array(nF * 9), look = new Uint8Array(nF * 24);
+      let off = 0; for (const c of list) { pos.set(c.pos, off * 9); nor.set(c.nor, off * 9); uv.set(c.uv, off * 6); tile.set(c.tile, off * 9); look.set(c.look, off * 24); off += c.n; }
+      fill('pos', pos); fill('nor', nor); fill('uv', uv); fill('tile', tile); fill('look', look);
     }
     lastList = list;
     const lp = []; for (const l of model.lasers) lp.push(...scene(l));
     // booster flames: two triangles per quad, with texture coordinates (across, along)
     const { fp, fu } = flameData(model);
-    buf = { pos: glb.pos, nor: glb.nor, uv: glb.uv, tile: glb.tile, n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
+    buf = { pos: glb.pos, nor: glb.nor, uv: glb.uv, tile: glb.tile, look: glb.look, n: nF * 3, ns: nSolid, lasers: lp.length ? fill('lasers', new Float32Array(lp)) : null, nl: lp.length / 3,
       flame: fp.length ? fill('flame', new Float32Array(fp)) : null, flameUv: fu.length ? fill('flameUv', new Float32Array(fu)) : null, nf: fp.length / 3 };
     makeAtlas();
   }
@@ -698,8 +703,9 @@ const viewer = (() => {
     for (const [name, x, n] of [['aPos', b.pos, 3], ['aNor', b.nor, 3], ['aUv', b.uv, 2], ['aTile', b.tile, 3]]) {
       const at = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, 0, 0);
     }
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.look); for (const [name, at0] of [['aPaint', 0], ['aGlow', 4]]) { const at = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.UNSIGNED_BYTE, true, 8, at0); }
   }
-  function endHulls() { for (const name of ['aPos', 'aNor', 'aUv', 'aTile']) gl.disableVertexAttribArray(gl.getAttribLocation(prog, name)); }
+  function endHulls() { for (const name of ['aPos', 'aNor', 'aUv', 'aTile', 'aPaint', 'aGlow']) gl.disableVertexAttribArray(gl.getAttribLocation(prog, name)); }
   function drawFlames(b, v, length, strength, tone = hue) {               // booster flames: added light, hidden behind the hull but not hiding anything
     if (!b.flame) return;
     gl.useProgram(fprog); setView(fprog, v);
@@ -1016,7 +1022,7 @@ const viewer = (() => {
       const a = pts[f.i[0]], b = pts[f.i[1]], c = pts[f.i[2]];
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
-      const k = 0.35 + 0.65 * Math.abs((nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / (nl * LL)), col = base(f.tex, .3);
+      const k = 0.35 + 0.65 * Math.abs((nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / (nl * LL)), col = f.look && f.look.paint || base(f.tex, .3);
       const fill = `rgb(${Math.round(col[0] * k)},${Math.round(col[1] * k)},${Math.round(col[2] * k)})`;
       ctx.beginPath(); ctx.moveTo(cx + a[0] * sc, cy - a[1] * sc); ctx.lineTo(cx + b[0] * sc, cy - b[1] * sc); ctx.lineTo(cx + c[0] * sc, cy - c[1] * sc); ctx.closePath();
       ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.fill(); ctx.stroke();
