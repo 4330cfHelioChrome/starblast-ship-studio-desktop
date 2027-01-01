@@ -116,6 +116,7 @@ function autoTake() {                                                         //
 ipcMain.on('autosave:put', (e, text) => { if (typeof text === 'string' && text.length < MAX_FILE_AUTO) autoPut(e.sender.id, text); });
 const MAX_FILE_AUTO = 5 * 1024 * 1024;
 ipcMain.on('doc:opened', (e, same) => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.inPlace = !!same && !!d.file; refreshTitle(w); if (d.file && !same) ctx.toast(w, 'This file was converted to ship editor code: Save asks where to put it.'); });
+ipcMain.on('ai:connect', e => { const w = ctx.winOf(e.sender); if (w) require('./mcp.js').connect(w); });
 ipcMain.on('doc:new', e => { const w = ctx.winOf(e.sender); if (!w) return; const d = docOf(w); d.file = null; d.inPlace = false; d.ai = false; refreshTitle(w); });
 
 const MAX_FILE = 5 * 1024 * 1024;
