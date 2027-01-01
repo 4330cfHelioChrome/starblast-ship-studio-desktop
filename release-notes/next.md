@@ -12,4 +12,5 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### Fixes
 
+- Ships pick gems up from a little further away (1.25 instead of 0.5 units beyond the outline), in the test flight, duels and matches.
 - Pods, rockets, missiles, torpedoes and mines look like those of the game also when the models of the game cannot be read. Each of them is now read on its own, so one that changed in the game no longer turns all others into plain shapes.
