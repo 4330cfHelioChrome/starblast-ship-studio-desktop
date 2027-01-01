@@ -7,6 +7,7 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 
 ### What is new
 
+- Rumble and Capture the Flag: change your ship inside your spawn area. A flag carrier has a slightly different color; a dropped flag goes back by its own team or on with the other.
 - An **AI** button in the top bar opens the window that connects an AI (MCP). Its dot turns green when an AI has shown a ship.
 
 ### Fixes
