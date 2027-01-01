@@ -408,7 +408,7 @@
       M.gems = M.gems.filter(g => {
         g.age++; if (g.by) return ++g.eaten < G.FLY; if (g.age >= G.STAY + G.SHRINK) return false; if (g.age < G.WAIT) return true; const [x, y] = G.at(g), r = G.size(g); let mine = false;
         for (const o of S) {
-          const l = o.hull.reach + r + .5, dx = d1(x - o.s.x), dy = d1(y - o.s.y); if (Math.abs(dx) > l || Math.abs(dy) > l) continue; const touch = Math.hypot(dx, dy) < A.radius(shape(o), Math.atan2(dy, dx)) + r + .5; if (!touch) continue;
+          const l = o.hull.reach + r + G.GRAB, dx = d1(x - o.s.x), dy = d1(y - o.s.y); if (Math.abs(dx) > l || Math.abs(dy) > l) continue; const touch = Math.hypot(dx, dy) < A.radius(shape(o), Math.atan2(dy, dx)) + r + G.GRAB; if (!touch) continue;
           if (g.from === o && g.age < 4 * G.WAIT) { mine = true; continue; } if (o.gems >= o.cargo || g.only && g.only !== o && g.age < g.till) continue;
           o.gems = Math.min(o.cargo, o.gems + g.value); o.score += g.value; g.x += near(x, o.s.x) - x; g.y += near(y, o.s.y) - y; g.by = o; if (seen(x, y)) M.fx.notes.push({ n: g.value, x: near(x, M.eye.x) - M.eye.x, y: near(y, M.eye.y) - M.eye.y, age: 0 }); break;
         }
