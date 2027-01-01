@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mycfvz4x"><script src="model.js?v=mycfvz4x"></script><script src="parse.js?v=mycfvz4x"></script><script src="textures.js?v=mycfvz4x"></script><script src="livery.js?v=mycfvz4x"></script><script src="editor.js?v=mycfvz4x"></script><script src="ship-edit.js?v=mycfvz4x"></script><script src="templates.js?v=mycfvz4x"></script><script src="gif.js?v=mycfvz4x"></script><script src="dock.js?v=mycfvz4x"></script><script src="flight.js?v=mycfvz4x"></script><script src="aliens.js?v=mycfvz4x"></script><script src="pods.js?v=mycfvz4x"></script><script src="duel.js?v=mycfvz4x"></script><script src="arms.js?v=mycfvz4x"></script><script src="gems.js?v=mycfvz4x"></script>
-<script src="series.js?v=mycfvz4x"></script>
-<script src="sets.js?v=mycfvz4x"></script>
-<script src="mods.js?v=mycfvz4x"></script>
-<script src="modes.js?v=mycfvz4x"></script>
-<script src="match.js?v=mycfvz4x"></script>
-<script src="match-ui.js?v=mycfvz4x"></script><script src="workspace.js?v=mycfvz4x"></script><script src="aibuild.js?v=mycfvz4x"></script><script src="ui.js?v=mycfvz4x"></script><script src="lang.js?v=mycfvz4x"></script><script src="i18n.js?v=mycfvz4x"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mycg8g0n"><script src="model.js?v=mycg8g0n"></script><script src="parse.js?v=mycg8g0n"></script><script src="textures.js?v=mycg8g0n"></script><script src="livery.js?v=mycg8g0n"></script><script src="editor.js?v=mycg8g0n"></script><script src="ship-edit.js?v=mycg8g0n"></script><script src="templates.js?v=mycg8g0n"></script><script src="gif.js?v=mycg8g0n"></script><script src="dock.js?v=mycg8g0n"></script><script src="flight.js?v=mycg8g0n"></script><script src="aliens.js?v=mycg8g0n"></script><script src="pods.js?v=mycg8g0n"></script><script src="duel.js?v=mycg8g0n"></script><script src="arms.js?v=mycg8g0n"></script><script src="gems.js?v=mycg8g0n"></script>
+<script src="series.js?v=mycg8g0n"></script>
+<script src="sets.js?v=mycg8g0n"></script>
+<script src="mods.js?v=mycg8g0n"></script>
+<script src="modes.js?v=mycg8g0n"></script>
+<script src="match.js?v=mycg8g0n"></script>
+<script src="match-ui.js?v=mycg8g0n"></script><script src="workspace.js?v=mycg8g0n"></script><script src="aibuild.js?v=mycg8g0n"></script><script src="ui.js?v=mycg8g0n"></script><script src="lang.js?v=mycg8g0n"></script><script src="i18n.js?v=mycg8g0n"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -119,10 +119,7 @@
 <label>Picture <select id="qualSel" title="Auto draws fewer pixels when the page is slow; Sharp always draws every pixel"><option value="auto">Auto (fast, sharpens on small screens)</option><option value="fast">Fast (lowest load)</option><option value="full">Always sharp (the screen's own pixels)</option></select></label>
 <label class="chk"><input type="checkbox" id="mirOn"> Mirror editing <span class="dim">(rings of a part and its _L / _mirror copy move together)</span></label></div></span><button type="button" id="checkBtn" title="Check the ship for things that are likely to go wrong in the game">Check</button><span class="menuwrap"><button type="button" id="showBtn" aria-haspopup="true" aria-expanded="false" title="Hide kinds of parts or the booster flames for a moment, and the field of view">View ▾</button><div id="showMenu" class="menu showmenu" hidden><label><input type="checkbox" data-show="bodies" checked> Bodies</label><label><input type="checkbox" data-show="wings" checked> Wings</label><label><input type="checkbox" data-show="tori" checked> Rings</label><label><input type="checkbox" data-show="flames" checked> Booster flames</label><button type="button" id="showAll">Show everything</button><div class="hlrow"><span>Selection highlight</span><label><input type="radio" name="hl" value="edges" checked> Outline</label><label><input type="radio" name="hl" value="full"> All edges</label><label><input type="radio" name="hl" value="off"> Off</label><small>It also hides itself while you edit a texture.</small></div><div class="fovrow"><label for="fov">Field of view</label><span><input type="range" id="fov" min="10" max="120" step="1" value="35"><output id="fovOut" for="fov">35°</output><button type="button" id="fovReset" title="Back to 35°">Reset</button></span><small>Zooming moves the camera; it does not change this.</small></div></div></span></div>
         <div class="vgrp" role="group" aria-label="Camera"><em>Camera</em><span class="menuwrap"><button type="button" class="mbtn" data-menu="camMenu" aria-haspopup="true" aria-expanded="false" title="Views from the top, side, front ... and the drag direction">Camera ▾</button><div id="camMenu" class="menu wsmenu cammenu" hidden><button type="button" id="invRot" aria-pressed="false" title="Swap the direction of up / down dragging (left / right stays)">Invert up/down</button><button type="button" data-view="top">Top</button><button type="button" data-view="bottom">Bottom</button><button type="button" data-view="side">Side</button><button type="button" data-view="front">Front</button><button type="button" data-view="iso">3D</button></div></span></div>
-        <div class="vgrp" role="group" aria-label="Look"><em>Look</em><span class="menuwrap"><button type="button" class="mbtn" data-menu="lookMenu" aria-haspopup="true" aria-expanded="false" title="Material, laser style and ship colour of the preview">Look ▾</button><div id="lookMenu" class="menu wsmenu lookmenu" hidden><label>Material <select id="matSel" class="snapstep" aria-label="Ship material" title="Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="zinc" selected>Zinc</option><option value="alloy">Alloy</option><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="gold">Gold</option></select></label><label>Laser <select id="laserSel" class="snapstep" aria-label="Laser style" title="Laser style, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="single" selected>Single</option><option value="double">Double</option><option value="digital">Digital</option><option value="lightning">Lightning</option></select></label><div class="huebox" role="group" aria-labelledby="hueLbl">
-        <span class="huelbl" id="hueLbl">Ship color</span>
-        <span class="swatches" id="swatches"><button type="button" data-h="0" aria-label="Red" title="Red" style="--sw:hsl(0 100% 65%)"></button><button type="button" data-h="28" aria-label="Orange" title="Orange" style="--sw:hsl(28 100% 65%)"></button><button type="button" data-h="55" aria-label="Yellow" title="Yellow" style="--sw:hsl(55 100% 65%)"></button><button type="button" data-h="130" aria-label="Green" title="Green" style="--sw:hsl(130 100% 65%)"></button><button type="button" data-h="190" aria-label="Cyan" title="Cyan" style="--sw:hsl(190 100% 65%)"></button><button type="button" data-h="225" aria-label="Blue" title="Blue" style="--sw:hsl(225 100% 65%)"></button><button type="button" data-h="275" aria-label="Purple" title="Purple" style="--sw:hsl(275 100% 65%)"></button><button type="button" data-h="325" aria-label="Pink" title="Pink" style="--sw:hsl(325 100% 65%)"></button></span>
-      </div><p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p></div></span></div>
+        <div class="vgrp" role="group" aria-label="Look"><em>Look</em><span class="menuwrap"><button type="button" class="mbtn" data-menu="lookMenu" aria-haspopup="true" aria-expanded="false" title="Laser style of the preview">Look ▾</button><div id="lookMenu" class="menu wsmenu lookmenu" hidden><label>Laser <select id="laserSel" class="snapstep" aria-label="Laser style" title="Laser style, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="single" selected>Single</option><option value="double">Double</option><option value="digital">Digital</option><option value="lightning">Lightning</option></select></label><p class="dim vnote">Approximate preview: the shape follows the ship editor; the textures are new drawings in the same style, not the game's own.</p></div></span></div>
       </div>
       </div>
       <button type="button" id="testLine" class="testline" title="Show the duel test" hidden><span>Duel test</span> <b id="testWon"></b></button>
@@ -160,6 +157,7 @@
         <input type="range" id="hue" min="0" max="359" step="1" value="190" title="Ship color, 0 to 359. The lines of the lasers have the opposite color" aria-valuetext="190 degrees">
         <span class="huenum"><input type="number" id="hueNum" min="0" max="359" step="1" value="190" inputmode="numeric" aria-label="Hue in degrees">°</span>
         <span class="huemat" id="matSeg" role="group" aria-label="Ship material"><button type="button" data-mat="zinc">Zinc</button><button type="button" data-mat="alloy">Alloy</button><button type="button" data-mat="gold">Gold</button><button type="button" data-mat="titanium">Titanium</button><button type="button" data-mat="carbon">Carbon</button></span>
+        <select id="matSel" aria-label="Ship material" title="Ship material, as with the Elite Commander Pass (a preview only: it is not part of the ship code, and it is approximate)"><option value="zinc" selected>Zinc</option><option value="alloy">Alloy</option><option value="carbon">Carbon</option><option value="titanium">Titanium</option><option value="gold">Gold</option></select>
       </div>
             
                 </section>
@@ -1192,19 +1190,17 @@ const viewer = (() => {
   }
   const setOrtho = on => { ortho = on; if (!on) axisView = null; redraw(); toast(on ? 'Orthographic' : 'Perspective'); };
   window.addEventListener('resize', () => { if (dlg.open) redraw(); });
-  // the color control: slider, quick swatches and a readout, kept in step; the last color is remembered
+  // the color control: slider and number, kept in step; the last color is remembered
   const setHue = (h, save = true) => {
     hue = ((Math.round(h) % 360) + 360) % 360; ACCENT = hsv(hue / 360, .7, 1);
     const r = $('hue'); r.value = hue; r.setAttribute('aria-valuetext', hue + ' degrees');
     const n = $('hueNum'); if (document.activeElement !== n || n.value !== '' && +n.value !== hue) n.value = hue; r.style.setProperty('--thumb', `hsl(${hue} 100% 65%)`);
-    document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === hue)));
     if (save) { try { localStorage.setItem('ship-studio:hue', String(hue)); } catch (e) {} }
     redraw();
   };
   $('hue').addEventListener('input', e => setHue(+e.target.value));
   $('hueNum').addEventListener('input', e => { const v = e.target.value; if (v !== '' && Number.isFinite(+v)) setHue(Math.max(0, Math.min(359, +v))); });
   $('hueNum').addEventListener('change', e => { e.target.value = hue; });
-  $('swatches').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setHue(+b.dataset.h); });
   try { const h = parseInt(localStorage.getItem('ship-studio:hue'), 10); if (Number.isFinite(h)) setHue(h, false); else setHue(hue, false); } catch (e) { setHue(hue, false); }
   const fire = on => { firing = on; redraw(); };
   // screen position (CSS pixels in the canvas, y down) and depth (smaller = nearer) of a model vertex [L, F, A]
