@@ -29,7 +29,7 @@
 });
 
 if (typeof document !== 'undefined' && typeof module === 'undefined') window.StudioMatch = (() => {
-  const C = window.FlightCore, G = window.GemCore, W = window.ArmsCore, K = window.MatchCore, X = window.ModeCore, S0 = window.ModCore, TICK = C.TICK, $ = id => document.getElementById(id), fill = (t, ...v) => t.replace(/\{(\d)\}/g, (m, i) => v[i]);
+  const C = window.FlightCore, G = window.GemCore, W = window.ArmsCore, K = window.MatchCore, X = window.ModeCore, S0 = window.ModCore, S1 = window.StudioSigns, { FONT, art, draw2, stone, shade, canvas, field, blip, here } = S1, TICK = C.TICK, $ = id => document.getElementById(id), fill = (t, ...v) => t.replace(/\{(\d)\}/g, (m, i) => v[i]);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
   const raw = (tag, cls, text) => { const e = el(tag, cls, text); e.dataset.noi18n = ''; return e; };                // names are not translated
   const KEY = 'ship-studio:match', mmss = t => { const s = Math.max(0, Math.floor(t)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, hsl = (h, s = 100, l = 68) => `hsl(${h} ${s}% ${l}%)`;
@@ -153,7 +153,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     if (M) cease(); page(); const set = K.settings(last.mode, last.set);
     try { M = K.create({ set, plan: last.plan, ships: last.ships, build: s => ShipModel.build(s), hull: m => { const p = partOf(m); let r = outlines.get(p); if (!r) outlines.set(p, r = C.outline(p).radii); return r; } }); } catch (e) { viewer.toast('The match could not be started: ' + e.message); return; }
     M.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; const s = M.me.s;
-    V = { rest: 0, mix: 1, last: 0, hud: -1e9, cam: { x: s.x, y: s.y, pace: 0, zoom: 1 }, was: null, at: null, turn: 0, buttons: 0, roll: 0, stick: null, touch: null, tap: false, paused: false, news: [], watch: null, done: false, rank: new Map(), page: 0, map: null, used: new Set(), auto: true, drawn: M.drawn, picking: false }; H.mapName.textContent = ''; H.news.replaceChildren(); hud.classList.toggle('modded', !!M.mod); H.state.hidden = !M.mod; H.swap.hidden = !['sdc', 'src', 'dtm'].includes(set.mode); H.reset.hidden = set.mode !== 'src'; H.talk.hidden = !!M.mod && !M.mod.orders;
+    V = { rest: 0, mix: 1, last: 0, hud: -1e9, cam: { x: s.x, y: s.y, pace: 0, zoom: 1 }, was: null, at: null, turn: 0, buttons: 0, roll: 0, stick: null, touch: null, tap: false, paused: false, news: [], watch: null, done: false, rank: new Map(), page: 0, map: null, used: new Set(), auto: true, drawn: M.drawn, picking: false }; H.mapName.textContent = ''; H.news.replaceChildren(); hud.classList.toggle('modded', !!M.mod); H.state.hidden = !M.mod; H.swap.hidden = !['sdc', 'src', 'dtm'].includes(set.mode); H.reset.hidden = set.mode !== 'src'; H.talk.hidden = false;
     if (set.mode === 'team') loadParts().then(real => { if (!real && M) say('The station models could not be read from the game: plain shapes stand in'); }); if (set.mode === 'team' || set.mode === 'dtm') armModels();
     document.body.classList.add('flying', 'flywide', 'matching'); hud.hidden = false; $('matchBtn').setAttribute('aria-pressed', 'true'); viewer.setStage(true); chart(); fit(); dispatchEvent(new Event('resize')); overlay(''); H.dock.hidden = true; chat(false); words(); H.shop.hidden = set.mode !== 'survival'; H.stats.classList.remove('open'); viewer.canvas.focus({ preventScroll: true });
     if (!M.mod) say(set.mode === 'team' ? 'Dig for gems, bring them to the depot of your station and destroy the stations of the other teams' : 'Dig for gems, upgrade your ship and be the last one'); V.raf = requestAnimationFrame(frame);
@@ -168,7 +168,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   /* ----- the picture ----- */
   // (name plates and marks of the ships in your team are green there)
   // In Survival the others show no color of their own: grey hulls, light, shots, name plates and radar marks. null: no color (see tint in index.html)
-  const hueAt = o => (M.set.mode === 'team' || M.mod || o === M.me ? M.hueOf(o) : null), headed = o => !!(M.mod && M.mod.head && M.mod.head(o)), tagHue = o => (M.allied(o, M.me) && !headed(o) ? 130 : hueAt(o)), shade = (h, s, l) => hsl(h || 0, h === null ? 0 : s, l);
+  const hueAt = o => (M.set.mode === 'team' || M.mod || o === M.me ? M.hueOf(o) : null), headed = o => !!(M.mod && M.mod.head && M.mod.head(o)), tagHue = o => (M.allied(o, M.me) && !headed(o) ? 130 : hueAt(o));
   const HIGH = 70, halfNow = () => { const cv = viewer.canvas; return HIGH * Math.tan(Math.min(2.6, Math.PI / 8 * V.cam.zoom)) * Math.min(1.7, Math.max(1, .8 * cv.clientHeight / Math.max(1, cv.clientWidth))); };
   const seenShip = () => { if (!M.me.out) return M.me; if (!V.watch || V.watch.out) V.watch = M.table().find(o => !o.out) || M.me; return V.watch; };       // who the camera follows: your ship, and when you are out the best of the others
   function tick() {
@@ -187,13 +187,6 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     const text = (t, size, y) => { g.font = `600 ${size}px ${FONT}`; g.fillText(t, n / 2, y, .5 * n); }, tip = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -11); g.lineTo(17, 10); g.lineTo(-17, 10); g.fill(); g.restore(); };
     g.fillStyle = red(1); g.textAlign = 'center'; g.textBaseline = 'middle'; text('Lv' + level, 84, n / 2); if (off) text(clear2, 38, .875 * n); text(word, 38, .115 * n); g.fillRect(.25 * n, n / 6, n / 2, 7); tip(n / 4, n / 2, -Math.PI / 2); tip(.75 * n, n / 2, Math.PI / 2); for (const x of [.35, .5, .65]) tip(x * n, n / 4, off ? Math.PI : 0);
     g.fillStyle = 'rgba(0, 0, 0, .5)'; for (let y = 0; y < n; y += 4) g.fillRect(0, y, n, 2); pics.set(key, c); return c;
-  }
-  // Where a ship was destroyed, for five seconds: a skull, R.I.P and its name. Places, size (12 units) and fading are those of the game; the drawing is ours. It lies below the ships
-  function stone(r) {
-    if (r.pic) return r.pic; const n = 512, c = r.pic = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.scale(n, n); g.translate(.5, 0); g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = 'round';
-    const both = L => [...L, ...L.slice().reverse().map(([x, y]) => [-x, y])], area = L => { L.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); }, eye = [[.106, .217], [.153, .248], [.164, .319], [.106, .363], [.041, .32]];
-    g.beginPath(); area(both([[0, .017], [.222, .119], [.208, .272], [.228, .337], [.167, .478], [.097, .45], [.111, .511], [.102, .55], [.083, .537], [.067, .548], [.05, .537], [.033, .548], [.016, .537], [0, .547]])); area(eye); area(eye.map(([x, y]) => [-x, y])); area(both([[0, .35], [.037, .428], [.015, .478], [.006, .47], [0, .443]])); g.fill('evenodd');
-    g.setTransform(1, 0, 0, 1, 0, 0); g.font = `400 ${.1 * n}px ${FONT}`; g.textAlign = 'center'; g.fillText(r.name, n / 2, .83 * n, .98 * n); g.font = `600 ${.12 * n}px ${FONT}`; g.fillText('R.I.P', n / 2, .67 * n); return c;
   }
   function scene(t) {
     const m = V.mix, w0 = V.was || { cx: V.cam.x, cy: V.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / TICK, cam = { x: mid(w0.cx, V.cam.x), y: mid(w0.cy, V.cam.y) }, cv = viewer.canvas, half = halfNow(), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
@@ -230,15 +223,10 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     names(tags, cam, half); marks(cam, half, m, X, Y);
     return { x: cam.x, y: cam.y, half, high: HIGH, gems, notes: M.fx.notes.map(q => ({ n: q.n, x: cam.x + q.x, y: cam.y + q.y, ...G.note(q.age - 1 + m) })), items, foes: [], bolts: [...bolts.values()], bars, rivalUnit: 1, small: [], shots: [], shotUnit: 1, sparks, lights: M.fx.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots, signs };
   }
-  function canvas(c, w, h) { const d = Math.min(2, devicePixelRatio || 1), W1 = Math.round(w * d), H1 = Math.round(h * d); if (c.width !== W1 || c.height !== H1) { c.width = W1; c.height = H1; } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return g; }
   // The plate of a ship, as in the game: under the ship, 10 x 2.5 units, with name and score on the left, tier and rank on the right, then shield and gems. Larger on touch screens.
   function names(tags, cam, half) {
-    const cv = viewer.canvas, w = cv.clientWidth, h = cv.clientHeight, g = canvas(H.names, w, h), k = h / 2 / half, pw = Math.max(128, 10 * k * (small() ? 1.5 : 1)), u = pw / 32, ph = 8 * u, mark = medals(); if (M.mod) ground(g, cam, k, w, h); g.textBaseline = 'top'; g.textAlign = 'left';
-    for (const [x, y, o, hue] of tags) {
-      const l = w / 2 + (x - cam.x) * k - pw / 2 + 2 * u, t = h / 2 - (y - cam.y) * k - (small() ? 0 : ph / 2), bw = pw - 4 * u, line = (n, v, c) => { const b = t + n * ph; g.fillStyle = 'rgba(0, 0, 0, .5)'; g.fillRect(l, b, bw, .13 * ph); g.fillStyle = c; g.fillRect(l, b, bw * Math.max(0, Math.min(1, v)), .13 * ph); };
-      g.shadowColor = '#000'; g.shadowBlur = 3; g.fillStyle = shade(hue, 50, 80); g.font = `${Math.max(10, 2 * u)}px ${FONT}`; g.textAlign = 'right'; g.fillText('Lv' + o.level, l + bw, t); g.fillText('#' + (V.rank.get(o) || ''), l + bw, t + .34 * ph); g.textAlign = 'left'; g.fillText(o.call, l, t, bw - 5.5 * u); g.fillText(String(Math.round(o.score)), l, t + .34 * ph);
-      g.shadowBlur = 0; line(.7, o.shield / o.arm.full, 'hsla(180, 100%, 75%, .85)'); line(.88, o.gems / o.cargo, 'hsla(0, 100%, 75%, .85)'); const L = mark.get(o); if (L) { g.textAlign = 'center'; L.forEach((m, i) => { g.fillStyle = m[1]; g.fillText(m[0], l + bw / 2 + (i - (L.length - 1) / 2) * 3 * u, t + 1.08 * ph); }); }
-    }
+    const cv = viewer.canvas, w = cv.clientWidth, h = cv.clientHeight, g = canvas(H.names, w, h), k = h / 2 / half, pw = Math.max(128, 10 * k * (small() ? 1.5 : 1)), mark = medals(); if (M.mod) ground(g, cam, k, w, h);
+    for (const [x, y, o, hue] of tags) S1.plate(g, { x: w / 2 + (x - cam.x) * k, y: h / 2 - (y - cam.y) * k, w: pw, small: small(), hue, name: o.call, level: o.level, rank: V.rank.get(o), score: o.score, shield: o.shield / o.arm.full, gems: o.gems / o.cargo, medals: mark.get(o) });
   }
   // What the rules of a mod put on the map: bases, arenas, stands and flags, the gates of a track. Where the way leads out of the picture, an arrow around your ship points there
   function ground(g, cam, k, w, h) {
@@ -260,13 +248,11 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   function marks(cam, half, m, X, Y) {
     const cv = viewer.canvas, w = cv.clientWidth, h = cv.clientHeight, g = H.names.getContext('2d'), k = h / 2 / half, at = (x, y) => [w / 2 + (X(x) - cam.x) * k, h / 2 - (Y(y) - cam.y) * k]; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const o of M.ships) {
-      if (!o.said || M.tick - o.saidAt > 5 * TICK || o.down || o.out) continue; const v = o.was || o.s, [x, y] = at(v.x, v.y), q = Math.max(small() ? 40 : 46, 3.2 * k), l = q * o.said.length; if (x < -l || x > w + l || y < -q || y > h + q) continue; const t = y - o.hull.reach * k - q - 6, hue = o === M.me ? M.hueOf(o) : tagHue(o), sat = hue === null ? 0 : 1, a = Math.min(1, (5 * TICK - M.tick + o.saidAt) / 30);
-      g.save(); g.globalAlpha = a; g.translate(x - l / 2, t); g.beginPath(); g.roundRect(0, 0, l, q, .12 * q); g.moveTo(l / 2 - .1 * q, q); g.lineTo(l / 2, 1.12 * q); g.lineTo(l / 2 + .1 * q, q); g.fillStyle = `hsla(${hue || 0}, ${50 * sat}%, 20%, .75)`; g.fill(); g.lineWidth = 1.5; g.strokeStyle = `hsla(${hue || 0}, ${40 * sat}%, 55%, .8)`; g.stroke();
-      [...o.said].forEach((c, i) => { g.save(); g.translate(q * i, 0); g.fillStyle = shade(hue, 60, 84); const word = window.I18n ? I18n.tr(M.talk[c]) : M.talk[c]; let f = .2 * q; g.font = `${f}px ${FONT}`; while (f > 7 && g.measureText(word).width > .9 * q) g.font = `${--f}px ${FONT}`; g.fillText(word, q / 2, .17 * q, .94 * q); g.translate(.25 * q, .34 * q); g.scale(.5 * q / 24, .5 * q / 24); g.fill(pathOf(SIGNS[M.talk[c]]), 'evenodd'); g.restore(); }); g.restore();
+      if (!o.said || M.tick - o.saidAt > 5 * TICK || o.down || o.out) continue; const v = o.was || o.s, [x, y] = at(v.x, v.y), hue = o === M.me ? M.hueOf(o) : tagHue(o);
+      S1.bubble(g, { x, y: y - o.hull.reach * k - 6, w, h, size: Math.max(small() ? 40 : 46, 3.2 * k), said: o.said, talk: M.talk, hue, alpha: Math.min(1, (5 * TICK - M.tick + o.saidAt) / 30) });
     }
   }
-  const paths = {}, pathOf = n => paths[n] || (paths[n] = new Path2D(ART[n]));
-  const FONT = '"IBM Plex Sans", sans-serif', MEDALS = { killer: ['★', '#ff8f7a', 'Most destroyed ships of the team'], giver: ['◆', '#ff9ecb', 'Most gems for the station'], healer: ['✚', '#9be39b', 'Best healer of the team'] };
+  const MEDALS = { killer: ['★', '#ff8f7a', 'Most destroyed ships of the team'], giver: ['◆', '#ff9ecb', 'Most gems for the station'], healer: ['✚', '#9be39b', 'Best healer of the team'] };
   function medals() { if (V.medals && V.medalAt > M.tick) return V.medals; V.medalAt = M.tick + 30; V.rank = new Map(M.table().map((o, i) => [o, i + 1])); const m = V.medals = new Map(); for (const h of M.stations) { const b = M.best(h.team); for (const k in b) if (b[k]) m.set(b[k], [...(m.get(b[k]) || []), MEDALS[k]]); } return m; }
   // The radar, as in the game: your ship is always in the middle and only a part of the map is seen around it (half of its width; a quarter in Survival and on maps over 120). Ships are crosses in the color
   // of their team. The own team and all stations stay at the edge when they are farther away, the others are seen only within the picture (all of them in the last phase and when you watch).
@@ -275,9 +261,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
   function radar() {
     const w = H.radar.clientWidth, me = seenShip(); if (!w) return; if (V.drawn !== M.drawn) { V.drawn = M.drawn; chart(); } const g = canvas(H.radar, w, w), zoom = M.mod ? { dtm: 2, sdc: 6 }[M.set.mode] || 1 : M.set.mode === 'team' && M.set.map <= 120 ? 2 : 4, k = zoom / M.half, all = M.final || M.me.out, unit = Math.max(3, w / 48), edge = v => Math.max(-.92, Math.min(.92, v)), off = o => [M.d1(o.x - me.s.x) * k, M.d1(o.y - me.s.y) * k], px = v => w / 2 * (1 + edge(v)), py = v => w / 2 * (1 - edge(v));
-    const tone = (l, a) => `hsla(${M.hueOf(M.me)}, 45%, ${l}%, ${a})`, glow = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, .62 * w); glow.addColorStop(0, tone(65, .34)); glow.addColorStop(1, tone(50, 0)); g.fillStyle = glow; g.fillRect(0, 0, w, w);
-    const step = w / 20, lag = (v, s) => ((s * v * k * w / 2) % step + step) % step; g.strokeStyle = tone(75, .13); g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 20; i++) { const x = Math.round(i * step + lag(me.s.x, -1)) + .5, y = Math.round(i * step + lag(me.s.y, 1)) + .5; g.moveTo(x, 0); g.lineTo(x, w); g.moveTo(0, y); g.lineTo(w, y); } g.stroke();       // the squares go by as the ship flies
-    g.strokeStyle = tone(80, .3); g.lineWidth = Math.max(1, w / 110); for (const r of [.1, .3, .5, .7]) for (const [a, b] of [[Math.PI, 1.3 * Math.PI], [1.7 * Math.PI, 2 * Math.PI], [.36 * Math.PI, .64 * Math.PI]]) { g.beginPath(); g.arc(w / 2, w / 2, r * w / 2, a, b); g.stroke(); }
+    field(g, w, M.hueOf(M.me), me.s.x, me.s.y, k);
     const size = w * zoom, l = w / 2 - (me.s.x + M.half) / M.full * size, t = w / 2 - (M.half - me.s.y) / M.full * size; for (let x = l - size * Math.ceil(l / size); x < w; x += size) for (let y = t - size * Math.ceil(t / size); y < w; y += size) g.drawImage(V.map, x, y, size, size);       // the map goes on over its edge
     if (M.final) { const [x, y] = off({ x: 0, y: 0 }); g.strokeStyle = 'rgba(255, 128, 128, .6)'; g.beginPath(); g.arc(w / 2 * (1 + x), w / 2 * (1 - y), Math.sqrt(Math.min(1, (M.tick - M.final) / 36000)) * .65 * size, 0, 7); g.stroke(); }
     if (M.mod) for (const q of M.mod.marks()) {
@@ -288,11 +272,11 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       const [x, y] = off(h).map((v, i) => (i ? py(v) : px(v))), r = 1.7 * unit; g.fillStyle = hsl(K.HUES[h.team]); g.fillRect(x - r, y - r, 2 * r, 2 * r); if (M.tick - h.hit < 3 * TICK && M.tick % 30 < 15) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4); }
       g.strokeStyle = g.fillStyle = '#10141a'; g.lineWidth = .2 * r; g.beginPath(); g.moveTo(x + .5 * r, y - .55 * r); g.lineTo(x - .5 * r, y); g.lineTo(x + .5 * r, y + .55 * r); g.stroke(); for (const [a, b] of [[.5, -.55], [-.5, 0], [.5, .55]]) { g.beginPath(); g.arc(x + a * r, y + b * r, .25 * r, 0, 7); g.fill(); }
     }
-    g.lineCap = 'round'; for (const o of M.ships) {
+    for (const o of M.ships) {
       if (o === me || o.down || o.out) continue; const [x, y] = off(o.s), friend = o.team !== null && o.team === M.me.team; if (!friend && !M.allied(o, M.me) && !all && Math.max(Math.abs(x), Math.abs(y)) > 1) continue; const a = px(x), b = py(y), r = unit * (headed(o) ? 1.5 : .85);
-      g.beginPath(); g.moveTo(a - r, b - r); g.lineTo(a + r, b + r); g.moveTo(a + r, b - r); g.lineTo(a - r, b + r); g.strokeStyle = 'rgba(0, 0, 0, .7)'; g.lineWidth = 4; g.stroke(); { const c = tagHue(o); g.strokeStyle = c === null ? '#d5d9de' : hsl(c); } g.lineWidth = 2; g.stroke();
+      const c = tagHue(o); blip(g, a, b, r, c === null ? '#d5d9de' : hsl(c));
     }
-    if (!me.down) { const c = w / 2, r = 1.1 * unit, q = .36 * unit; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 3; g.beginPath(); g.rect(c - r, c - q, 2 * r, 2 * q); g.rect(c - q, c - r, 2 * q, 2 * r); g.fill(); g.shadowBlur = 0; }
+    if (!me.down) here(g, w, unit);
   }
   function frame(t) {
     if (!M) return; V.raf = requestAnimationFrame(frame); if (!viewer.canvas.clientWidth) { V.last = 0; return; }
@@ -300,22 +284,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
 
   /* ----- the figures and panels ----- */
-  // the pictures of the signals
-  const SIGNS = { 'You!': 'you', Me: 'me', Yes: 'yes', No: 'no', Mine: 'pick', Follow: 'follow', 'Follow me': 'follow', Attack: 'attack', Defend: 'shield', Wait: 'wait', Kill: 'skull', Base: 'base', Hmm: 'hmm', 'Good game': 'cup', 'No problem': 'thumb', Thanks: 'heart', Sorry: 'sorry', Hello: 'smile', Bye: 'to', 'Team up': 'team', 'Help me': 'help', Leader: 'crown' };
-  const ART = {                                                 // small pictures of our own, 24 x 24
-    heart: 'M12 21C5 15.500 2 12 2 7.800 2 4.600 4.400 2.500 7 2.500c2 0 3.900 1.100 5 3 1.100-1.900 3-3 5-3 2.600 0 5 2.100 5 5.300C22 12 19 15.500 12 21z', shield: 'M12 2 20.500 4.500V12c0 5-3.500 8.500-8.500 10.500C7 20.500 3.500 17 3.500 12V4.500zM12 5 6.300 6.700V12c0 3.400 2.100 5.800 5.700 7.500 3.600-1.700 5.700-4.100 5.700-7.500V6.700z',
-    shieldUp: 'M10 3 17 5v6c0 4.300-2.800 7.300-7 9-4.200-1.700-7-4.700-7-9V5zM5.500 11h9V6.900L10 5.600 5.500 6.900zM20 5l3 5h-6z', bolt: 'M14.500 1 5 13.500h5.500L8.500 23 19 9.500h-6z', boltUp: 'M11.500 2 3 13h5l-2 9L16 10h-5.500zM20 5l3 5h-6z', gem: 'M6.500 4h11L22 9.500 12 21 2 9.500zM5.500 10l4.500 6-2.200-6zM10.300 10 12 16l1.700-6zM16.200 10 14 16l4.500-6zM8 6 6 8.200h3.200L10.500 6zM13.500 6l1.300 2.200H18L16 6z',
-    burst: 'M12 1l1.400 4L17 3l-1.300 4L20 8.500l-4 1.200L17.500 14 14 11.500 13.200 23h-2.400L10 11.500 6.500 14 8 9.700 4 8.500 8.300 7 7 3l3.600 2z', beams: 'M8 1c1.500 3 1.500 7 0 11C6.500 8 6.500 4 8 1zM16 6c1.500 4 1.500 10 0 16-1.500-6-1.500-12 0-16zM8 15l1 7H7z', thrust: 'M12 1c3 2.500 4.500 6 4.500 10l3 4h-15l3-4C7.500 7 9 3.500 12 1zM8 17h2l-1 6zM11 17h2l-1 6zM14 17h2l-1 6z', turn: 'M4 13a8 8 0 0 1 13.500-5.800L20 4.500V12h-7.500l2.800-2.700A5 5 0 0 0 7 13zM2 15h6l-3 6z',
-    card: 'M2 5h20v3.500H2zM2 10.500h20V19H2zM4.500 14.500v2h5v-2z', to: 'M3 10h9V5l9 7-9 7v-5H3z', skull: 'M12 2c5.500 0 9 3.600 9 8 0 3-1.500 5-4 6.300V21h-2.300v-2.500h-1.500V21h-2.400v-2.500H9.300V21H7v-4.700C4.500 15 3 13 3 10c0-4.400 3.500-8 9-8zM8.300 8.500a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM15.700 8.500a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z', wreck: 'M12 1l4 7-3 2 2 3-3 2zM10.500 4v7l2 3-2 2v3l-7 4 2-9zM14 17l3-3 4 8-7-2z', radar: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
-    pick2: 'M12 1 16 12l5 5-6-1-3 6-3-6-6 1 5-5z', back: 'M10 3v5h4a7 7 0 0 1 0 14H7v-3.500h7a3.500 3.500 0 0 0 0-7h-4v5L2 9.700z',
-    talk: 'M2 4h20v13H11l-5 5v-5H2zM6 8v2h12V8zM6 12v2h8v-2z', cart: 'M1 3h4l1 3h16l-2.500 9H8L5 5H1zM8 6l1.500 7h8.500l2-7zM9.500 17a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM17 17a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
-    you: 'M10 1h3v10h1V6h3v6h1V8h3v8l-3 7H9L3 13l2-2 5 4z', me: 'M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 22c0-5 4-8 9-8s9 3 9 8z', yes: 'M9 20 1.500 12.500l3-3L9 14 19.500 3.500l3 3z', no: 'M5 2l7 7 7-7 3 3-7 7 7 7-3 3-7-7-7 7-3-3 7-7-7-7z', pick: 'M3 9C7 3 15 1 21 4l-2 2 2 2-2 2-2-2L6 22l-3-3L14 7C10 6 6 7 3 9z', follow: 'M12 1l7 8h-4v4h-6V9H5zM7 15h2v2h6v-2h2v3l-5 5-5-5z',
-    attack: 'M12 1l2 6h-4zM12 23l-2-6h4zM1 12l6-2v4zM23 12l-6 2v-4zM12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z', smile: 'M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zM8 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM16 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 14c2 6 10 6 12 0z', team: 'M7 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM17 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM0 21c0-5 3-8 7-8 2 0 4 1 5 2 1-1 3-2 5-2 4 0 7 3 7 8z', help: 'M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zM10.500 5v9h3V5zM10.500 16v3h3v-3z', crown: 'M2 6l5 5 5-8 5 8 5-5-2 13H4zM4 20h16v2H4z', wait: 'M5 1h14v3l-5 8 5 8v3H5v-3l5-8-5-8zM8 4l4 6 4-6z', base: 'M12 2 23 11h-3v11h-6v-7h-4v7H4V11H1z', hmm: 'M7 7c0-3 2-5 5-5s6 2 6 5c0 4-4 4-4 8h-4c0-5 4-5 4-8 0-1-1-1.500-2-1.500S11 6 11 7zM10 18h4v4h-4z',
-    cup: 'M6 2h12v2h4c0 5-2 8-5 8-1 2-2 3-3 3v3h4v4H6v-4h4v-3c-1 0-2-1-3-3-3 0-5-3-5-8h4zM4 6c0 2 1 3 2 4V6zM20 6h-2v4c1-1 2-2 2-4z', thumb: 'M1 10h5v12H1zM8 10l4-9c2 0 4 1 3 5l-.500 3H21c2 0 2 2 1.500 4L20 20c-.500 1.500-1 2-3 2H8z', sorry: 'M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zM8 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM16 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 18h2c1-2 5-2 6 0h2c-1-5-9-5-10 0z',
-  };
-  const NS = 'http://www.w3.org/2000/svg', draw2 = (tag, o, ...inside) => { const e = document.createElementNS(NS, tag); for (const k in o) e.setAttribute(k, o[k]); e.append(...inside); return e; }, art = name => draw2('svg', { viewBox: '0 0 24 24', class: 'art', 'aria-hidden': 'true' }, draw2('path', { d: ART[name], 'fill-rule': 'evenodd' }));
   const bar = (name, pic, cls) => { const d = el('div', 'mline ' + cls), v = raw('b'), i = el('i'), box = el('span', 'mseg'); d.title = name; box.append(i); d.append(art(pic), box, v); return { d, v, i }; };
-  const SHORT = [['Capacity', 'shield', 'sh'], ['Regen', 'shieldUp', 'sh'], ['Capacity', 'bolt', 'en'], ['Regen', 'boltUp', 'en'], ['Damage', 'burst', 'la'], ['Speed', 'beams', 'la'], ['Speed', 'thrust', 'fl'], ['Agility', 'turn', 'fl']];       // the eight stats: short name, picture, color
   function page() {                                             // the parts of the page, made at the first match. The places are those of the game: figures at the upper left, stats below, board and radar on the right, where Esc opens the menu
     if (hud) return; hud = el('div', 'flighthud matchhud'); hud.hidden = true; H.root = hud; H.names = el('canvas', 'mnames'); H.names.setAttribute('aria-hidden', 'true'); const back = () => { if (M) viewer.canvas.focus({ preventScroll: true }); };
     H.top = el('div', 'mhead'); H.left = el('div', 'mleft'); H.info = el('div', 'minfo'); H.arms = el('div', 'marms'); H.news = el('div', 'mnews'); H.news.setAttribute('role', 'status'); H.offer = el('div', 'moffer mcards'); const mid = el('div', 'mmid'); H.state = el('div', 'mstate'); H.able = el('div', 'mable'); mid.append(H.state, H.offer, H.able, H.news);
@@ -329,7 +298,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     H.menu = el('div', 'mmenu'); H.menu.hidden = true; side.append(btns, H.board, H.map, H.menu);
     H.fig = el('div', 'mfig'); const first = el('div', 'mfirst'), heart = el('span', 'mheart'); H.lives = raw('b'); heart.title = 'Lives'; heart.append(art('heart'), H.lives); H.score = raw('span', 'mscore'); H.score.append(raw('i'), raw('b')); H.level = raw('span', 'mlv'); first.append(heart, H.score, H.level); H.shield = bar('Shield', 'shield', 'bsh'); H.energy = bar('Energy', 'bolt', 'ben'); H.gems = bar('Gems', 'gem', 'bgem');
     H.brake = el('button', 'mrcs'); H.brakeOn = raw('span'); H.brakeShip = raw('i'); H.brake.title = 'RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)'; H.brake.append(H.brakeOn, H.brakeShip, raw('kbd', '', 'CTRL')); H.brake.onclick = () => { setRcs(); figures(0); back(); }; H.fig.append(first, H.shield.d, H.energy.d, H.gems.d, H.brake); H.left.append(H.fig, H.tools, H.info, H.arms); H.top.append(H.left, mid, side);
-    H.stats = el('div', 'mstats'); H.price = el('p', 'dim'); H.stats.append(H.price); H.rows = K.STATS.map((name, i) => { const [short, pic, cls] = SHORT[i], b = el('button', cls), p = raw('span', 'lv'), n = el('span', 'nm', short), plus = raw('i', '', '+'); b.title = name; b.setAttribute('aria-label', name); b.append(art(pic), n, p, plus, raw('kbd', '', String(i + 1))); b.onclick = () => { M.upgrade(M.me, i); figures(0); back(); }; H.stats.append(b); return { b, p }; });
+    H.stats = el('div', 'mstats'); H.price = el('p', 'dim'); H.stats.append(H.price); H.rows = K.STATS.map((name, i) => { const [short, pic, cls] = S1.STATS[i], b = el('button', cls), p = raw('span', 'lv'), n = el('span', 'nm', short), plus = raw('i', '', '+'); b.title = name; b.setAttribute('aria-label', name); b.append(art(pic), n, p, plus, raw('kbd', '', String(i + 1))); b.onclick = () => { M.upgrade(M.me, i); figures(0); back(); }; H.stats.append(b); return { b, p }; });
     H.dock = el('div', 'mdock'); H.panel = el('div', 'mpanel'); H.panel.hidden = true;
     H.stick = el('div', 'fhstick'); H.knob = el('i'); H.stick.append(H.knob); H.stick.title = 'Steering circle: the ship turns to where you push the knob; pushed past the inner ring it also thrusts'; const touch = el('div', 'fhtouch'); H.launch = el('button', 'mlaunch', 'Rocket'); H.rcs = el('button', '', 'RCS'); H.fire = el('button', 'mfire', 'Fire'); touch.append(H.launch, H.rcs, H.fire);
     hud.append(H.names, H.top, H.stats, H.stick, touch, H.dock, H.chat, H.panel); viewer.canvas.parentElement.append(hud); bind(); if (window.ResizeObserver) new ResizeObserver(() => { if (M) fit(); }).observe(viewer.canvas.parentElement);
@@ -462,8 +431,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
   function store() { if (!M || !M.market(M.me)) return; chat(false); if (M.me.shopping) dock(); else H.dock.hidden = true; figures(0); }       // Survival: open or close the weapon store
   function undock() { if (M && (M.leave(M.me) || M.me.shopping && M.market(M.me, false))) H.dock.hidden = true; if (M) viewer.canvas.focus({ preventScroll: true }); }
-  // The signals: a field of sixteen words as in the game. It closes after four words or six seconds
-  function words() { H.chat.replaceChildren(...Object.keys(M.talk).map(c => { const b = el('button'); b.append(art(SIGNS[M.talk[c]]), el('span', '', M.talk[c]), raw('kbd', '', c)); b.onclick = () => { speak(c); viewer.canvas.focus({ preventScroll: true }); }; return b; })); }
+  // The signals: a field of words at the left edge, those of the mode. It closes after four words or six seconds
+  function words() { S1.words(H.chat, M.talk, c => { speak(c); viewer.canvas.focus({ preventScroll: true }); }); }
   function chat(on = H.chat.hidden) { if (on && (!M.alive(M.me) || M.me.dock || M.me.shopping)) return; H.chat.hidden = !on; H.talk.setAttribute('aria-pressed', String(on)); V.words = 0; V.chatAt = performance.now(); }
   function speak(c) { if (!M.say(M.me, c)) return; V.chatAt = performance.now(); if (++V.words >= 4) chat(false); }
   function table() {
