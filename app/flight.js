@@ -640,7 +640,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function gemTick() {                                         // gems leave the ships, lie around and are picked up by the ship that touches them
     const ships = [F, F.duel].filter(o => o && !o.down); for (const o of ships) spill(o);
-    for (const o of [F, F.duel]) if (o) { const me = shape(o); o.touch = (x, y, r) => { const dx = x - o.s.x, dy = y - o.s.y, d = Math.hypot(dx, dy); return d < me.reach + r + .5 && d < A.radius(me, Math.atan2(dy, dx)) + r + .5; }; }
+    for (const o of [F, F.duel]) if (o) { const me = shape(o); o.touch = (x, y, r) => { const dx = x - o.s.x, dy = y - o.s.y, d = Math.hypot(dx, dy); return d < me.reach + r + G.GRAB && d < A.radius(me, Math.atan2(dy, dx)) + r + G.GRAB; }; }
     F.notes = F.notes.filter(n => ++n.age < G.NOTE); if (F.loose.length) F.loose = G.step(F.loose, ships, (g, x, y, o) => { o.score += g.value; F.notes.push({ n: g.value, x: x - F.cam.x, y: y - F.cam.y, age: 0 }); });        // the number stays where it came up in the view
   }
   const load = () => { for (const o of [F, F.duel]) if (o) { o.gems = laden ? o.cargo : 0; o.owed = 0; } };
