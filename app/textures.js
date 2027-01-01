@@ -10,6 +10,8 @@
   const GREY = [200, 166, 133, 96, 44, 6];
   const TINTED = new Set([10, 11, 16, 17, 18, 42, 43, 48, 49, 50, 63]);
 
+  const LIT = new Set([10, 11, 16, 17, 18]);                                         // the textures with lights: only these show a part's own `glow` colour
+
   // the editor shows texture 15 as 13 (15.1 shows the real 15) and 31 is the same as 63
   function canon(raw) {
     const t = raw === 15 ? 13 : Math.floor(raw);
@@ -22,7 +24,7 @@
   const tile = raw => {
     const t = canon(raw), frac = Math.max(0, Math.min(.999, raw - Math.floor(raw))), col = t % COLS, row = Math.floor(t / COLS);
     const near = frac < .5 ? t : row * COLS + (col + 1) % COLS;
-    return { t, col, row, frac, tint: TINTED.has(near) ? 1 : 0 };
+    return { t, col, row, frac, tint: TINTED.has(near) ? 1 : 0, lit: LIT.has(near) };
   };
 
   const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
@@ -150,5 +152,5 @@
     });
     return n;
   }
-  return { atlas, tile, canon, TW, TH, COLS, ROWS, TINTED, CHART, CHART_URL, fromChart };
+  return { atlas, tile, canon, TW, TH, COLS, ROWS, TINTED, LIT, CHART, CHART_URL, fromChart };
 });
