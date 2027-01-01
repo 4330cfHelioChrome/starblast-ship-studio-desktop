@@ -255,7 +255,6 @@ footer a.gh:hover { color: var(--text); }
 
 
 /* ship color control: a slider with the color range as its track, and a number */
-.huelbl { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 #hue { -webkit-appearance: none; appearance: none; flex: 1 1 160px; min-width: 140px; max-width: 320px; height: 28px; margin: 0; background: transparent; cursor: pointer; }
 #hue::-webkit-slider-runnable-track { height: 12px; border: 1px solid var(--line2); background: linear-gradient(to right, hsl(0 100% 65%), hsl(60 100% 65%), hsl(120 100% 65%), hsl(180 100% 65%), hsl(240 100% 65%), hsl(300 100% 65%), hsl(360 100% 65%)); }
 #hue::-moz-range-track { height: 12px; border: 1px solid var(--line2); background: linear-gradient(to right, hsl(0 100% 65%), hsl(60 100% 65%), hsl(120 100% 65%), hsl(180 100% 65%), hsl(240 100% 65%), hsl(300 100% 65%), hsl(360 100% 65%)); }
@@ -264,13 +263,10 @@ footer a.gh:hover { color: var(--text); }
 #hue:focus-visible { outline: none; }
 #hue:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--text); outline-offset: 3px; }
 #hue:focus-visible::-moz-range-thumb { outline: 2px solid var(--text); outline-offset: 3px; }
-/* the bar under the 3D view, as in the ship editor of the game: the hue as a slider and a number, and the materials (buttons, or a list where there is no room for them) */
-.huebar { display: flex; flex: none; align-items: center; gap: 6px 14px; margin-top: 6px; padding: 4px 10px; border: 1px solid var(--line2); background: var(--panel); min-width: 0; container-type: inline-size; } .flying .huebar { display: none; }
-.huebar #hue { min-width: 80px; max-width: 420px; }
+/* in the Look menu: the hue as a slider and a number */
+.huerow { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text); } .huerow #hue { min-width: 0; }
+.huerow .huenum { flex: none; } .huerow .huenum input { width: 52px; margin: 0; }
 .huenum { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--text); } .huenum input { width: 50px; padding: 3px 4px; font: inherit; font-variant-numeric: tabular-nums; text-align: right; color: var(--text); background: var(--bg); border: 1px solid var(--line2); -moz-appearance: textfield; } .huenum input::-webkit-inner-spin-button { -webkit-appearance: none; }
-.huemat { display: inline-flex; gap: 2px; margin-left: auto; } .huemat button { padding: 4px 7px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; } .huemat button:hover { color: var(--text); } .huemat button[aria-pressed=true] { color: var(--text); border-bottom-color: var(--text); } .huemat button:focus-visible { outline: 1px solid var(--dim); }
-.huebar #matSel { display: none; margin-left: auto; padding-top: 3px; padding-bottom: 3px; font-size: 12px; }
-@container (max-width: 500px) { .huemat { display: none; } .huebar #matSel { display: block; } } @container (max-width: 300px) { .huelbl { display: none; } }
 @media (pointer: coarse) { .huenum input { min-height: 36px; font-size: 16px; } }
 @media (max-width: 640px) { #hue { height: 40px; max-width: none; } #hue::-webkit-slider-thumb { width: 16px; height: 32px; margin-top: -11px; } #hue::-moz-range-thumb { width: 12px; height: 28px; } }
 
