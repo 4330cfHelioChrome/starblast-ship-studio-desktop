@@ -56,7 +56,7 @@
       { label: 'Lasers', ...toggle('lineBtn') },
       { label: 'X-ray', key: 'Alt+Z', ...toggle('xrayBtn') },
       { label: 'Show / hide kinds, field of view…', run: () => setTimeout(press('showBtn'), 0) },
-      { label: 'Look (material, laser, colour)…', run: () => setTimeout(press(document.querySelector('[data-menu="lookMenu"]')), 0) },
+      { label: 'Look (laser)…', run: () => setTimeout(press(document.querySelector('[data-menu="lookMenu"]')), 0) },
       { sep: true },
       { label: 'Fire the cannons', key: 'Ctrl+F', ...toggle('fireBtn') },
       { sep: true },
