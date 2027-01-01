@@ -213,10 +213,11 @@
 <p>O editor de naves do jogo conhece mais quatro campos ao lado de <code>texture</code>, e o Studio também. Eles funcionam em corpos, asas e anéis, e não mudam a forma, nem a hitbox, nem os atributos. Em Properties eles ficam na seção <b>Aparência</b>: <b>Tudo</b> define a peça inteira, os números definem um segmento (0 é o nariz, ou a ponta interna de uma asa) e <b>×</b> tira uma cor.</p>
 <ul>
 <li><code>color: '#ff8800'</code>: uma cor exata (também <code>'#f80'</code> ou <code>0xff8800</code>). Ela esconde o desenho da textura, então deixe o vidro da cabine sem cor.</li>
-<li><code>glow: '#40e0ff'</code>: a cor das luzes, no lugar da cor do jogador. Só aparece nas texturas com luzes: 10, 11, 16, 17 e 18.</li>
+<li><code>glow: '#40e0ff'</code>: a cor das luzes, no lugar da cor do jogador. Só aparece nas texturas com luzes: 10, 11, 16, 17 e 18, e nas pinturas 10, 11, 16, 21, 36 a 39 e 55.</li>
 <li><code>zone: 'hull'</code>: o que é a superfície: <code>hull</code>, <code>trim</code>, <code>accent</code>, <code>glass</code>, <code>metal</code>, <code>gun</code> ou <code>nozzle</code>. As três primeiras acrescentam linhas finas de painéis. As skins de nave do jogo são pintadas zona por zona.</li>
-<li><code>livery: [2, 0, -1]</code>: as novas texturas do jogo; -1 mantém a textura. O Studio guarda esses números no código e em todas as exportações, mas a vista 3D ainda mostra a textura ali.</li>
+<li><code>livery: [2, 0, -1]</code>: as novas texturas do jogo; -1 mantém a textura. Existem de 0 a 23 e de 36 a 57. Clique em uma imagem em Properties para escolher entre todas.</li>
 </ul>
+<figure><img src="guide-img/liveries.jpg" alt="As pinturas: placas, faixas, marcas e luzes. O vermelho mostra o que segue a cor da nave." loading="lazy"><figcaption>As pinturas: placas, faixas, marcas e luzes. O vermelho mostra o que segue a cor da nave.</figcaption></figure>
 <p>Escreva um valor para a peça inteira, ou uma lista com um valor por segmento, como <code>color: ['#2b2f36', null, null]</code>; <code>null</code> não define nada, e uma lista curta repete o último valor. A cor vence a pintura, e a pintura vence a textura. Deixe um pouco da cor do jogador (textura 63) visível de cima: nas partidas em equipe ela separa amigos de inimigos.</p>
 
 <h2 id="stats">Stats, melhorias e Fire</h2>
