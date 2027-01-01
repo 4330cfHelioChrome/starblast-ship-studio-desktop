@@ -213,10 +213,11 @@
 <p>El editor de naves del juego conoce cuatro campos más junto a <code>texture</code>, y el Studio también. Sirven en cuerpos, alas y anillos, y no cambian la forma, ni el hitbox, ni las estadísticas. En Properties están en la sección <b>Aspecto</b>: <b>Todo</b> cambia toda la pieza, los números cambian un segmento (0 es la proa, o el extremo interior de un ala) y <b>×</b> quita un color.</p>
 <ul>
 <li><code>color: '#ff8800'</code>: un color exacto (también <code>'#f80'</code> o <code>0xff8800</code>). Oculta el dibujo de la textura, así que deja sin color el cristal de la cabina.</li>
-<li><code>glow: '#40e0ff'</code>: el color de las luces, en lugar del color del jugador. Solo se ve en las texturas con luces: 10, 11, 16, 17 y 18.</li>
+<li><code>glow: '#40e0ff'</code>: el color de las luces, en lugar del color del jugador. Solo se ve en las texturas con luces: 10, 11, 16, 17 y 18, y en las libreas 10, 11, 16, 21, 36 a 39 y 55.</li>
 <li><code>zone: 'hull'</code>: qué es la superficie: <code>hull</code>, <code>trim</code>, <code>accent</code>, <code>glass</code>, <code>metal</code>, <code>gun</code> o <code>nozzle</code>. Las tres primeras añaden líneas finas de paneles. Los aspectos de nave del juego se pintan zona por zona.</li>
-<li><code>livery: [2, 0, -1]</code>: las nuevas texturas del juego; -1 conserva la textura. El Studio guarda estos números en el código y en todas las exportaciones, pero su vista 3D todavía muestra ahí la textura.</li>
+<li><code>livery: [2, 0, -1]</code>: las nuevas texturas del juego; -1 conserva la textura. Existen de 0 a 23 y de 36 a 57. Haz clic en una imagen en Properties para elegir entre todas.</li>
 </ul>
+<figure><img src="guide-img/liveries.jpg" alt="Las libreas: placas, franjas, marcas y luces. El rojo muestra lo que sigue el color de la nave." loading="lazy"><figcaption>Las libreas: placas, franjas, marcas y luces. El rojo muestra lo que sigue el color de la nave.</figcaption></figure>
 <p>Escribe un valor para toda la pieza, o una lista con un valor por segmento, como <code>color: ['#2b2f36', null, null]</code>; <code>null</code> no pone nada, y una lista corta repite su último valor. El color gana a la librea y la librea a la textura. Deja visible desde arriba algo del color del jugador (textura 63): en las partidas por equipos distingue a amigos y enemigos.</p>
 
 <h2 id="stats">Stats, mejoras y Fire</h2>
