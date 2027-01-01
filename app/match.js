@@ -68,7 +68,7 @@
       ship: { mass: pair(m.mass, mean), speed: pair(m.speed, q(6)), rotation: pair(m.rotation, q(7)), acceleration: pair(m.acceleration, q(7)),
         dash: d && typeof d === 'object' ? { rate: pair(d.rate, 1), burst_speed: pair(d.burst_speed, q(4)), acceleration: pair(d.acceleration, q(4)), initial_energy: pair(d.initial_energy, q(4)), speed: pair(d.speed, q(5)), energy: pair(d.energy, q(5)) } : undefined } } };
     const guns = kit.model.guns.map(g => { const n = { ...g, damage: [pair(g.damage, q(4)), pair(g.damage, q(4))], speed: [pair(g.speed, q(5)), pair(g.speed, q(5))] }; return { g: n, v: C.volley(n, kit.model.unit), next: 0 }; });
-    return { p: C.params(own, 1, o.speed), arm: C.armour(own, 1), guns, gun: guns.length ? D.mainGun(guns, 1) : null };
+    const p = C.params(own, 1, o.speed); return { p, arm: C.armour(own, 1), guns, gun: guns.length ? D.mainGun(guns, 1, p) : null };
   }
 
   /* ----- the station ----- */
@@ -157,7 +157,7 @@
     /* ----- ships ----- */
     const kit = e => { let k = kits.get(e.code); if (!k) { const model = build(e.ship); k = { model, hull: C.outline(model) }; kits.set(e.code, k); } return k; };
     const shape = o => ({ x: o.s.x, y: o.s.y, r: o.s.r, k: 1, radii: o.hull.radii, reach: o.hull.reach }), alive = o => !o.down && !o.out, open = o => alive(o) && !o.dock && o.safe <= 0 && !(Z && Z.immune(o));
-    const foes = (a, b) => a !== b && (a.team === null || a.team !== b.team), strikes = (a, b) => foes(a, b) || !!M.friendly && a !== b, hueOf = o => (o.team === null ? o.hue : mod ? Z.teams[o.team].hue : HUES[o.team]);
+    const foes = (a, b) => a !== b && (a.team === null || a.team !== b.team), strikes = (a, b) => foes(a, b) || !!M.friendly && a !== b, hueOf = o => (o.team === null ? o.hue : mod ? (Z.tint(o) ?? Z.teams[o.team].hue) : HUES[o.team]);
     // teaming in Survival: up to three ships that leave each other alone and fight together. Their shots still hurt each other, as in the game
     const allied = (a, b) => !!a.pack && a.pack === b.pack, hostile = (a, b) => foes(a, b) && !allied(a, b), PACK = 3;
     // the tier of the station decides how far its ships can go: two tiers above its own level, the last one only with a full station of level 4
