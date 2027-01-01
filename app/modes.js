@@ -94,7 +94,7 @@
   function play(id, M, A) {
     const { set, plan, by, rnd, news } = A, sec = n => Math.round(n * TICK), any = L => L[Math.floor(rnd() * L.length)], mix = L => { const out = L.slice(); for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; }, live = o => !o.down && !o.out, codes = [...by.values()].filter(e => !e.mother).map(e => e.code), far = M.far, wide = o => Math.min(.9 * o.hull.reach, (o.slim = o.slimOf === o.hull ? o.slim : (o.slimOf = o.hull, o.hull.pts.reduce((v, p) => Math.max(v, Math.abs(p[1])), 0))) + .8);
     const field = () => (set.field > 0 && plan.fields[set.field - 1]) || any(plan.fields), teams = (T, L) => L.map(([name, hue]) => ({ name, hue, score: 0 })), mine = t => M.ships.filter(o => o.team === t), tierOf = c => Math.floor(c / 100), full = l => 20 * l * l;
-    const R = { id, teams: null, by: plan.by, rows: null, field: null, idle: () => false, immune: () => false, tune: null, tools: () => [], use: () => false, offer: () => null, marks: () => [], order: null, wide, orders: true };
+    const R = { id, teams: null, by: plan.by, rows: null, field: null, idle: () => false, immune: () => false, tune: null, tools: () => [], use: () => false, tint: () => null, offer: () => null, marks: () => [], order: null, wide, orders: true };
     // a place next to p with room for the ship: the k-th of a spiral that can be reached from p
     function beside(o, p, k) { const N = A.nav(), g = Math.max(2, .7 * o.hull.reach), all = []; for (let i = 0; i < 60 && all.length <= k; i++) { const a = 2.4 * i, r = 5.5 * Math.sqrt(i), x = p.x + r * Math.cos(a), y = p.y + r * Math.sin(a); if (N.clear(x, y) >= g && N.line(p.x, p.y, x, y, 1)) all.push([x, y]); } const [x, y] = all.length ? all[k % all.length] : [p.x, p.y]; return { x, y }; }
     const place = o => mine(o.team).indexOf(o), take = (o, code) => { A.wear(o, code); o.shield = o.arm.full; o.s.energy = o.p.energy; };
@@ -106,6 +106,11 @@
     const go = (o, x, y, stop = 0) => { o.mind.goal = 'go'; o.mind.to = { x, y }; o.mind.stop = stop; }, fight = (o, f) => { aimAt(o, f); o.mind.goal = 'fight'; }, foes = o => M.ships.filter(f => f !== o && M.foes(o, f) && live(f) && !(f.safe > 0) && !R.immune(f));
     const nearest = (o, L, worth = () => 1) => { let b = null, v = Infinity; for (const f of L) { const d = far(f.s, o.s) * (f === o.mind.foe ? .75 : 1) / worth(f); if (d < v) { v = d; b = f; } } return b; };
     const chase = (o, f) => { aimAt(o, f); if (far(f.s, o.s) < close(o) && seen(o, f)) o.mind.goal = 'fight'; else go(o, f.s.x + 20 * f.s.vx, f.s.y + 20 * f.s.vy); };
+    // A bot that is shot at turns on the ship that did it, whatever it was up to, until that one got away or nothing hit it for 5 seconds. A weak one gets away instead.
+    function avenge(o) {
+      const m = o.mind, by = o.hitBy, ok = f => !!f && f !== o && M.foes(o, f) && live(f) && !(f.safe > 0) && !R.immune(f) && far(f.s, o.s) < 80; if (share(o) < .22 || !(M.tick - o.hitAt < sec(5))) { m.rival = null; return false; }
+      if (!ok(m.rival) || ok(by) && far(m.rival.s, o.s) > 1.5 * far(by.s, o.s)) m.rival = ok(by) ? by : null; if (!m.rival) return false; chase(o, m.rival); return true;
+    }
     const rest = (o, p) => { const q = beside(o, p, 3 + (7 * Math.floor(M.tick / 100 + o.id / 3) + 5 * o.id) % 14); go(o, q.x, q.y, 0); };       // while its shield comes back a bot flies about in its base
     function obey(o) { const q = o.order && M.tick < o.order.till && live(o.order.by) && !(o.order.at && !live(o.order.at)) ? o.order : o.order = null; if (!q) return false; if (q.kind === 'kill') { chase(o, q.at); return true; } const f = nearest(o, foes(o)); if (f && far(f.s, o.s) < 30 && seen(o, f)) { fight(o, f); return true; } if (q.kind === 'guard') { const s = R.home(o); go(o, s.x, s.y, 12); } else go(o, q.by.s.x, q.by.s.y, 10); return true; }
     ({ rumble, ctf, sdc, src, dtm })[id](); return R;
@@ -122,7 +127,7 @@
         const top = Math.max(T[0].score, T[1].score); if (top >= set.points || M.tick >= end) M.over = T[0].score === T[1].score ? { team: null, draw: true } : { team: T[0].score > T[1].score ? 0 : 1 };
       };
       R.plan = o => {
-        const m = o.mind; if (obey(o)) return; m.back = tired(o); const L = foes(o).filter(f => !inside(F.bases[1 - o.team], f.s)), f = nearest(o, L, q => 1.3 - .5 * share(q));
+        const m = o.mind; if (obey(o) || avenge(o)) return; m.back = tired(o); const L = foes(o).filter(f => !inside(F.bases[1 - o.team], f.s)), f = nearest(o, L, q => 1.3 - .5 * share(q));
         if (m.back && !(f && far(f.s, o.s) < 18)) { rest(o, F.spawns[o.team]); return; } if (f) chase(o, f); else { const q = beside(o, { x: .5 * F.spawns[o.team].x, y: .5 * F.spawns[o.team].y }, o.id); go(o, q.x, q.y, 8); }
       };
       R.status = () => ({ sides: T.map(t => ({ ...t, value: t.score })), of: set.points, clock: M.tick < start ? start - M.tick : end - M.tick, wait: M.tick < start }); R.marks = () => F.bases.map((b, i) => ({ type: 'box', ...b, hue: T[i].hue }));
@@ -154,8 +159,8 @@
       };
       R.plan = o => {
         const m = o.mind, own = flags[o.team], other = flags[1 - o.team], L = foes(o), f = nearest(o, L, q => (q.flag ? 2.5 : 1)), d = f ? far(f.s, o.s) : Infinity, at = own.home; m.keep = m.keep === undefined ? place(o) % 3 === 2 : m.keep; if (o.flag) { go(o, at.x, at.y); return; } if (obey(o)) return;
-        if (!own.by && own.till && far(own, o.s) < (m.keep ? 1e9 : 140)) { go(o, own.x, own.y); return; } if (own.by && (m.keep || far(own, o.s) < 120)) { chase(o, own.by); return; }
-        if (f && d < close(o) && seen(o, f) && (m.keep || d < 28 && M.tick - o.hitAt < sec(3) || f.flag)) { fight(o, f); return; }
+        if (!own.by && own.till && far(own, o.s) < (m.keep ? 1e9 : 140)) { go(o, own.x, own.y); return; } if (own.by && (m.keep || far(own, o.s) < 120)) { chase(o, own.by); return; } if (avenge(o)) return;
+        if (f && d < close(o) && seen(o, f) && (m.keep || f.flag)) { fight(o, f); return; }
         if (m.keep) { if (f && far(f.s, at) < 60) chase(o, f); else { const q = beside(o, at, 6 + o.id % 5); go(o, q.x, q.y, 6); } return; } if (other.by) { const c = other.by; if (f && far(f.s, c.s) < 50) chase(o, f); else go(o, c.s.x, c.s.y, 14); return; } go(o, other.x, other.y);
       };
       R.status = () => ({ sides: T.map((t, i) => ({ ...t, value: t.score, wins: wins[i], flag: flags[i].by ? 'taken' : flags[i].till ? 'lost' : 'home' })), of: set.points, clock: M.tick < start ? start - M.tick : pause ? 0 : end - M.tick, wait: M.tick < start, line: ['Round {0}', round] });
@@ -239,7 +244,7 @@
       const T = teams(R, [['Lunatic', 180], ['Solarium', 42]]), X = [-400, 400], BASE = 90, HEAL = 120, start = sec(10), wait = sec(set.ability), mother = [...by.values()].find(e => e.mother), row = t => { const L = codes.filter(c => (c > 707) === !!t); return L.length ? L : codes; }, heads = [null, null], rings = [], inBase = (o, t) => Math.hypot(o.s.x - X[t], o.s.y) <= BASE; if (!mother) throw changed();
       R.field = plan.fields[0]; A.terrain(plan.fields[0].rows, set.rocks); R.teams = T; R.home = o => ({ x: X[o.team], y: 0 }); const spec = change => { const e = { ...mother, ship: JSON.parse(JSON.stringify(mother.ship)) }; e.ship.specs.shield.capacity = [set.mother, set.mother]; change(e.ship.specs); return e; }, two = (o, k, v) => { o[k] = [v, v]; };
       by.set(791, spec(() => {})); by.set(792, spec(s => { two(s.generator, 'capacity', 1); two(s.ship, 'rotation', .001); two(s.ship, 'speed', 600); two(s.ship, 'acceleration', 100); })); by.set(793, spec(s => { two(s.ship, 'rotation', 50); two(s.ship, 'speed', 75); two(s.ship, 'acceleration', 80); })); by.set(794, spec(s => { if (mother.over) { const c = s.shield; Object.assign(s, JSON.parse(JSON.stringify(mother.over))); s.shield = { ...s.shield, capacity: c.capacity }; } }));
-      const ABILITY = [['Hyperspeed', 1], ['Missile swarm', 5], ['Absolute control', 5], ['Burst heal', 5], ['Overdrive', 5]], head = o => heads[o.team] === o; for (const c of [792, 793, 794]) A.same(c, 791); R.head = head; R.heads = heads;
+      const ABILITY = [['Hyperspeed', 1], ['Missile swarm', 5], ['Absolute control', 5], ['Burst heal', 5], ['Overdrive', 5]], head = o => heads[o.team] === o; for (const c of [792, 793, 794]) A.same(c, 791); R.head = head; R.heads = heads; const TINT = [240, 0]; R.tint = o => (head(o) ? TINT[o.team] : null);       // a mothership has a color of its own: blue for the sky-blue team, red for the yellow one
       const become = (o, code) => { const v = o.shield; A.wear(o, code, true); o.shield = Math.min(v, o.arm.full); };
       function crown() { for (const t of [0, 1]) { const L = mine(t), o = t === 0 && M.me && set.captain === 1 ? L.find(q => q !== M.me) || L[0] : L[0]; heads[t] = o; o.able = ABILITY.map(() => 0); o.act = null; take(o, 791); o.gems = 980; Object.assign(o.s, { x: t ? 120 : -120, y: 0, vx: 0, vy: 0 }); const p = beside(o, o.s, 0); o.s.x = p.x; o.s.y = p.y; o.was = null; } }
       R.code = o => any(row(o.team)); R.idle = () => M.tick < start; R.immune = o => !head(o) && inBase(o, o.team); R.spawn = o => { const p = beside(o, { x: X[o.team], y: 0 }, place(o)); return { ...p, r: o.team ? Math.PI : 0, safe: sec(2), gems: 980 }; };
@@ -262,12 +267,12 @@
           const hot = f && d < 60; if (o.shield < .75 * o.arm.full && mine(o.team).filter(q => live(q) && far(q.s, o.s) < HEAL).length > 0) R.use(o, 3); if (hot && rnd() < .3) R.use(o, 1); if (hot && f === other && o.shield > .3 * o.arm.full && rnd() < .3) R.use(o, 4); if (hot && rnd() < .1) R.use(o, 2);
           const ahead = o.shield >= .9 * other.shield, late = M.tick > start + sec(240); if (far(other.s, o.s) < 55) { fight(o, other); return; } if (hot) { fight(o, f); return; } if (ahead && late || M.tick > start + sec(480)) go(o, other.s.x, other.s.y, 20); else { const x = o.team ? 170 : -170, w = M.tick / 900 + o.team * Math.PI; go(o, x + 40 * Math.cos(w), 60 * Math.sin(w), 15); } return;
         }
-        if (obey(o)) return; m.keep = m.keep === undefined ? place(o) % 4 === 3 : m.keep; m.back = tired(o); if (m.back) { rest(o, { x: .93 * X[o.team], y: 0 }); return; }
+        if (obey(o)) return; m.keep = m.keep === undefined ? place(o) % 4 === 3 : m.keep; if (!inBase(o, o.team) && avenge(o)) return; m.back = tired(o); if (m.back) { rest(o, { x: .93 * X[o.team], y: 0 }); return; }
         if (inBase(o, o.team)) { go(o, .5 * X[o.team], 40 * Math.sin(o.id)); return; } const guard = m.keep || own.shield < .35 * own.arm.full && other.shield > own.shield && o.id % 2; if (guard) { const near = nearest(own.mind ? own : o, L.filter(q => far(q.s, own.s) < 110)); if (near) chase(o, near); else go(o, own.s.x + 25 * Math.cos(o.id), own.s.y + 25 * Math.sin(o.id), 10); return; }
-        if (f && f !== other && d < 30 && M.tick - o.hitAt < sec(2) && o.id % 2) { chase(o, f); return; } chase(o, inBase(other, other.team) ? f || other : other);
+        chase(o, inBase(other, other.team) ? f || other : other);
       };
-      R.status = () => ({ sides: T.map((t, i) => ({ ...t, value: null, share: heads[i] ? Math.max(0, heads[i].down ? 0 : heads[i].shield) / set.mother : 1, sum: heads[i] ? Math.max(0, Math.round(heads[i].down ? 0 : heads[i].shield)) : set.mother })), clock: M.tick < start ? start - M.tick : null, wait: M.tick < start });
-      R.marks = () => [...T.map((t, i) => ({ type: 'ring', x: X[i], y: 0, r: BASE, hue: t.hue })), ...rings.map(r => ({ type: 'ring', x: r.x, y: r.y, r: HEAL, hue: 130, glow: true })), ...heads.map((o, i) => (o && live(o) && o !== M.me ? { type: 'none', x: o.s.x, y: o.s.y, hue: T[i].hue, name: T[i].name, point: true } : null)).filter(Boolean)];
+      R.status = () => ({ sides: T.map((t, i) => ({ ...t, tint: TINT[i], value: null, share: heads[i] ? Math.max(0, heads[i].down ? 0 : heads[i].shield) / set.mother : 1, sum: heads[i] ? Math.max(0, Math.round(heads[i].down ? 0 : heads[i].shield)) : set.mother })), clock: M.tick < start ? start - M.tick : null, wait: M.tick < start });
+      R.marks = () => [...T.map((t, i) => ({ type: 'ring', x: X[i], y: 0, r: BASE, hue: t.hue })), ...rings.map(r => ({ type: 'ring', x: r.x, y: r.y, r: HEAL, hue: 130, glow: true })), ...heads.map((o, i) => (o && live(o) && o !== M.me ? { type: 'none', x: o.s.x, y: o.s.y, hue: TINT[i], name: T[i].name, point: true } : null)).filter(Boolean)];
     }
   }
   return { LIMITS, FIXED, is, read, fleet, net, play };
