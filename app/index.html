@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mycv4hz5"><script src="model.js?v=mycv4hz5"></script><script src="parse.js?v=mycv4hz5"></script><script src="textures.js?v=mycv4hz5"></script><script src="livery.js?v=mycv4hz5"></script><script src="editor.js?v=mycv4hz5"></script><script src="ship-edit.js?v=mycv4hz5"></script><script src="templates.js?v=mycv4hz5"></script><script src="gif.js?v=mycv4hz5"></script><script src="dock.js?v=mycv4hz5"></script><script src="flight.js?v=mycv4hz5"></script><script src="aliens.js?v=mycv4hz5"></script><script src="pods.js?v=mycv4hz5"></script><script src="duel.js?v=mycv4hz5"></script><script src="arms.js?v=mycv4hz5"></script><script src="gems.js?v=mycv4hz5"></script>
-<script src="signs.js?v=mycv4hz5"></script><script src="series.js?v=mycv4hz5"></script>
-<script src="sets.js?v=mycv4hz5"></script>
-<script src="mods.js?v=mycv4hz5"></script>
-<script src="modes.js?v=mycv4hz5"></script>
-<script src="match.js?v=mycv4hz5"></script>
-<script src="match-ui.js?v=mycv4hz5"></script><script src="flight-hud.js?v=mycv4hz5"></script><script src="workspace.js?v=mycv4hz5"></script><script src="aibuild.js?v=mycv4hz5"></script><script src="ui.js?v=mycv4hz5"></script><script src="lang.js?v=mycv4hz5"></script><script src="i18n.js?v=mycv4hz5"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mycvgw5s"><script src="model.js?v=mycvgw5s"></script><script src="parse.js?v=mycvgw5s"></script><script src="textures.js?v=mycvgw5s"></script><script src="livery.js?v=mycvgw5s"></script><script src="editor.js?v=mycvgw5s"></script><script src="ship-edit.js?v=mycvgw5s"></script><script src="templates.js?v=mycvgw5s"></script><script src="gif.js?v=mycvgw5s"></script><script src="dock.js?v=mycvgw5s"></script><script src="flight.js?v=mycvgw5s"></script><script src="aliens.js?v=mycvgw5s"></script><script src="pods.js?v=mycvgw5s"></script><script src="duel.js?v=mycvgw5s"></script><script src="arms.js?v=mycvgw5s"></script><script src="gems.js?v=mycvgw5s"></script>
+<script src="signs.js?v=mycvgw5s"></script><script src="series.js?v=mycvgw5s"></script>
+<script src="sets.js?v=mycvgw5s"></script>
+<script src="mods.js?v=mycvgw5s"></script>
+<script src="modes.js?v=mycvgw5s"></script>
+<script src="match.js?v=mycvgw5s"></script>
+<script src="match-ui.js?v=mycvgw5s"></script><script src="flight-hud.js?v=mycvgw5s"></script><script src="workspace.js?v=mycvgw5s"></script><script src="aibuild.js?v=mycvgw5s"></script><script src="ui.js?v=mycvgw5s"></script><script src="lang.js?v=mycvgw5s"></script><script src="i18n.js?v=mycvgw5s"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -454,7 +454,7 @@ const viewer = (() => {
   const loc = (pr, name) => { let m = locCache.get(pr); if (!m) locCache.set(pr, m = {}); return name in m ? m[name] : (m[name] = gl.getUniformLocation(pr, name)); };
 
   /* WebGL */
-  let prog = null, fprog = null, bprog = null, gprog = null, glowBuf = null, shotBuf = null, atlasCv = null;
+  let prog = null, fprog = null, bprog = null, shotBuf = null, atlasCv = null;
   function compile(vs, fs) {
     const mk = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
     const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
@@ -516,9 +516,10 @@ const viewer = (() => {
         #endif
         vec4 tx = sheet(vTile.xy, fr, clamp(local, far, 1.0 - far)); vec3 col = tx.rgb; float light = tx.a, pm;
         float lines = step(0.5, vGlow.a), own = step(0.17, vGlow.a - lines * 0.6667) * (lv > 0.5 && vTile.x + vTile.y > 12.5 ? step(0.82, local.y) : 1.0);
-        if (lv > 0.5) { float base = min(col.g, col.b), red = tn * max(col.r - base, 0.0); if (tn > 0.5) col = vec3(base); light = red * lamps; pm = red * (1.0 - lamps); }      // in a livery red marks the ship colour
+        float deep = 1.0;
+        if (lv > 0.5) { float top = col.r, base = min(col.g, col.b), red = tn * max(top - base, 0.0); if (tn > 0.5) col = vec3(base); light = red * lamps; pm = clamp(red / max(top, 0.06) / 0.8, 0.0, 1.0) * (1.0 - lamps); deep = mix(1.0, min(pow(top / 0.78, 2.2), 1.0), step(0.01, pm)); }      // in a livery red marks the ship colour: pure red is all paint, as strong as texture 63 on every material, a dark red is paint in the shade (deep)
         else pm = smoothstep(0.85, 0.97, col.r - max(col.g, col.b));
-        vec3 paint = uShip; if (vPaint.a > 0.5) { paint = lin(vPaint.rgb) * uPaintM.z; pm = 1.0; light = 0.0; }                       // an exact colour hides the drawing of the texture
+        vec3 paint = uShip * deep; if (vPaint.a > 0.5) { paint = lin(vPaint.rgb) * uPaintM.z; pm = 1.0; light = 0.0; }                       // an exact colour hides the drawing of the texture
         vec3 n0 = normalize(vNor), view = normalize(vec3(-vAt.xy * uPersF, 1.0 - vAt.z * uPersF)); if (dot(n0, view) < 0.0) n0 = -n0;
         vec3 nn = n0;
         #ifdef FINE
@@ -527,7 +528,7 @@ const viewer = (() => {
           float det = dot(sx, r1); nn = normalize(abs(det) * n0 - BUMP * sign(det) * ((tileH(tt, local + ux) - tileH(tt, local - ux)) * r1 + (tileH(tt, local + uy) - tileH(tt, local - uy)) * r2) + n0 * 1e-9);
         }
         #endif
-        float isP = step(0.5, pm), isG = lv < 0.5 && vPaint.a < 0.5 ? 1.0 - smoothstep(0.03, 0.06, distance(col, vec3(0.2, 0.2667, 0.3333))) : 0.0, met = mix(mix(uCol.a, uPaintM.x, pm), GLASS_MET, isG), ro = mix(mix(uRough.x, uPaintM.y, isP), GLASS_ROUGH, step(0.5, isG));      // isG: the window glass of texture 9
+        float isP = step(0.5, pm), isG = vPaint.a > 0.5 ? 0.0 : lv > 0.5 ? step(6.5, vTile.x) * step(abs(vTile.y - 1.0), 0.5) : 1.0 - smoothstep(0.03, 0.06, distance(col, vec3(0.2, 0.2667, 0.3333))), met = mix(mix(uCol.a, uPaintM.x, pm), GLASS_MET, isG), ro = mix(mix(uRough.x, uPaintM.y, isP), GLASS_ROUGH, step(0.5, isG));      // isG: glass, which looks the same on every material: the windows of texture 9 and all of livery 15 (its place on the sheet: column 7, row 1)
         vec3 flat3 = lin(col), hull = mix(mix(flat3, vec3(dot(flat3, vec3(0.2126, 0.7152, 0.0722))), uRough.y), vec3(1.0), uPale.y) * uCol.rgb, alb = mix(mix(hull, paint, pm), flat3 * GLASS_COL, isG) * (1.0 - 0.28 * lines * panel(vUv));
         float nv = clamp(dot(nn, view), 0.02, 1.0), nl = max(dot(nn, uKey.xyz), 0.0); vec3 h = normalize(uKey.xyz + view); float nh = max(dot(nn, h), 0.0), vh = max(dot(view, h), 0.0);
         vec3 rw = reflect(-view, nn), f0 = mix(vec3(0.04), alb, met);
@@ -539,9 +540,6 @@ const viewer = (() => {
         c = clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c, 0.0, 1.0);
         c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(0.41666)) - 0.055, step(0.0031308, c));
         gl_FragColor = vec4(c * (1.0 - uDark), uAlpha); }`.replace('BUMP', BUMP.toFixed(4)).replace('GLASS_MET', GLASS.met.toFixed(3)).replace('GLASS_ROUGH', GLASS.rough.toFixed(3)).replace('GLASS_COL', GLASS.col.toFixed(3)).replace('GLASS_ROW', rowOf(GLASS.rough).toFixed(1)));
-    gprog = compile(`attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`, `precision highp float; uniform vec3 uGlow; uniform vec2 uHalf;
-      void main() { float r = length(gl_FragCoord.xy - uHalf) / (2.0 * min(uHalf.x, uHalf.y)), n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-        gl_FragColor = vec4(vec3(0.03, 0.045, 0.068) + uGlow * (1.0 - smoothstep(0.1, 0.47, r)) + n / 255.0, 1.0); }`);
     fprog = compile(`attribute vec3 aPos; attribute vec2 aUv; uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec2 vUv;
       void main() { vec3 p = uRot * (aPos - uMid); vUv = aUv; float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
       `precision mediump float; varying vec2 vUv; uniform vec3 uFlame; uniform vec2 uFlick;
@@ -696,19 +694,11 @@ const viewer = (() => {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     return { w, h, d };
   }
-  // The background of the editor, as in the game's: a dark blue, and behind the ship a faint glow in the ship's colour (a little noise keeps it free of rings)
-  function drawGlow(w, h) {
-    gl.useProgram(gprog); const c = tint(hue, .76, .088).map(x => x / 255); gl.uniform3f(loc(gprog, 'uGlow'), c[0], c[1], c[2]); gl.uniform2f(loc(gprog, 'uHalf'), w / 2, h / 2);
-    if (!glowBuf) { glowBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, glowBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); }
-    const at = gl.getAttribLocation(gprog, 'aPos'); gl.bindBuffer(gl.ARRAY_BUFFER, glowBuf); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(at);
-  }
   function drawGL() {
     const { w, h, d } = size();
-    gl.viewport(0, 0, w, h); gl.clearColor(0.027 * bgA, 0.031 * bgA, 0.039 * bgA, bgA); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0, 0, w, h); gl.clearColor(0.03 * bgA, 0.045 * bgA, 0.068 * bgA, bgA); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!model || !model.bounds || !model.faces.length) return empty(w, h, d);
     if (!prog) initGL();
-    if (bgA === 1) drawGlow(w, h);
     if (!buf) upload();
     const sc = Math.min(w, h) * 0.5 / radius * zoom, uScale = [sc / (w / 2), sc / (h / 2)], uPan = [2 * pan[0] * d / w, -2 * pan[1] * d / h], R = new Float32Array(rot());
     const down = [Math.cos(pitch), Math.sin(pitch)], V = { R, down, mid, scale: uScale, pan: uPan, pers: pers(), depth: 0.5 / deep };
