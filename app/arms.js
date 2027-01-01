@@ -2,7 +2,7 @@
 // StudioArms (at the end) reads the models.
 // Damage, blast radius, shield, speed, agility, rate, arming delay and the way a weapon moves follow the public page of the game and the wiki (December 2026), written anew here. How a weapon finds its
 // target, how the damage fades towards the edge of the blast, the push of a blast and how long a weapon flies are decided on the server of the game, so those are estimates.
-// The models belong to Starblast.io (Neuronality). They are never stored here: they are read live from the game's page when the weapons are first used.
+// The models belong to Starblast.io (Neuronality). They are never stored here: they are read live from the game's page when the weapons are first used; until then shapes of our own, drawn after them, stand in.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./flight.js'), require('./aliens.js'));
   else root.ArmsCore = factory(root.FlightCore, root.AlienCore);
@@ -58,19 +58,34 @@
   // how a mine rocks where it lies (radians)
   const rock = w => { const q = (every, k) => .25 * Math.sin(2 * Math.PI * (w.age / TICK / every + w.id * k)); return { r: q(8.6, .37), lean: { x: q(9.2, .61), y: q(9.9, .83) } }; };
 
-  // The code of the models in the text of the game's page, as the body of a function. The propelled weapons are plain objects; the spikes of a mine are added by loops after its object.
+  // The code of the models in the text of the game's page, as the body of a function that gives { kind: model }. The propelled weapons are plain objects; the spikes of a mine are added by loops after its
+  // object. A kind that is not found is left out (our own shape stays for it): a change of the page must not take the others away.
   function find(text) {
     const end = (from, what) => { let depth = 0; for (let i = text.indexOf('{', from); i >= 0 && i < Math.min(text.length, from + 20000); i++) { if (text[i] === '{') depth++; else if (text[i] === '}' && --depth === 0) return i + 1; } throw new Error(what + ' has no end'); };
     const place = (s, from = 0) => { const i = text.indexOf(s, from); if (i < 0) throw new Error(s + ' is not in the page'); return i; };
-    const parts = ['rocket', 'missile', 'torpedo'].map(k => { const at = place(TYPES[k].look + '={'); return k + ': ' + text.slice(at + TYPES[k].look.length + 1, end(at, k)); });
-    const from = place('MINE_MODEL={'), last = place('MINE2_MODEL.bodies["vert"', from); if (last - from > 20000) throw new Error('the mines are not in one piece');
-    return 'let i, asc, MINE_MODEL, MINE2_MODEL; for (' + text.slice(from, end(last, 'mine')) + '; return { ' + parts.join(', ') + ', mine: MINE_MODEL, heavy: MINE2_MODEL };';
+    const parts = []; let why = null; const attempt = f => { try { parts.push(f()); } catch (e) { why = e; } }, guard = code => '(() => { try { ' + code + ' } catch (e) { return {}; } })()';
+    for (const k of ['rocket', 'missile', 'torpedo']) attempt(() => { const at = place(TYPES[k].look + '={'); return guard('return { ' + k + ': ' + text.slice(at + TYPES[k].look.length + 1, end(at, k)) + ' };'); });
+    attempt(() => {
+      const from = place('MINE_MODEL={'), last = place('MINE2_MODEL.bodies["vert"', from); if (last - from > 20000) throw new Error('the mines are not in one piece');
+      return guard('let i, asc, MINE_MODEL, MINE2_MODEL; for (' + text.slice(from, end(last, 'mine')) + '; return { mine: MINE_MODEL, heavy: MINE2_MODEL };');
+    });
+    if (!parts.length) throw why; return 'return Object.assign({}, ' + parts.join(', ') + ');';
   }
-  // small shapes of our own, used when the game's page cannot be read
-  const zero = n => new Array(n).fill(0), tube = (y, width, texture, n = 8) => ({ section_segments: n, offset: { x: 0, y: 0, z: 0 }, position: { x: zero(y.length), y, z: zero(y.length) }, width, height: width, texture });
-  const ball = r => { const a = Array.from({ length: 9 }, (_, k) => Math.PI * k / 8); return tube(a.map(x => -r * Math.cos(x)), a.map(x => r * Math.sin(x)), [4, 63, 3, 3, 63, 4]); };
-  const dart = (l, w, size) => ({ size, bodies: { main: { ...tube([-l, -.75 * l, .7 * l, l, .9 * l], [0, w, w, .8 * w, 0], [63, 3, 4, 17]), propeller: true } } });
-  const plain = { rocket: dart(60, 18, 1), missile: dart(90, 24, 1), torpedo: dart(95, 18, 1.5), mine: { size: .7, bodies: { main: ball(95) } }, heavy: { size: 1.05, bodies: { main: ball(100) } } };
+
+  /* ----- shapes of our own after the looks of the game's weapons: seen until the game's page is read, and when it cannot be ----- */
+  const zero = n => new Array(n).fill(0);
+  // a turned body. line: [y, radius] from nose to tail; n: its sides; more: other keys of a body (angle, vertical ...)
+  const turned = (n, line, texture, more) => ({ section_segments: n, offset: { x: 0, y: 0, z: 0 }, position: { x: zero(line.length), y: line.map(q => q[0]), z: zero(line.length) }, width: line.map(q => q[1]), height: line.map(q => q[1]), texture, ...more });
+  // four fins in a cross: two mirrored pairs, one turned up and one turned down
+  const cross = (y, length, width, sweep, bump) => Object.fromEntries([['upper', 45], ['lower', -45]].map(([k, a]) => [k, { doubleside: true, offset: { x: 0, y, z: 0 }, length, width, angle: length.map(() => a), position: sweep, bump: { position: bump, size: 20 }, texture: [0] }]));
+  const ROCKET = { size: 1, bodies: { hull: turned(10, [[-60, 0], [-46, 14], [-31, 20], [-26, 20], [0, 16], [15, 20], [58, 20], [70, 14], [61, 0]], [13, 63, 3, 10, 63, 4, 12, 17], { propeller: true }) }, wings: cross(40, [36], [40, 20], [0, 0], 30) };
+  const MISSILE = { size: 1, bodies: { hull: turned(10, [[-100, 0], [-86, 19], [-61, 30], [-46, 30], [-41, 24], [-6, 22], [0, 26], [26, 20], [89, 20], [99, 20], [91, 0]], [13, 63, 3, 4, 10, 4, 63, 4, 3, 17], { propeller: true }) }, wings: cross(60, [25, 24], [60, 41, 29], [0, 0, 20], 30) };
+  const TORPEDO = { size: 1.5, bodies: { hull: turned(10, [[-100, 0], [-91, 14], [-79, 20], [-26, 20], [0, 20], [60, 20], [79, 10], [109, 10], [101, 0]], [13, 63, 3, 10, 63, 4, 12, 17], { propeller: true }) }, wings: cross(95, [10, 25], [6, 30, 20], [0, 0, 0], 30) };
+  // a mine: a ball with spikes, which are bars through its middle; flat: the directions of those in the plane of the map, up: the leaning of those that stand in it (degrees)
+  const globe = (n, r, steps, texture) => turned(n, Array.from({ length: steps + 1 }, (_, k) => [-r * Math.cos(Math.PI * k / steps), k % steps ? r * Math.sin(Math.PI * k / steps) : 0]), texture);
+  const BAR = [[-115, 0], [-109, 10], [-100, 10], [-90, 20], [90, 20], [100, 10], [109, 10], [115, 0]], spike = more => turned(6, BAR, [4, 1, 17, 4, 17, 1, 4], more);
+  const mined = (size, ball, flat, up) => ({ size, bodies: { ball, ...Object.fromEntries([...flat.map((a, i) => ['flat' + i, spike({ angle: a })]), ...up.map((a, i) => ['up' + i, spike({ vertical: true, angle: a })])]) } });
+  const plain = { rocket: ROCKET, missile: MISSILE, torpedo: TORPEDO, mine: mined(.7, globe(6, 80, 6, [1, 1, 63, 63, 1]), [30, 90, 150], [-30, 30]), heavy: mined(1.05, globe(8, 80, 8, [1, 1, 63, 3, 3, 63, 1]), [0, 45, 90, 135], [-45, 0, 45]) };
   return { TYPES, KINDS, MOST, SEE, make, armed, spent, target, step, contact, harm, gap, push, fire, body, grown, rock, find, plain };
 });
 
@@ -79,10 +94,10 @@ if (typeof document !== 'undefined') window.StudioArms = (function () {
   const built = {}; let asked = null;
   const build = o => ShipModel.build({ ...o, specs: undefined });
   const model = type => built[type] || (built[type] = build(ArmsCore.plain[type]));
-  // run: as in StudioPods.load. -> true when the models are those of the game; without a connection the next call tries again
+  // run: as in StudioPods.load. What could be read takes the place of our own shapes, kind by kind. -> true when all of them are those of the game; without a connection the next call tries again
   function load(run) {
     if (!asked) asked = StudioPods.page().then(text => run('const deg = { DEG2RAD: Math.PI / 180, RAD2DEG: 180 / Math.PI }, THREE = { Math: deg, MathUtils: deg }; ' + ArmsCore.find(text))).then(o => {
-      const out = {}; for (const k of ArmsCore.KINDS) { out[k] = build(o[k]); if (!out[k].faces.length) throw new Error('empty model'); } Object.assign(built, out); return true;
+      let n = 0; for (const k of ArmsCore.KINDS) try { const m = build(o[k]); if (m.faces.length) { built[k] = m; n++; } } catch (e) { /* this one keeps our shape */ } return n === ArmsCore.KINDS.length;
     }).catch(() => { asked = null; return false; });
     return asked;
   }
