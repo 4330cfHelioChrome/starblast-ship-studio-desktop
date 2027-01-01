@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mycv2ia2"><script src="model.js?v=mycv2ia2"></script><script src="parse.js?v=mycv2ia2"></script><script src="textures.js?v=mycv2ia2"></script><script src="livery.js?v=mycv2ia2"></script><script src="editor.js?v=mycv2ia2"></script><script src="ship-edit.js?v=mycv2ia2"></script><script src="templates.js?v=mycv2ia2"></script><script src="gif.js?v=mycv2ia2"></script><script src="dock.js?v=mycv2ia2"></script><script src="flight.js?v=mycv2ia2"></script><script src="aliens.js?v=mycv2ia2"></script><script src="pods.js?v=mycv2ia2"></script><script src="duel.js?v=mycv2ia2"></script><script src="arms.js?v=mycv2ia2"></script><script src="gems.js?v=mycv2ia2"></script>
-<script src="signs.js?v=mycv2ia2"></script><script src="series.js?v=mycv2ia2"></script>
-<script src="sets.js?v=mycv2ia2"></script>
-<script src="mods.js?v=mycv2ia2"></script>
-<script src="modes.js?v=mycv2ia2"></script>
-<script src="match.js?v=mycv2ia2"></script>
-<script src="match-ui.js?v=mycv2ia2"></script><script src="flight-hud.js?v=mycv2ia2"></script><script src="workspace.js?v=mycv2ia2"></script><script src="aibuild.js?v=mycv2ia2"></script><script src="ui.js?v=mycv2ia2"></script><script src="lang.js?v=mycv2ia2"></script><script src="i18n.js?v=mycv2ia2"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mycv4hz5"><script src="model.js?v=mycv4hz5"></script><script src="parse.js?v=mycv4hz5"></script><script src="textures.js?v=mycv4hz5"></script><script src="livery.js?v=mycv4hz5"></script><script src="editor.js?v=mycv4hz5"></script><script src="ship-edit.js?v=mycv4hz5"></script><script src="templates.js?v=mycv4hz5"></script><script src="gif.js?v=mycv4hz5"></script><script src="dock.js?v=mycv4hz5"></script><script src="flight.js?v=mycv4hz5"></script><script src="aliens.js?v=mycv4hz5"></script><script src="pods.js?v=mycv4hz5"></script><script src="duel.js?v=mycv4hz5"></script><script src="arms.js?v=mycv4hz5"></script><script src="gems.js?v=mycv4hz5"></script>
+<script src="signs.js?v=mycv4hz5"></script><script src="series.js?v=mycv4hz5"></script>
+<script src="sets.js?v=mycv4hz5"></script>
+<script src="mods.js?v=mycv4hz5"></script>
+<script src="modes.js?v=mycv4hz5"></script>
+<script src="match.js?v=mycv4hz5"></script>
+<script src="match-ui.js?v=mycv4hz5"></script><script src="flight-hud.js?v=mycv4hz5"></script><script src="workspace.js?v=mycv4hz5"></script><script src="aibuild.js?v=mycv4hz5"></script><script src="ui.js?v=mycv4hz5"></script><script src="lang.js?v=mycv4hz5"></script><script src="i18n.js?v=mycv4hz5"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -487,10 +487,10 @@ const viewer = (() => {
         return texture2D(uTex, at);
         #endif
       }
-      float tileH(vec3 t, vec2 loc) {                                           // the drawing as heights, blurred evenly in both directions when it is small on the screen
+      float tileH(vec3 t, vec2 loc) {                                           // the drawing as heights, blurred evenly in both directions, so that an edge is a slope of a few pixels
         loc = clamp(loc, vec2(0.006, 0.02), vec2(0.994, 0.98)); vec3 c;
         #ifdef GRAD
-        if (isLiv() < 0.5) { float w = min(max(length(dFdx(vUv)), length(dFdy(vUv))) / 8.0, 0.0078); c = texture2DGradEXT(uTex, vec2(mod(t.x + t.z + loc.x, 8.0), t.y + loc.y) / 8.0, vec2(w, 0.0), vec2(0.0, w)).rgb; } else c = sheet(t.xy, t.z, loc).rgb;
+        if (isLiv() < 0.5) { float w = min(2.5 * max(length(dFdx(vUv)), length(dFdy(vUv))) / 8.0, 0.0078); loc = clamp(loc, vec2(8.0 * w), vec2(1.0 - 8.0 * w)); c = texture2DGradEXT(uTex, vec2(mod(t.x + t.z + loc.x, 8.0), t.y + loc.y) / 8.0, vec2(w, 0.0), vec2(0.0, w)).rgb; } else c = sheet(t.xy, t.z, loc).rgb;
         #else
         c = sheet(t.xy, t.z, loc).rgb;
         #endif
@@ -564,7 +564,7 @@ const viewer = (() => {
         c += vec3(1.0) * (1.0 - smoothstep(0.3, 0.9, e)) * (0.25 + 0.3 * hot) + mix(uCol, vec3(1.0), 0.3) * pow(1.0 - smoothstep(0.0, 3.6, e), 2.2) * 0.4;
         float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * vA; gl_FragColor = vec4(c * vA, a); }`);
   }
-  const BUMP = 1.5; let fineTex = false;
+  const BUMP = 5; let fineTex = false;
   let ghostKey = null, nSolid = 0, atlasTex = null, atlasObj = null; const atlasListeners = [];
   // the texture sheet as a picture address, for the texture chips in Properties (CSS pictures: no canvas is drawn for them)
   function refreshAtlasUrl() {
