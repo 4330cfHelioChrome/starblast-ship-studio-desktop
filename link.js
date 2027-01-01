@@ -47,7 +47,7 @@ async function free(win, dir) {
 // Hands the text to the page, which shows the building part by part (aibuild.js of the website). Not waited for: the AI goes on meanwhile, and the page plays the changes one after the other.
 // The page keeps what the user has changed in the meantime. It runs ship code in its sandbox, as always.
 function put(win, file, text, fresh) {
-  const d = ctx.docOf(win); d.file = file; d.inPlace = true; d.ai = true; ctx.refreshTitle(win);
+  const d = ctx.docOf(win); d.file = file; d.inPlace = true; d.ai = true; ctx.refreshTitle(win); win.webContents.send('ai:seen');
   page(win, `AiBuild.show(${JSON.stringify(text)}, ${!!fresh})`).then(ok => { if (win.isDestroyed()) return; if (ok) win.webContents.send('doc:saved', text); else ctx.toast(win, note(file)); }).catch(() => {});
 }
 const note = file => `The AI changed “${name(file)}” too. Your unsaved changes stay here; saving them replaces the AI's.`;
