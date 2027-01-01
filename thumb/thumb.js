@@ -98,7 +98,7 @@
         else if (f === 'obj') {
           const m = ShipModel.build(ship);
           add('.obj', ShipEdit.toOBJ(m, ship, { tile: ShipTextures.tile, mtl: stem + '.mtl' }));
-          add('.mtl', '# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 0.8 0.85 0.9\nd 1\n');
+          add('.mtl', '# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 0.8 0.85 0.9\nd 1\n' + ShipEdit.paintMTL(m));
         }
         else if (f === 'fbx') add('.fbx', ShipEdit.toFBX(ShipModel.build(ship), ship, { tile: ShipTextures.tile }));
         else if (f === 'png') { const url = draw(ShipModel.build(ship), 960, 600); add('.png', Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0))); }
