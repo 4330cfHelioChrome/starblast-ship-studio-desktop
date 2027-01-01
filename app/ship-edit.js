@@ -596,10 +596,10 @@ function validate(ship) {
     const M = shipModel(), nseg = segments(ship, q.id), vals = k => (Array.isArray(p[k]) ? p[k] : p[k] == null ? [] : [p[k]]);
     for (const k of ['color', 'glow']) for (const v of vals(k)) if (v !== null && !M.rgb(v)) { add(q.id, 'warn', `${name}: ${k} ${v} is not a color (write '#ff8800', '#f80' or 0xff8800).`); break; }
     for (const v of vals('zone')) if (v !== null && !M.ZONES.includes(v)) { add(q.id, 'warn', `${name}: zone ${v} does not exist (hull, trim, accent, glass, metal, gun, nozzle).`); break; }
-    for (const v of vals('livery')) if (v !== null && !(Number.isInteger(v) && v >= -1)) { add(q.id, 'warn', `${name}: livery ${v} is not a number of a texture (-1 keeps the texture).`); break; }
+    for (const v of vals('livery')) if (v !== null && !(Number.isInteger(v) && (v >= -1 && v <= 23 || v >= 36 && v <= 57))) { add(q.id, 'warn', `${name}: livery ${v} does not exist (0 to 23 and 36 to 57; -1 keeps the texture).`); break; }
     if (vals('glow').some(v => v !== null)) {                                            // a glow without any light to colour
-      let lit = false; for (let i = 0; i < Math.min(nseg, 200); i++) { const lv = lookOf(p, 'livery', i); if (M.rgb(lookOf(p, 'glow', i)) && !M.rgb(lookOf(p, 'color', i)) && (lv !== null && lv >= 0 || [10, 11, 16, 17, 18].includes(Math.floor(M.texAt(p.texture, i))))) lit = true; }
-      if (!lit && nseg) add(q.id, 'warn', `${name}: glow has no lights to color (textures 10, 11, 16, 17 and 18 have lights).`);
+      let lit = false; for (let i = 0; i < Math.min(nseg, 200); i++) { const lv = lookOf(p, 'livery', i); if (M.rgb(lookOf(p, 'glow', i)) && !M.rgb(lookOf(p, 'color', i)) && (lv !== null && lv >= 0 ? [10, 11, 16, 21, 36, 37, 38, 39, 55] : [10, 11, 16, 17, 18]).includes(Math.floor(lv !== null && lv >= 0 ? lv : M.texAt(p.texture, i)))) lit = true; }
+      if (!lit && nseg) add(q.id, 'warn', `${name}: glow has no lights to color (textures 10, 11, 16, 17, 18 and liveries 10, 11, 16, 21, 36 to 39, 55 have lights).`);
     }
     const par = p.parent; if (typeof par === 'string' && par && !partOf(ship, par)) add(q.id, 'warn', `${name}: its parent ${par} does not exist.`);
   }
@@ -761,18 +761,24 @@ function modCode(ships, title) {
 // Wavefront OBJ. Axes: X = sideways, Y = up, Z = along the ship (the nose points to -Z). Parts become groups; units are model units.
 // The texture coordinates of a face as the game's texture sheet (8 x 8 tiles) sees them, so the sheet exported as a picture fits the model: u across the sheet
 // (the tile column, its decimal slide and the position in the tile; it may pass 1: the sheet repeats), v down the sheet (flipped for OBJ / FBX).
+// A face with a livery points into the sheet of the liveries (livery.js, 8 x 8 tiles too) when `livery` is given (number -> { col, row }, or null).
 // Without `tile` (a function: texture number -> { col, row, frac }) the raw per-part coordinates are given.
-function faceUV(f, tile) {
-  const raw = f.uv || [[0, 0], [0, 0], [0, 0]];
+const liveryOf = (f, livery) => (livery && f.look && f.look.livery !== null ? livery(f.look.livery) : null);
+function faceUV(f, tile, livery) {
+  const raw = f.uv || [[0, 0], [0, 0], [0, 0]], lv = tile && liveryOf(f, livery);
+  if (lv) { const at = Math.floor(Math.min(raw[0][0], raw[1][0], raw[2][0]) + 1e-6); return raw.map(q => [(lv.col + q[0] - at) / 8, 1 - (lv.row + Math.min(1, Math.max(0, (q[1] - .1) / .8))) / 8]); }
   if (!tile) return raw.map(q => [q[0], 1 - q[1]]);
   const t = tile(f.tex), base = Math.floor(Math.min(raw[0][0], raw[1][0], raw[2][0]) + 1e-6);
   return raw.map(q => [(t.col + t.frac + (q[0] - base)) / 8, 1 - (t.row + Math.min(1, Math.max(0, q[1]))) / 8]);
 }
 const hex6 = c => c.map(x => x.toString(16).padStart(2, '0')).join('');
-// the materials of the OBJ: the texture sheet, and one plain material for every exact colour of the ship
-function toMTL(model, png) {
+// the materials of the OBJ: the texture sheet, the sheet of the liveries (liveryPng, where the ship has some) and one plain material for every exact colour of the ship
+function paintMTL(model) {
   const own = new Map(); for (const f of model.faces) if (f.look && f.look.paint) own.set(hex6(f.look.paint), f.look.paint);
-  return `# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 1 1 1\nd 1\nmap_Kd ${png}\n` + [...own].map(([h, c]) => `\nnewmtl paint_${h}\nKa 1 1 1\nKd ${c.map(x => +(x / 255).toFixed(4)).join(' ')}\nd 1\n`).join('');
+  return [...own].map(([h, c]) => `\nnewmtl paint_${h}\nKa 1 1 1\nKd ${c.map(x => +(x / 255).toFixed(4)).join(' ')}\nd 1\n`).join('');
+}
+function toMTL(model, png, liveryPng) {
+  return `# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 1 1 1\nd 1\nmap_Kd ${png}\n` + (liveryPng ? `\nnewmtl ship_livery\nKa 1 1 1\nKd 1 1 1\nd 1\nmap_Kd ${liveryPng}\n` : '') + paintMTL(model);
 }
 function toOBJ(model, ship, opts) {
   opts = opts || {};
@@ -780,11 +786,11 @@ function toOBJ(model, ship, opts) {
   const lines = [`# ${nm.replace(/[\r\n]/g, ' ')}, exported from Starblast Ship Studio (model units: 1 = 100 data units)`]; if (opts.mtl) lines.push('mtllib ' + opts.mtl); lines.push('o ' + nm.replace(/\s+/g, '_')); if (opts.mtl) lines.push('usemtl ship_texture');
   for (const v of model.vertices) lines.push(`v ${+v[1].toFixed(5)} ${+v[2].toFixed(5)} ${+v[0].toFixed(5)}`);
   let nt = 0; const uvs = [];
-  for (const f of model.faces) for (const q of faceUV(f, opts.tile)) { uvs.push(q); lines.push(`vt ${+q[0].toFixed(5)} ${+q[1].toFixed(5)}`); nt++; }
+  for (const f of model.faces) for (const q of faceUV(f, opts.tile, opts.mtl && opts.livery)) { uvs.push(q); lines.push(`vt ${+q[0].toFixed(5)} ${+q[1].toFixed(5)}`); nt++; }
   let t = 0, g = null, mat = 'ship_texture';
   for (const f of model.faces) {
     if (f.key !== g) { g = f.key; lines.push('g ' + String(g || 'part').replace(/\./g, '_')); }
-    const pm = f.look && f.look.paint ? 'paint_' + hex6(f.look.paint) : 'ship_texture'; if (opts.mtl && pm !== mat) { mat = pm; lines.push('usemtl ' + pm); }
+    const pm = f.look && f.look.paint ? 'paint_' + hex6(f.look.paint) : liveryOf(f, opts.livery) ? 'ship_livery' : 'ship_texture'; if (opts.mtl && pm !== mat) { mat = pm; lines.push('usemtl ' + pm); }
     const a = f.i.map((vi, k) => `${vi + 1}/${t + k + 1}`); t += 3;
     lines.push('f ' + a.join(' '));
   }
@@ -850,5 +856,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, gameShip, typespec, LOOKS, lookOf, setLook, segments, toMTL, toOBJ, toFBX, fileName, clone };
+return { paintMTL, MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, gameShip, typespec, LOOKS, lookOf, setLook, segments, toMTL, toOBJ, toFBX, fileName, clone };
 });
