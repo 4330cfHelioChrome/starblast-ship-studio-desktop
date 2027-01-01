@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mycfffyu"><script src="model.js?v=mycfffyu"></script><script src="parse.js?v=mycfffyu"></script><script src="textures.js?v=mycfffyu"></script><script src="editor.js?v=mycfffyu"></script><script src="ship-edit.js?v=mycfffyu"></script><script src="templates.js?v=mycfffyu"></script><script src="gif.js?v=mycfffyu"></script><script src="dock.js?v=mycfffyu"></script><script src="flight.js?v=mycfffyu"></script><script src="aliens.js?v=mycfffyu"></script><script src="pods.js?v=mycfffyu"></script><script src="duel.js?v=mycfffyu"></script><script src="arms.js?v=mycfffyu"></script><script src="gems.js?v=mycfffyu"></script>
-<script src="series.js?v=mycfffyu"></script>
-<script src="sets.js?v=mycfffyu"></script>
-<script src="mods.js?v=mycfffyu"></script>
-<script src="modes.js?v=mycfffyu"></script>
-<script src="match.js?v=mycfffyu"></script>
-<script src="match-ui.js?v=mycfffyu"></script><script src="workspace.js?v=mycfffyu"></script><script src="aibuild.js?v=mycfffyu"></script><script src="ui.js?v=mycfffyu"></script><script src="lang.js?v=mycfffyu"></script><script src="i18n.js?v=mycfffyu"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mycfvz4x"><script src="model.js?v=mycfvz4x"></script><script src="parse.js?v=mycfvz4x"></script><script src="textures.js?v=mycfvz4x"></script><script src="livery.js?v=mycfvz4x"></script><script src="editor.js?v=mycfvz4x"></script><script src="ship-edit.js?v=mycfvz4x"></script><script src="templates.js?v=mycfvz4x"></script><script src="gif.js?v=mycfvz4x"></script><script src="dock.js?v=mycfvz4x"></script><script src="flight.js?v=mycfvz4x"></script><script src="aliens.js?v=mycfvz4x"></script><script src="pods.js?v=mycfvz4x"></script><script src="duel.js?v=mycfvz4x"></script><script src="arms.js?v=mycfvz4x"></script><script src="gems.js?v=mycfvz4x"></script>
+<script src="series.js?v=mycfvz4x"></script>
+<script src="sets.js?v=mycfvz4x"></script>
+<script src="mods.js?v=mycfvz4x"></script>
+<script src="modes.js?v=mycfvz4x"></script>
+<script src="match.js?v=mycfvz4x"></script>
+<script src="match-ui.js?v=mycfvz4x"></script><script src="workspace.js?v=mycfvz4x"></script><script src="aibuild.js?v=mycfvz4x"></script><script src="ui.js?v=mycfvz4x"></script><script src="lang.js?v=mycfvz4x"></script><script src="i18n.js?v=mycfvz4x"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -472,9 +472,11 @@ const viewer = (() => {
       uniform mat3 uRot; uniform vec3 uMid; uniform vec2 uScale; uniform vec2 uPan; uniform float uDepth; uniform float uPers; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow;
       void main() { vec3 p = uRot * (aPos - uMid); vNor = uRot * aNor; vUv = aUv; vTile = aTile; vPaint = aPaint; vGlow = aGlow;      // aPaint: an exact colour (a = 1); aGlow: the colour of the lights, a = 1/3 when set + 2/3 for fine panel lines
         float w = 1.0 - uPers * p.z; gl_Position = vec4(p.x * uScale.x + uPan.x * w, p.y * uScale.y + uPan.y * w, -p.z * uDepth * w, w); }`,
-      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow; uniform vec3 uLight; uniform sampler2D uTex; uniform vec3 uShip; uniform float uAlpha; uniform float uDark;      // uDark: 0 = as it is, 1 = black
+      `precision mediump float; varying vec3 vNor; varying vec2 vUv; varying vec3 vTile; varying vec4 vPaint, vGlow; uniform vec3 uLight; uniform sampler2D uTex, uLiv; uniform vec3 uShip; uniform float uAlpha; uniform float uDark;      // uDark: 0 = as it is, 1 = black
       uniform float uMatOn, uSpec, uShine, uShipMix, uBump, uHue; uniform vec3 uM0, uM1, uM2, uM3, uM4, uSpecCol, uGlass;      // a ship material: a colour ramp for the grey of the hull, a shine, the colour of the cockpit glass
-      float tileH(vec4 t, vec2 loc) { loc = clamp(loc, vec2(0.004, 0.008), vec2(0.996, 0.992)); vec3 c = texture2D(uTex, vec2(mod(t.x + t.w + loc.x, 8.0), t.y + loc.y) / 8.0).rgb; return t.z > 0.5 ? min(c.g, c.b) : dot(c, vec3(0.299, 0.587, 0.114)); }
+      float isLiv() { return step(6.0, vTile.z); }                              // a livery: its tile is on the sheet uLiv (vTile.z is then 8 higher)
+      vec3 sheet(vec2 cell, float fr, vec2 p) { return isLiv() > 0.5 ? texture2D(uLiv, (cell + p) / 8.0).rgb : texture2D(uTex, vec2(mod(cell.x + fr + p.x, 8.0), cell.y + p.y) / 8.0).rgb; }
+      float tileH(vec4 t, vec2 loc) { loc = clamp(loc, vec2(0.004, 0.008), vec2(0.996, 0.992)); vec3 c = sheet(t.xy, t.w, loc); return t.z > 0.5 ? min(c.g, c.b) : dot(c, vec3(0.299, 0.587, 0.114)); }
       float barH(float y) { return max(1.0 - smoothstep(0.008, 0.022, abs(y - 0.22)), 1.0 - smoothstep(0.008, 0.022, abs(y - 0.62))); }
       vec3 ramp(float g) { g = clamp(g, 0.0, 1.0); return g < 0.25 ? mix(uM0, uM1, g * 4.0) : g < 0.5 ? mix(uM1, uM2, (g - 0.25) * 4.0) : g < 0.75 ? mix(uM2, uM3, (g - 0.5) * 4.0) : mix(uM3, uM4, (g - 0.75) * 4.0); }
       float seam(float x, float w) { x = abs(fract(x) - 0.5); return 1.0 - smoothstep(w * 0.5, w, 0.5 - x); }
@@ -482,15 +484,15 @@ const viewer = (() => {
       void main() {
         vec2 local = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
         local = clamp(local, vec2(0.004, 0.008), vec2(0.996, 0.992));
-        float tn = step(2.0, vTile.z), fr = vTile.z - 4.0 * tn;                          // tint flag and the decimal part of the texture number (slides the window)
-        vec3 col = texture2D(uTex, vec2(mod(vTile.x + fr + local.x, 8.0), vTile.y + local.y) / 8.0).rgb;
-        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0, isGlass = 0.0; float lines = step(0.5, vGlow.a), own = step(0.17, vGlow.a - lines * 0.6667); vec3 shipC = mix(mix(uShip, vec3(1.0), uShipMix), vGlow.rgb, own);        // (a material can lighten the ship colour)
+        float lv = isLiv(), tz = vTile.z - 8.0 * lv, tn = step(2.0, tz), fr = tz - 4.0 * tn;                          // tint flag and the decimal part of the texture number (slides the window)
+        vec3 col = sheet(vTile.xy, fr, local);
+        float lum = dot(col, vec3(0.299, 0.587, 0.114)), glow = 0.0, isGlass = 0.0; float lines = step(0.5, vGlow.a), own = step(0.17, vGlow.a - lines * 0.6667) * (lv > 0.5 && vTile.x + vTile.y > 12.5 ? step(0.82, local.y) : 1.0); vec3 shipC = mix(mix(uShip, vec3(1.0), uShipMix), vGlow.rgb, own);        // (a material can lighten the ship colour)
         if (tn > 0.5) {
           float base = min(col.g, col.b); glow = max(col.r - base, 0.0);
           col = (uMatOn > 0.5 ? ramp(base) : vec3(base)) + shipC * glow;                           // the grey follows the material, the ship colour stays
-        } else if (uMatOn > 0.5 && vTile.y < 0.5 && floor(mod(vTile.x + fr + local.x, 8.0)) == 6.0) {
+        } else if (uMatOn > 0.5 && lv < 0.5 && vTile.y < 0.5 && floor(mod(vTile.x + fr + local.x, 8.0)) == 6.0) {
           col = ramp(clamp(lum * 1.15, 0.0, 1.0)) * mix(vec3(1.0), clamp(col / max(lum, 0.02), 0.4, 1.6), uHue);   // texture 6 is a plain hull plate: it follows the material but keeps part of its own colour
-        } else if (col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
+        } else if (lv < 0.5 && col.b > col.r * 1.18 && col.b > col.g * 1.04 && lum < 0.5) {
           col = uGlass * clamp(lum / 0.28, 0.55, 1.6);
           isGlass = 1.0; float bars = barH(local.y);   // the cockpit frame: two thin pale cross bars between the upright struts
           vec3 barC = uMatOn > 0.5 ? ramp(0.74) : vec3(0.74, 0.74, 0.76);                       // the bars are the pale grey of the texture's own struts, so the material changes them too
@@ -551,6 +553,21 @@ const viewer = (() => {
   // Every part's triangles are turned into graphics-card data once (positions in scene axes, without the view centre: the shader takes that off), and kept with the
   // part's geometry. When one part is moved or reshaped, only that part's data is made again and only its stretch of the buffers is replaced (like Blender, which
   // refreshes only the meshes that changed): on a ship with thousands of faces a drag no longer re-sends the whole ship on every step.
+  // The sheet of the liveries (livery.js): a tile is drawn and sent to the graphics card when a ship first uses it. One grey point as long as no ship has a livery.
+  let livTex = null, livBig = false; const livDone = new Set();
+  function livSheet(n) {
+    if (!livTex || (n !== undefined && !livDone.has(n))) {
+      const L = ShipLivery; gl.activeTexture(gl.TEXTURE2); if (!livTex) livTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, livTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      if (n === undefined) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]));
+      else {
+        if (!livBig) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, L.COLS * L.S, L.ROWS * L.S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); livBig = true; }
+        const t = L.tile(n); gl.texSubImage2D(gl.TEXTURE_2D, 0, t.col * L.S, t.row * L.S, L.S, L.S, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(L.pixels(n).buffer)); livDone.add(n);
+      }
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    return livTex;
+  }
   const chunkOf = new WeakMap();
   function partChunk(geo) {
     let c = chunkOf.get(geo); if (c) return c;
@@ -560,14 +577,15 @@ const viewer = (() => {
       const f = F[k], a = V[f.i[0]], b = V[f.i[1]], d = V[f.i[2]];
       const ax = a[1], ay = -a[0], az = a[2], ux = b[1] - ax, uy = -b[0] - ay, uz = b[2] - az, vx = d[1] - ax, vy = -d[0] - ay, vz = d[2] - az;
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } const tz = t.tint * 4 + t.frac;
-      const o = k * 9, o2 = k * 6, P = [a, b, d], lk = f.look;
+      let t = tileCache.get(f.tex); if (!t) { t = ShipTextures.tile(f.tex); tileCache.set(f.tex, t); } const lk = f.look, lv = lk ? ShipLivery.tile(lk.livery) : null; if (lv) { t = lv; livSheet(lk.livery); } const tz = lv ? 8 + lv.tint * 4 : t.tint * 4 + t.frac;
+      const o = k * 9, o2 = k * 6, P = [a, b, d];
       if (lk) { const gl3 = lk.glow && t.lit ? lk.glow : null, w = [...(lk.paint || [0, 0, 0]), lk.paint ? 255 : 0, ...(gl3 || [0, 0, 0]), (gl3 ? 85 : 0) + (lk.lines ? 170 : 0)]; for (let c3 = 0; c3 < 3; c3++) look.set(w, k * 24 + c3 * 8); }
       for (let c3 = 0; c3 < 3; c3++) {
         const p = P[c3], q = f.uv ? f.uv[c3] : null;
         pos[o + c3 * 3] = p[1]; pos[o + c3 * 3 + 1] = -p[0]; pos[o + c3 * 3 + 2] = p[2];
         nor[o + c3 * 3] = nx; nor[o + c3 * 3 + 1] = ny; nor[o + c3 * 3 + 2] = nz;
-        uv[o2 + c3 * 2] = q ? q[0] : 0; uv[o2 + c3 * 2 + 1] = q ? q[1] : .5; tile[o + c3 * 3] = t.col; tile[o + c3 * 3 + 1] = t.row; tile[o + c3 * 3 + 2] = tz;
+        uv[o2 + c3 * 2] = q ? q[0] : 0; uv[o2 + c3 * 2 + 1] = q ? (lv ? (q[1] - .1) / .8 : q[1]) : .5;                                  // (a livery uses the whole height of its tile)
+        tile[o + c3 * 3] = t.col; tile[o + c3 * 3 + 1] = t.row; tile[o + c3 * 3 + 2] = tz;
       }
     }
     c = { pos, nor, uv, tile, look, n }; chunkOf.set(geo, c); return c;
@@ -682,6 +700,7 @@ const viewer = (() => {
     gl.useProgram(prog);
     gl.uniform3f(loc(prog, 'uLight'), LIGHT[0] / LL, LIGHT[1] / LL, LIGHT[2] / LL);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(loc(prog, 'uTex'), 0);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, livSheet()); gl.uniform1i(loc(prog, 'uLiv'), 2); gl.activeTexture(gl.TEXTURE0);
     paintHull(hue);
     useMaterial(material);
   }
@@ -1022,7 +1041,7 @@ const viewer = (() => {
       const a = pts[f.i[0]], b = pts[f.i[1]], c = pts[f.i[2]];
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
-      const k = 0.35 + 0.65 * Math.abs((nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / (nl * LL)), col = f.look && f.look.paint || base(f.tex, .3);
+      const k = 0.35 + 0.65 * Math.abs((nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / (nl * LL)), col = f.look && (f.look.paint || ShipLivery.flat(f.look.livery, ACCENT)) || base(f.tex, .3);
       const fill = `rgb(${Math.round(col[0] * k)},${Math.round(col[1] * k)},${Math.round(col[2] * k)})`;
       ctx.beginPath(); ctx.moveTo(cx + a[0] * sc, cy - a[1] * sc); ctx.lineTo(cx + b[0] * sc, cy - b[1] * sc); ctx.lineTo(cx + c[0] * sc, cy - c[1] * sc); ctx.closePath();
       ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.fill(); ctx.stroke();
