@@ -158,6 +158,23 @@ const SECTION = {
   wing: [['width', 'Width'], ['position', 'Position'], ['length', 'Length'], ['angle', 'Angle'], ['texture', 'Texture']],
   torus: [['width', 'Width'], ['height', 'Height'], ['position.x', 'Pos X'], ['position.y', 'Pos Y'], ['texture', 'Texture']],
 };
+// The looks of a part, one value per segment: the texture, and what the ship editor has beside it since December 2026 (see `look` in model.js)
+const LOOKS = ['livery', 'color', 'glow', 'zone'], SEGS = ['texture', ...LOOKS];
+// the entry of a look for segment i; one value is for every segment, a short list repeats its last entry (null: nothing set)
+const lookOf = (p, k, i) => shipModel().lookAt(p[k], i);
+// sets a look on the segments `segs` of `n`; a part with the same value everywhere keeps one value, and one without any loses the key
+function setLook(p, k, segs, v, n) {
+  const a = Array.from({ length: Math.max(1, n) }, (_, i) => (segs.includes(i) ? v : lookOf(p, k, i))), none = k === 'livery' ? -1 : null, fix = a.map(x => (x === null || x === undefined || x === '' ? none : x));
+  if (fix.every(x => x === none)) delete p[k]; else p[k] = fix.every(x => x === fix[0]) ? fix[0] : fix;
+}
+// how many segments a part has (the strips between its sections)
+function segments(ship, id) {
+  const p = partOf(ship, id), [g] = split(id), len = v => listOf(v).length; if (!p) return 0;
+  if (g === 'bodies') return Math.max(0, Math.min(len(p.position && p.position.y), len(p.width), len(p.height)) - 1);
+  if (g === 'wings') return Math.max(0, Math.min(len(p.length), len(p.width) - 1));
+  return Array.isArray(p.segments) ? Math.max(0, p.segments.length - 1) : Math.max(0, Math.round(Number(p.segments) || 0));
+}
+const copyLooks = (from, to) => { for (const k of LOOKS) if (from[k] != null) to[k] = clone(from[k]); };
 const listOf = v => (Array.isArray(v) ? v : v == null ? [] : [v]);
 // fields that exist for this section (a wing has one fewer length / angle than widths: the last section has none)
 function sectionFields(ship, id, i) {
@@ -220,22 +237,22 @@ function cutSegment(ship, id, seg, n) {
   if (g === 'bodies') {
     if (listOf(p.position && p.position.y).length < seg + 2) return false;
     for (const k of ['position.x', 'position.y', 'position.z', 'width', 'height']) grow(k);
-    dup('texture'); return true;
+    SEGS.forEach(dup); return true;
   }
   if (g === 'wings') {
     if (listOf(p.width).length < seg + 2) return false;
     grow('width'); grow('position');
     const len = listOf(p.length).map(Number);                                      // the segment's length is shared out between the parts
     if (len.length > seg) { const part = r2(len[seg] / (n + 1)); setIn(p, 'length', len.slice(0, seg).concat(Array(n + 1).fill(part), len.slice(seg + 1))); }
-    dup('angle'); dup('texture'); return true;
+    dup('angle'); SEGS.forEach(dup); return true;
   }
   return false;
 }
 
 // ---------- one section: delete it, or copy it (the copy sits on the same spot: move it afterwards) ----------
 function sectionLists(p, g) {
-  return g === 'bodies' ? { per: ['position.x', 'position.y', 'position.z', 'width', 'height'], seg: ['texture'], n: listOf(p.position && p.position.y).length }
-    : g === 'wings' ? { per: ['width', 'position'], seg: ['length', 'angle', 'texture'], n: listOf(p.width).length } : null;
+  return g === 'bodies' ? { per: ['position.x', 'position.y', 'position.z', 'width', 'height'], seg: SEGS, n: listOf(p.position && p.position.y).length }
+    : g === 'wings' ? { per: ['width', 'position'], seg: ['length', 'angle', ...SEGS], n: listOf(p.width).length } : null;
 }
 function removeSection(ship, id, i) {
   const p = partOf(ship, id), [g] = split(id), L = p && sectionLists(p, g); if (!L || L.n < 3 || i < 0 || i >= L.n) return false;
@@ -347,6 +364,7 @@ function wingToBody(ship, id) {
     if (len[o] != null) { const a = (Number(ang[o]) || 0) * Math.PI / 180; v += (Number(len[o]) || 0) * Math.cos(a); T += (Number(len[o]) || 0) * Math.sin(a); }
   }
   b.texture = listOf(w.texture).length ? listOf(w.texture).slice() : [w.texture || 0];
+  copyLooks(w, b);
   if (typeof w.group === 'string') b.group = w.group; if (typeof w.parent === 'string') b.parent = w.parent;
   ship.bodies = ship.bodies || {};
   const key = freeKey(ship, 'bodies', k); ship.bodies[key] = b;
@@ -386,6 +404,7 @@ function bodyToWing(ship, id) {
     if (i < n - 1) { const dS = (Number(py[i + 1]) || 0) - (Number(py[i]) || 0), dT = z(i + 1) - z(i); wing.length.push(r2(Math.hypot(dS, dT))); wing.angle.push(r2(Math.atan2(dT, dS) * 180 / Math.PI)); if (wing.width[i] > 0) sizes.push((Number(H[i]) || 0) * sT * 100 / wing.width[i]); }
   }
   sizes.sort((x, y) => x - y); wing.bump.size = r2(sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0);
+  copyLooks(b, wing);
   if (typeof b.group === 'string') wing.group = b.group; if (typeof b.parent === 'string') wing.parent = b.parent;
   ship.wings = ship.wings || {};
   const base = left ? k.replace(/_L$/, '') : k, wk = freeKey(ship, 'wings', base); ship.wings[wk] = wing;
@@ -505,7 +524,11 @@ function joinBodies(ship, ids) {
     for (let i = 0; i < b.n; i++) { X.push(r2((b.px[i] !== undefined ? b.px[i] : 0) + dx)); Y.push(r2(b.py[i] + dy)); Z.push(r2((b.pz[i] !== undefined ? b.pz[i] : b.pz.length ? b.pz[b.pz.length - 1] : 0) + dz)); W.push(b.W[i]); H.push(b.H[i]); }
     T.push(...texOf(b, b.n - 1));
   });
-  const p = first.p; p.position = { x: X, y: Y, z: Z }; p.width = W; p.height = H; p.texture = T;
+  const looks = {}; for (const k of LOOKS) {                                                                // the looks follow their segments; the band that joins two bodies takes the look before it, like its texture
+    if (!info.some(b => b.p[k] != null)) continue; const a = looks[k] = [];
+    info.forEach((b, j) => { if (j > 0) a.push(a[a.length - 1]); for (let i = 0; i < b.n - 1; i++) { const v = lookOf(b.p, k, i); a.push(v === null && k === 'livery' ? -1 : v); } });
+  }
+  const p = first.p; Object.assign(p, looks); p.position = { x: X, y: Y, z: Z }; p.width = W; p.height = H; p.texture = T;
   for (const b of info.slice(1)) remove(ship, b.id);
   return { id: first.id, msg: `Joined ${info.length} bodies into ${split(first.id)[1]}${warn ? '. Where the ends are not closed (width 0) a connecting band appears.' : '.'}` };
 }
@@ -570,6 +593,14 @@ function validate(ship) {
       if (!(Number(p.radius) > 0)) add(q.id, 'warn', `${name}: the radius is 0 or less.`);
     }
     for (const t of listOf(p.texture)) if (!((Number(t) >= 0 && Number(t) < 64) || Math.floor(Number(t)) === 111)) { add(q.id, 'warn', `${name}: texture ${t} does not exist (0 to 63).`); break; }
+    const M = shipModel(), nseg = segments(ship, q.id), vals = k => (Array.isArray(p[k]) ? p[k] : p[k] == null ? [] : [p[k]]);
+    for (const k of ['color', 'glow']) for (const v of vals(k)) if (v !== null && !M.rgb(v)) { add(q.id, 'warn', `${name}: ${k} ${v} is not a color (write '#ff8800', '#f80' or 0xff8800).`); break; }
+    for (const v of vals('zone')) if (v !== null && !M.ZONES.includes(v)) { add(q.id, 'warn', `${name}: zone ${v} does not exist (hull, trim, accent, glass, metal, gun, nozzle).`); break; }
+    for (const v of vals('livery')) if (v !== null && !(Number.isInteger(v) && v >= -1)) { add(q.id, 'warn', `${name}: livery ${v} is not a number of a texture (-1 keeps the texture).`); break; }
+    if (vals('glow').some(v => v !== null)) {                                            // a glow without any light to colour
+      let lit = false; for (let i = 0; i < Math.min(nseg, 200); i++) { const lv = lookOf(p, 'livery', i); if (M.rgb(lookOf(p, 'glow', i)) && !M.rgb(lookOf(p, 'color', i)) && (lv !== null && lv >= 0 || [10, 11, 16, 17, 18].includes(Math.floor(M.texAt(p.texture, i))))) lit = true; }
+      if (!lit && nseg) add(q.id, 'warn', `${name}: glow has no lights to color (textures 10, 11, 16, 17 and 18 have lights).`);
+    }
     const par = p.parent; if (typeof par === 'string' && par && !partOf(ship, par)) add(q.id, 'warn', `${name}: its parent ${par} does not exist.`);
   }
   return out;
@@ -593,6 +624,7 @@ const FIELDS = {
     { h: 'Shape', f: [{ k: 'section_segments', l: 'Sides', t: 'na' }, { k: 'width', l: 'Width', t: 'arr', wide: 1 }, { k: 'height', l: 'Height', t: 'arr', wide: 1 },
       { k: 'position.x', l: 'Pos X', t: 'arr', wide: 1 }, { k: 'position.y', l: 'Pos Y', t: 'arr', wide: 1 }, { k: 'position.z', l: 'Pos Z', t: 'arr', wide: 1 },
       { k: 'texture', l: 'Texture', t: 'na', wide: 1 }, { k: 'vertical', l: 'Vertical', t: 'bool' }] },
+    { h: 'Look', looks: true, f: [{ k: 'livery', l: 'Livery', t: 'na', wide: 1 }] },
     { h: 'Booster', f: [{ k: 'propeller', l: 'Propeller', t: 'bool' }] },
     { h: 'Cannon', toggle: 'laser', f: [{ k: 'laser.damage', l: 'Damage', t: 'pair' }, { k: 'laser.rate', l: 'Rate', t: 'num' }, { k: 'laser.type', l: 'Type', t: 'int' },
       { k: 'laser.speed', l: 'Speed', t: 'pair' }, { k: 'laser.number', l: 'Number', t: 'int' }, { k: 'laser.error', l: 'Error', t: 'num' },
@@ -602,6 +634,7 @@ const FIELDS = {
     { h: 'Location', f: XYZ('offset', 'num') },
     { h: 'Shape', f: [{ k: 'length', l: 'Length', t: 'arr', wide: 1 }, { k: 'width', l: 'Width', t: 'arr', wide: 1 }, { k: 'angle', l: 'Angle', t: 'arr', wide: 1 },
       { k: 'position', l: 'Position', t: 'arr', wide: 1 }, { k: 'doubleside', l: 'Double side', t: 'bool' }, { k: 'texture', l: 'Texture', t: 'na', wide: 1 }] },
+    { h: 'Look', looks: true, f: [{ k: 'livery', l: 'Livery', t: 'na', wide: 1 }] },
     { h: 'Bump', f: [{ k: 'bump.position', l: 'Position', t: 'num' }, { k: 'bump.size', l: 'Size', t: 'num' }] },
   ],
   torus: [
@@ -609,6 +642,7 @@ const FIELDS = {
     { h: 'Shape', f: [{ k: 'segments', l: 'Steps', t: 'na' }, { k: 'section_segments', l: 'Sides', t: 'na' }, { k: 'radius', l: 'Radius', t: 'num' },
       { k: 'width', l: 'Width', t: 'arr', wide: 1 }, { k: 'height', l: 'Height', t: 'arr', wide: 1 }, { k: 'position.x', l: 'Pos X', t: 'arr', wide: 1 },
       { k: 'position.y', l: 'Pos Y', t: 'arr', wide: 1 }, { k: 'texture', l: 'Texture', t: 'na', wide: 1 }] },
+    { h: 'Look', looks: true, f: [{ k: 'livery', l: 'Livery', t: 'na', wide: 1 }] },
   ],
   ship: [
     { h: 'Ship', f: [{ k: 'name', l: 'Name', t: 'text', wide: 1 }, { k: 'level', l: 'Tier', t: 'int' }, { k: 'model', l: 'Model', t: 'int' }, { k: 'size', l: 'Size', t: 'num' }, { k: 'scale', l: 'Scale', t: 'num' }] },
@@ -734,6 +768,12 @@ function faceUV(f, tile) {
   const t = tile(f.tex), base = Math.floor(Math.min(raw[0][0], raw[1][0], raw[2][0]) + 1e-6);
   return raw.map(q => [(t.col + t.frac + (q[0] - base)) / 8, 1 - (t.row + Math.min(1, Math.max(0, q[1]))) / 8]);
 }
+const hex6 = c => c.map(x => x.toString(16).padStart(2, '0')).join('');
+// the materials of the OBJ: the texture sheet, and one plain material for every exact colour of the ship
+function toMTL(model, png) {
+  const own = new Map(); for (const f of model.faces) if (f.look && f.look.paint) own.set(hex6(f.look.paint), f.look.paint);
+  return `# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 1 1 1\nd 1\nmap_Kd ${png}\n` + [...own].map(([h, c]) => `\nnewmtl paint_${h}\nKa 1 1 1\nKd ${c.map(x => +(x / 255).toFixed(4)).join(' ')}\nd 1\n`).join('');
+}
 function toOBJ(model, ship, opts) {
   opts = opts || {};
   const nm = String(ship && ship.name || 'ship');
@@ -741,9 +781,10 @@ function toOBJ(model, ship, opts) {
   for (const v of model.vertices) lines.push(`v ${+v[1].toFixed(5)} ${+v[2].toFixed(5)} ${+v[0].toFixed(5)}`);
   let nt = 0; const uvs = [];
   for (const f of model.faces) for (const q of faceUV(f, opts.tile)) { uvs.push(q); lines.push(`vt ${+q[0].toFixed(5)} ${+q[1].toFixed(5)}`); nt++; }
-  let t = 0, g = null;
+  let t = 0, g = null, mat = 'ship_texture';
   for (const f of model.faces) {
     if (f.key !== g) { g = f.key; lines.push('g ' + String(g || 'part').replace(/\./g, '_')); }
+    const pm = f.look && f.look.paint ? 'paint_' + hex6(f.look.paint) : 'ship_texture'; if (opts.mtl && pm !== mat) { mat = pm; lines.push('usemtl ' + pm); }
     const a = f.i.map((vi, k) => `${vi + 1}/${t + k + 1}`); t += 3;
     lines.push('f ' + a.join(' '));
   }
@@ -809,5 +850,5 @@ function toFBX(model, ship, opts) {
   return cat(out);
 }
 
-return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, gameShip, typespec, toOBJ, toFBX, fileName, clone };
+return { MIRROR_STEP, wingToBody, bodyToWing, wingBlock, bodyBlock, fieldValue, setField, cloneFor, DASH, DASH_DEFAULT, hasDash, capSection, mergeSections, bevelSection, validate, faceUV, joinBodies, addPrimitive, removeSection, dupSection, dupRun, movePoint, evalExpr, cutSegment, shiftBodyX, bakeBody, normalizeMirror, parentOf, childrenOf, descendants, withDescendants, setParent, clearParent, rotateOffsets, scaleOffsets, factors, groupNames, freeGroup, group, ungroup, renameGroup, members, expand, isMirrored, mirrorBody, separate, setMirror, array, BASICS, STATS, pairOf, weaponStats, SECTION, sectionFields, getAt, setAt, moveSection, scaleSection, GROUPS, parts, partOf, split, getIn, setIn, delIn, move, rotate, scaleBy, add, duplicate, remove, rename, FIELDS, DEFAULT_LASER, parseField, fmtField, modCode, gameShip, typespec, LOOKS, lookOf, setLook, segments, toMTL, toOBJ, toFBX, fileName, clone };
 });
