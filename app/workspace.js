@@ -817,7 +817,7 @@ const Workspace = (() => {
         if (f.t === 'pair') return pairRow(f.l, f.k, v);
         if (f.t === 'bool') return `<label class="fld chk wide"><input type="checkbox" data-k="${f.k}" data-t="bool" ${v ? 'checked' : ''}><span>${f.l}</span></label>`;
         return `<div class="fld ${f.wide ? 'wide' : ''}"><label class="lbl"><span>${f.l}${f.u ? ' (' + f.u + ')' : ''}</span><input type="text" data-k="${f.k}" data-t="${f.t}" value="${esc(E.fmtField(f.t, v))}" autocomplete="off" spellcheck="false"></label>${f.k === 'texture' ? '<div class="texrow" data-tex="texture"></div>' : ''}</div>`;
-      }).join('') + '</div>' + (sec.h === 'Location' && kind === 'body' && src.vertical ? '<p class="note dim">Vertical body: these boxes follow the 3D view (X sideways, Y along the ship, Z up). The code keeps the game\'s numbers: its offset y runs up and its z runs backwards.</p>' : '') + (sec.h === 'Cannon' ? '<p class="note dim">Type 1 is a stream: light shots, one after the other. Type 2 is a pulse: a single heavy shot, and the energy bar of the game lights up when it is ready.</p>' : '');
+      }).join('') + '</div>' + (sec.looks ? looksHtml(id, src) : '') + (sec.h === 'Location' && kind === 'body' && src.vertical ? '<p class="note dim">Vertical body: these boxes follow the 3D view (X sideways, Y along the ship, Z up). The code keeps the game\'s numbers: its offset y runs up and its z runs backwards.</p>' : '') + (sec.h === 'Cannon' ? '<p class="note dim">Type 1 is a stream: light shots, one after the other. Type 2 is a pulse: a single heavy shot, and the energy bar of the game lights up when it is ready.</p>' : '');
     }
     if (id && !secOn) html += `<h3>Scale</h3><div class="row scalerow"><label>All<input type="text" id="scaleIn" value="1" autocomplete="off"></label><label>X<input type="text" id="scX" value="1" autocomplete="off"></label><label>Y<input type="text" id="scY" value="1" autocomplete="off"></label><label>Z<input type="text" id="scZ" value="1" autocomplete="off"></label><button type="button" id="scaleGo" title="Multiply the size of the selected parts (S)">Apply ×</button></div>
       <p class="note dim">X is across (width), Y along the ship (length), Z up (height). The factors multiply: All × the axis. On the 3D view, press S then X / Y / Z, or drag a handle, to scale one axis only.</p>`;
@@ -884,6 +884,25 @@ const Workspace = (() => {
     const id = active(), v = E.getIn(id ? E.partOf(ship, id) : ship, 'texture'), list = texList(v);
     row.innerHTML = list.map((n, i) => `<span class="tex" data-i="${i}" role="button" tabindex="0" title="Texture ${n}: click to change"><span class="sw" style="${swStyle(n, 64, 16)}"></span><b>${n}</b><i data-del="${i}" title="Remove" aria-label="Remove texture ${n}">×</i></span>`).join('') + '<button type="button" class="tex add" data-add title="Add a texture for the next section">+</button>';
   }
+  // colour, glow and zone: one chip for the whole part and one for every segment (the strip between two sections)
+  const LOOKS = [['color', 'Color', 'Exact color: it hides the texture'], ['glow', 'Glow', 'Color of the lights (textures 10, 11, 16, 17, 18)'], ['zone', 'Zone', 'What the surface is']], MOST = 24;
+  const hexOf = v => { const c = ShipModel.rgb(v); return c ? '#' + c.map(x => x.toString(16).padStart(2, '0')).join('') : ''; };
+  function looksHtml(id, src) {
+    const n = E.segments(ship, id); if (!n) return '';
+    return '<div class="grid">' + LOOKS.map(([k, label, tip]) => {
+      const vals = Array.from({ length: Math.min(n, MOST) }, (_, i) => E.lookOf(src, k, i)), same = vals.every(v => v === vals[0]);
+      const chip = (i, v) => {
+        const who = i < 0 ? 'All' : String(i), name = i < 0 ? 'All segments' : 'Segment ' + i;
+        if (k === 'zone') return `<label class="lk"><b>${who}</b><select data-look="zone" data-i="${i}" aria-label="${name}"><option value="">–</option>${ShipModel.ZONES.map(z => `<option value="${z}" ${v === z ? 'selected' : ''}>${z}</option>`).join('')}</select></label>`;
+        const hex = hexOf(v); return `<span class="lk"><b>${who}</b><label class="lkc ${hex ? '' : 'none'}" title="${name}${hex ? ': ' + hex : ''}"><input type="color" data-look="${k}" data-i="${i}" value="${hex || '#ffffff'}" aria-label="${name}"></label>${hex ? `<button type="button" class="lkx" data-lookdel="${k}" data-i="${i}" title="No color" aria-label="No color">×</button>` : ''}</span>`;
+      };
+      return `<div class="fld wide lookrow"><span title="${tip}">${label}</span><div class="lks">${chip(-1, same ? vals[0] : null)}${n > 1 ? vals.map((v, i) => chip(i, v)).join('') : ''}</div></div>`;
+    }).join('') + '</div><p class="note dim">Number 0 is the first segment (the nose, or the inner end of a wing). Color wins over livery, livery over texture; -1 in Livery keeps the texture.</p>';
+  }
+  function setLookAt(k, i, v) {
+    const id = active(), kind = kindOf(id);
+    mutate(s => { for (const t of sel.filter(x => kindOf(x) === kind)) { const n = E.segments(s, t); E.setLook(E.partOf(s, t), k, i < 0 ? Array.from({ length: n }, (_, j) => j) : [i], v, n); } });
+  }
   let pop = null;
   const peek = on => { if (texPeek !== on) { texPeek = on; viewer.redraw(); } };
   function closePick() { peek(false); if (pop) { pop.remove(); pop = null; document.removeEventListener('pointerdown', outside, true); } }
@@ -913,12 +932,13 @@ const Workspace = (() => {
   }
   function bindProps() {
     const box = $('props');
-    box.addEventListener('mouseover', e => { if (e.target.closest('.texrow, input[data-k="texture"], input[data-sk="texture"]')) peek(true); });      // while you work on a texture the selection does not cover it
-    box.addEventListener('mouseout', e => { if (!pop && e.target.closest('.texrow, input[data-k="texture"], input[data-sk="texture"]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.texrow'))) peek(false); });
+    box.addEventListener('mouseover', e => { if (e.target.closest('.texrow, .lookrow, input[data-k="texture"], input[data-sk="texture"]')) peek(true); });      // while you work on a texture the selection does not cover it
+    box.addEventListener('mouseout', e => { if (!pop && e.target.closest('.texrow, .lookrow, input[data-k="texture"], input[data-sk="texture"]') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.texrow, .lookrow'))) peek(false); });
     box.addEventListener('focusin', e => { if (e.target.matches('input[data-k="texture"], input[data-sk="texture"]')) peek(true); });
     box.addEventListener('focusout', e => { if (!pop && e.target.matches('input[data-k="texture"], input[data-sk="texture"]')) peek(false); });
     box.addEventListener('change', e => {
       const t = e.target;
+      if (t.dataset.look) { setLookAt(t.dataset.look, +t.dataset.i, t.value || null); return; }
       if (t.id === 'mirrorOn') { const on = t.checked, ids2 = sel.filter(i => E.partOf(ship, i) && ['bodies', 'wings'].includes(E.split(i)[0])); let movedN = 0; mutate(s => { let n = 0; for (const i of ids2) { const r = E.setMirror(s, i, on); if (r) n++; if (r === 'moved') movedN++; } if (!n) { api.status(ids2.some(i => E.split(i)[0] === 'wings') ? 'The game always mirrors a wing and cannot make a single one. For a one-sided shape use a body.' : on ? 'Nothing to mirror: the body sits on the middle line. Move it sideways first.' : 'Nothing changed.'); return false; } }); if (movedN) viewer.toast(`${movedN > 1 ? movedN + ' bodies were' : 'The body was'} on the middle line: mirrored in place: both halves lie on top of each other (Location X ${E.MIRROR_STEP}, because the game mirrors only a body that is not exactly on the middle line)`); return; }
       if (t.dataset.toggle) {
         const k = t.dataset.toggle, on = t.checked, ids2 = sel.filter(i => kindOf(i) === 'body');
@@ -967,6 +987,7 @@ const Workspace = (() => {
     box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-face]')) { e.preventDefault(); faceAct(e); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tex[data-i]')) { e.preventDefault(); texAct(e); } });
     box.addEventListener('click', e => {
       if (faceAct(e) || texAct(e)) return;
+      const ld = e.target.closest('[data-lookdel]'); if (ld) { setLookAt(ld.dataset.lookdel, +ld.dataset.i, null); return; }
       if (e.target.closest('.pname')) { renameInProps(active()); return; }
       if (e.target.id === 'sepBtn') { separateSel(); return; }
       if (e.target.id === 'w2bBtn') { wingToBodySel(); return; }
@@ -1847,7 +1868,7 @@ const Workspace = (() => {
         case 'fbx': save(E.toFBX(ShipModel.build(s), s, { tile: ShipTextures.tile }), E.fileName(s, '.fbx'), 'application/octet-stream'); break;
         case 'texmap': texMap(blob => save(blob, E.fileName(s, '_texture.png'))); break;
         case 'objtex': {                                                              // the model, its material and the texture sheet: three files that belong together
-          const obj = E.toOBJ(ShipModel.build(s), s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), mtl = `# Starblast Ship Studio\nnewmtl ship_texture\nKa 1 1 1\nKd 1 1 1\nd 1\nmap_Kd ${E.fileName(s, '_texture.png')}\n`;
+          const mo = ShipModel.build(s), obj = E.toOBJ(mo, s, { tile: ShipTextures.tile, mtl: E.fileName(s, '.mtl') }), mtl = E.toMTL(mo, E.fileName(s, '_texture.png'));
           save(obj, E.fileName(s, '.obj'), 'text/plain'); setTimeout(() => save(mtl, E.fileName(s, '.mtl'), 'text/plain'), 350); setTimeout(() => texMap(blob => save(blob, E.fileName(s, '_texture.png'))), 700);
           api.status('Saved 3 files: the OBJ, its MTL and the texture PNG. Keep them in one folder; the UVs point into the 8 × 8 texture sheet.'); break;
         }
