@@ -67,12 +67,22 @@
     for (let i = at + name.length + 1; i < Math.min(text.length, at + 20000); i++) { if (text[i] === '{') depth++; else if (text[i] === '}' && --depth === 0) return text.slice(at + name.length + 1, i + 1); }
     throw new Error(name + ' has no end');
   }
-  // small shapes of our own, used when the game's page cannot be read
-  const zero = n => new Array(n).fill(0), tube = (y, width, height, texture, x = 0) => ({ section_segments: 8, offset: { x, y: 0, z: 0 }, position: { x: zero(y.length), y, z: zero(y.length) }, width, height, texture });
+  /* ----- shapes of our own after the looks of the game's pods: seen until the game's page is read, and when it cannot be ----- */
+  // a body: rings [y, half width, half height, z] from front to back; sides: how many, or the angles of a cross-section with cut corners
+  const CUT = [35, 55, 125, 145, 215, 235, 305, 325, 395];
+  const rings = (sides, line, texture, more) => ({ section_segments: sides, offset: { x: 0, y: 0, z: 0 }, position: { x: line.map(() => 0), y: line.map(q => q[0]), z: line.map(q => q[3] || 0) }, width: line.map(q => q[1]), height: line.map(q => q[2]), texture, ...more });
+  const wing = (offset, length, width, angle, sweep, bump, texture) => ({ doubleside: true, offset: { x: 0, y: 0, z: 0, ...offset }, length, width, angle: length.map(() => angle), position: sweep, bump, texture });
+  const BARREL = [4, 63, 1, 1, 1, 4];
   const plain = {
-    attack: { name: 'Attack pod', bodies: { main: tube([-70, -20, 30, 50], [2, 26, 30, 10], [2, 14, 18, 8], [4, 63, 3]) } },
-    defense: { name: 'Defense pod', bodies: { main: tube([-35, -30, 10, 25], [50, 62, 40, 10], [6, 12, 16, 8], [4, 63, 3]) } },
-    mining: { name: 'Mining pod', bodies: { main: tube([-65, -40, -38, 25, 45], [6, 14, 40, 44, 16], [6, 14, 34, 38, 14], [4, 17, 3, 63]) } },
+    // a flat wedge with a gun on its nose and short, broad wings
+    attack: { name: 'Attack pod', bodies: { hull: rings(CUT, [[-50, 0, 0], [-49, 10, 5], [0, 50, 20], [25, 50, 15], [50, 20, 15], [41, 0, 0]], [1, 1, 4, 3, 17]), gun: rings(8, [[-60, 0, 0], [-69, 10, 10], [-30, 15, 15], [0, 10, 18, 5], [30, 15, 15, 5], [36, 10, 10], [40, 0, 0]], BARREL) },
+      wings: { side: wing({ z: -5 }, [60], [80, 30], 0, [0, 20], { position: 30, size: 20 }, [63]) } },
+    // a shield of plates in front of a small body, with a nozzle on each side
+    defense: { name: 'Defense pod', bodies: { hull: rings(CUT, [[0, 50, 15], [25, 50, 10], [50, 20, 10], [41, 0, 0]], [3, 3, 17]), side: rings(6, [[-25, 0, 0], [-20, 10, 10], [0, 15, 15], [1, 10, 18], [20, 7, 15], [30, 6, 10], [35, 0, 0]], BARREL, { offset: { x: 40, y: 0, z: 0 } }) },
+      wings: { plate: wing({}, [60, 20], [40, 35, 25], 0, [0, 10, 20], { position: 0, size: 80 }, [1, 63]) } },
+    // a ball with a drill gun through it, four claws and two small wings
+    mining: { name: 'Mining pod', bodies: { ball: rings(8, Array.from({ length: 7 }, (_, k) => { const a = Math.PI * k / 6, r = k % 6 ? 50 * Math.sin(a) : 0; return [-50 * Math.cos(a), r, r]; }), [1, 3, 1, 12, 4]), gun: rings(8, [[-50, 0, 0], [-60, 10, 10], [-30, 15, 15], [0, 10, 10], [30, 15, 15], [55, 10, 10], [60, 0, 0]], BARREL) },
+      wings: { upper: wing({ y: 30 }, [50, 10], [20, 30, 20], 45, [0, 0, 0], { position: 30, size: 20 }, [63, 63]), lower: wing({ y: 30 }, [50, 10], [20, 30, 16], -45, [0, 0, 0], { position: 30, size: 20 }, [63, 63]), side: wing({ x: 35 }, [20], [50, 30], 0, [0, 0], { position: 30, size: 40 }, [3]) } },
   };
   return { TYPES, SCALE, SEE, GUARD, make, place, look, step, shoot, volley, nearest, body, find, plain };
 });
@@ -84,12 +94,13 @@ if (typeof document !== 'undefined') window.StudioPods = (function () {
   const page = () => text || (text = fetch(PAGE, { credentials: 'omit' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).catch(e => { text = null; throw e; }));
   const build = o => ShipModel.build({ ...o, size: PodCore.SCALE, specs: undefined });
   const model = type => built[type] || (built[type] = build(PodCore.plain[type]));
-  // run: runs a piece of code away from the page (the worker that also runs pasted ship code). -> true when the models are those of the game; without a connection the next call tries again
+  // run: runs a piece of code away from the page (the worker that also runs pasted ship code). What could be read takes the place of our own shapes, pod by pod. -> true when all of them are those of the
+  // game; without a connection the next call tries again
   function load(run) {
     if (!asked) asked = page().then(text => {
-      const parts = Object.entries(PodCore.TYPES).map(([k, t]) => k + ': ' + PodCore.find(text, t.look));
-      return run('const deg = { DEG2RAD: Math.PI / 180, RAD2DEG: 180 / Math.PI }, THREE = { Math: deg, MathUtils: deg }; return { ' + parts.join(', ') + ' };');
-    }).then(o => { const out = {}; for (const k in PodCore.TYPES) { out[k] = build(o[k]); if (!out[k].faces.length) throw new Error('empty model'); } Object.assign(built, out); return true; }).catch(() => { asked = null; return false; });
+      const parts = []; for (const [k, t] of Object.entries(PodCore.TYPES)) try { parts.push('(() => { try { return { ' + k + ': ' + PodCore.find(text, t.look) + ' }; } catch (e) { return {}; } })()'); } catch (e) { /* not in the page: our shape stays */ }
+      return run('const deg = { DEG2RAD: Math.PI / 180, RAD2DEG: 180 / Math.PI }, THREE = { Math: deg, MathUtils: deg }; return Object.assign({}, ' + parts.join(', ') + ');');
+    }).then(o => { let n = 0; for (const k in PodCore.TYPES) try { const m = build(o[k]); if (m.faces.length) { built[k] = m; n++; } } catch (e) { /* this one keeps our shape */ } return n === Object.keys(PodCore.TYPES).length; }).catch(() => { asked = null; return false; });
     return asked;
   }
   return { load, model, page };
