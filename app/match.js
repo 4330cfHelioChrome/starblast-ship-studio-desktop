@@ -109,7 +109,7 @@
     let Z = null; const mod = X.is(set.mode); if (mod) set.map = script.fields[0].n;      // Z: the rules of a mod, or null
     const N = set.map, full = 10 * N, half = full / 2, team = set.mode === 'team', kits = new Map(), low = ships.length ? ships[0].level : 1, by = new Map(ships.map(s => [s.code, s]));
     if (!ships.length) throw new Error('The series has no ship to fly');
-    const M = { set, tick: 0, ships: [], shots: [], gems: [], arms: [], loot: [], stations: [], fx: { sparks: [], lights: [], notes: [], news: [], gave: [], rips: [] }, eye: null, over: null, calm: false, final: 0, me: null, full, half, build, by };
+    const M = { set, tick: 0, ships: [], shots: [], gems: [], arms: [], loot: [], stations: [], fx: { sparks: [], lights: [], notes: [], news: [], gave: [], rips: [], wins: [] }, eye: null, over: null, calm: false, final: 0, me: null, full, half, build, by };
     const d1 = v => v - full * Math.round(v / full), near = (v, ref) => ref + d1(v - ref), far = (a, b) => Math.hypot(d1(a.x - b.x), d1(a.y - b.y)); Object.assign(M, { d1, near, far });
 
     /* the asteroids: one square of 10 x 10 units each, worked out once from the number of the pattern */
@@ -315,21 +315,26 @@
 
     /* ----- damage ----- */
     function drop(n, s, edge, wide, from) { const L = G.drop(n, s, edge, wide, clear, rnd); for (const g of L) g.from = from; M.gems.push(...L); }
-    function spill(o, all) { if (mod) { o.owed = 0; return; } if (o.owed < 1 || !all && M.tick % G.BEAT) return; const n = all ? Math.round(o.owed) : Math.floor(o.owed), me = shape(o); o.owed = all ? 0 : o.owed - n; drop(n, o.s, a => A.radius(me, a), me.reach, o); }
+    function spill(o, all) { if (o.owed < 1 || !all && M.tick % G.BEAT) return; const n = all ? Math.round(o.owed) : Math.floor(o.owed), me = shape(o); o.owed = all ? 0 : o.owed - n; drop(n, o.s, a => A.radius(me, a), me.reach, o); }
     // h: where it was hit; quiet: without the highlight of the shield
     function wound(o, damage, by2, h, quiet) {
       if (!open(o) || !(damage > 0)) return; if (by2 && !(by2 !== o && allied(o, by2) && !sore(o, by2, damage))) { o.hitBy = by2; o.hitAt = M.tick; } const before = o.shield, w = G.hit(o, damage); o.owed += w.lost;
       if (o === M.me && before >= 1 && o.shield < 1 && !w.dead && !(M.tick - o.warned <= 5 * TICK)) { o.warned = M.tick; M.fx.warn = true; }
       if (h && before <= damage && !quiet) burnAt(h, damage); if (w.dead) die(o, M.tick - o.hitAt < 10 * TICK ? o.hitBy : null); else if (w.soaked === 1 && !quiet) o.glint = C.GLINT;
     }
+    // a destroyed ship leaves more than it had: a quarter of what its stats cost in gems and a fiftieth of its points (in a mod, what its kills would be worth), at most two full cargos (our own rule)
+    function bounty(o) { const points = mod ? 10 * o.level * o.level * o.kills : o.score; return Math.min(2 * o.cargo, Math.round(.25 * priceOf(o) * o.ups.reduce((a, b) => a + b, 0) + .02 * points)); }
+    // the points the player just got for a destroyed ship stand where it was
+    const won = (o, n) => { if (n > 0 && o !== M.me) M.fx.wins.push({ n: Math.round(n), x: o.s.x, y: o.s.y, age: 0 }); };
     function die(o, killer, whole) {
       spill(o, true); if (o.gems >= 1) { o.owed = o.gems; o.gems = 0; spill(o, true); } for (const p of o.pods) { if (rnd() < .5) { const a = rnd() * TAU; M.loot.push({ type: p.type, x: p.x, y: p.y, vx: .3 * o.s.vx + .08 * Math.cos(a), vy: .3 * o.s.vy + .08 * Math.sin(a), r: a, age: 0 }); } else boom(p.x, p.y, 1.2); } o.pods = []; o.ammo = {}; o.arm2 = null;       // rockets, missiles, torpedoes and mines are lost, the credits stay; each pod has an even chance to be left behind for whoever takes it
+      if (killer && killer !== o && !whole) { o.owed = bounty(o); spill(o, true); }
       o.deaths++; o.dock = null; o.down = GONE; o.glint = 0; o.queue = []; o.shopping = false; o.order = null; boom(o.s.x, o.s.y, clamp(o.hull.reach, 1.5, 7)); if (seen(o.s.x, o.s.y)) M.fx.rips.push({ name: o.call, model: o.model, x: o.s.x, y: o.s.y, age: 0 }); Object.assign(o.s, { vx: 0, vy: 0, dash: false });
       if (Z) {                                                  // the mod decides what it is worth and when the ship is back
-        if (killer && killer !== o) { killer.kills++; if (killer === M.me) news('You destroyed {0}', o.call); else if (o === M.me) news('{0} destroyed you', killer.call); } else if (o === M.me) news('Your ship was destroyed'); o.gems = 0; o.down = Z.died(o, killer) || GONE; return;
+        if (killer && killer !== o) { killer.kills++; if (killer === M.me) news('You destroyed {0}', o.call); else if (o === M.me) news('{0} destroyed you', killer.call); } else if (o === M.me) news('Your ship was destroyed'); o.gems = 0; const mine = M.me ? M.me.score : 0; o.down = Z.died(o, killer) || GONE; if (M.me) won(o, M.me.score - mine); return;
       }
       const had = o.score; if (!whole) o.score = Math.round(.5 * had);       // a destroyed ship loses half of its points, and half of those go to the one who did it (the first is HelioChrome's rule, the second an estimate)
-      if (o.pack && M.final) part(o); if (killer && killer !== o) { killer.kills++; killer.score += 10 * o.level * o.level + Math.round(.25 * had); if (killer === M.me) news('You destroyed {0}', o.call); else if (o === M.me) news('{0} destroyed you', killer.call); } else if (o === M.me && !whole) news('Your ship was destroyed');
+      if (o.pack && M.final) part(o); if (killer && killer !== o) { killer.kills++; const points = 10 * o.level * o.level + Math.round(.25 * had); killer.score += points; if (killer === M.me) won(o, points); if (killer === M.me) news('You destroyed {0}', o.call); else if (o === M.me) news('{0} destroyed you', killer.call); } else if (o === M.me && !whole) news('Your ship was destroyed');
       if (whole) return; if (M.final) { o.out = true; return; }
       if (--o.lives > 0) return; const back = o.past.pop(); if (back) { wear(o, back.code, back.ups); o.lives = livesOf(o.level); if (o === M.me) news('No lives left: back to {0}', o.name); } else o.lives = livesOf(low);
     }
@@ -410,7 +415,7 @@
         for (const o of S) {
           const l = o.hull.reach + r + G.GRAB, dx = d1(x - o.s.x), dy = d1(y - o.s.y); if (Math.abs(dx) > l || Math.abs(dy) > l) continue; const touch = Math.hypot(dx, dy) < A.radius(shape(o), Math.atan2(dy, dx)) + r + G.GRAB; if (!touch) continue;
           if (g.from === o && g.age < 4 * G.WAIT) { mine = true; continue; } if (o.gems >= o.cargo || g.only && g.only !== o && g.age < g.till) continue;
-          o.gems = Math.min(o.cargo, o.gems + g.value); o.score += g.value; g.x += near(x, o.s.x) - x; g.y += near(y, o.s.y) - y; g.by = o; if (seen(x, y)) M.fx.notes.push({ n: g.value, x: near(x, M.eye.x) - M.eye.x, y: near(y, M.eye.y) - M.eye.y, age: 0 }); break;
+          o.gems = Math.min(o.cargo, o.gems + g.value); if (!mod) o.score += g.value; g.x += near(x, o.s.x) - x; g.y += near(y, o.s.y) - y; g.by = o; if (seen(x, y)) M.fx.notes.push({ n: g.value, x: near(x, M.eye.x) - M.eye.x, y: near(y, M.eye.y) - M.eye.y, age: 0 }); break;
         }
         if (g.from && g.age > 8 && !mine) g.from = null; return true;
       }); if (M.gems.length > MOSTGEMS) M.gems.splice(0, M.gems.length - MOSTGEMS);
@@ -443,7 +448,7 @@
         if (o.pods.length) escort(o); hand(o); if (o.dock && o.stay <= 0) leave(o);
       }
       meet(); M.shots = M.shots.filter(fly); if (M.arms.length) M.arms = M.arms.filter(weapon); gems(); if (M.loot.length) M.loot = M.loot.filter(lost); end();
-      const f = M.fx; if (M.eye) { for (const q of f.sparks) q.age += 1 / TICK; f.sparks = f.sparks.filter(q => q.age < q.life); if (f.sparks.length > 1500) f.sparks.splice(0, f.sparks.length - 1500); for (const l of f.lights) l.power *= .9; f.lights = f.lights.filter(l => l.power > .02); f.notes = f.notes.filter(n => ++n.age < G.NOTE); f.rips = f.rips.filter(n => ++n.age < RIP); }
+      const f = M.fx; if (M.eye) { for (const q of f.sparks) q.age += 1 / TICK; f.sparks = f.sparks.filter(q => q.age < q.life); if (f.sparks.length > 1500) f.sparks.splice(0, f.sparks.length - 1500); for (const l of f.lights) l.power *= .9; f.lights = f.lights.filter(l => l.power > .02); f.notes = f.notes.filter(n => ++n.age < G.NOTE); f.rips = f.rips.filter(n => ++n.age < RIP); f.wins = f.wins.filter(n => ++n.age < 2 * TICK); }
     };
 
     /* ----- the bots ----- */
