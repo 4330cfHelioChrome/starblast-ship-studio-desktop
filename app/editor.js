@@ -94,9 +94,9 @@ const SCHEMA = {
   'specs.shield': ['capacity', 'reload'],
   'specs.generator': ['capacity', 'reload'],
   'specs.ship': ['mass', 'speed', 'rotation', 'acceleration'],
-  body: ['section_segments', 'offset', 'position', 'width', 'height', 'texture', 'angle', 'laser', 'propeller', 'vertical', 'tilt'],
-  wing: ['length', 'width', 'angle', 'position', 'doubleside', 'offset', 'bump', 'texture', 'vertical'],
-  torus: ['segments', 'section_segments', 'radius', 'width', 'height', 'position', 'offset', 'angle', 'texture'],
+  body: ['section_segments', 'offset', 'position', 'width', 'height', 'texture', 'livery', 'color', 'glow', 'zone', 'angle', 'laser', 'propeller', 'vertical', 'tilt'],
+  wing: ['length', 'width', 'angle', 'position', 'doubleside', 'offset', 'bump', 'texture', 'livery', 'color', 'glow', 'zone', 'vertical'],
+  torus: ['segments', 'section_segments', 'radius', 'width', 'height', 'position', 'offset', 'angle', 'texture', 'livery', 'color', 'glow', 'zone'],
   laser: ['damage', 'rate', 'type', 'speed', 'number', 'error', 'angle', 'recoil'],
   bump: ['position', 'size'],
   xyz: XYZ,
@@ -124,9 +124,20 @@ function contextKeys(path) {
 }
 const BLOCK = new Set(['specs', 'shield', 'generator', 'ship', 'bodies', 'wings', 'tori', 'laser', 'bump', 'offset', 'position']);   // keys whose value is a nested block
 
+// Inside `zone: '...'` (one value or a list): the names of the zones
+const ZONES = ['hull', 'trim', 'accent', 'glass', 'metal', 'gun', 'nozzle'];
+function suggestZone(text, pos, before, force) {
+  const m = /^\s*zone\s*:.*?(['"]?)([A-Za-z]*)$/.exec(before); if (!m) return null;
+  const word = m[2], quoted = (before.slice(before.indexOf(':')).match(/['"]/g) || []).length % 2 === 1;
+  if (!quoted && !force && !word) return null;
+  const items = ZONES.filter(z => z.startsWith(word.toLowerCase()) && z !== word).map(z => ({ label: z, insert: quoted ? z : `'${z}'` }));
+  return items.length ? { from: pos - word.length, to: pos, items } : null;
+}
+
 // What can be typed at the caret? {from, to, items:[{label, insert}]} or null. `force` (Ctrl+Space) also offers a list on an empty word.
 function suggest(text, pos, force) {
   const ls = lineStart(text, pos), before = text.slice(ls, pos);
+  if (/^\s*zone\s*:/.test(before)) return suggestZone(text, pos, before, force);
   const m = /([A-Za-z_$][\w$]*)$/.exec(before), word = m ? m[1] : '';
   if (!word && !force) return null;
   if (before.slice(0, before.length - word.length).trim() !== '') return null;        // only at the start of a line (after the indentation)
