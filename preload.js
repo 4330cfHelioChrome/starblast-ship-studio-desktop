@@ -15,7 +15,17 @@ const { ipcRenderer, webUtils, contextBridge } = require('electron');
   });
 })();
 
+// ---------- the AI button of the top bar: how to connect an AI (MCP). Its dot lights when an AI has shown a ship in this window ----------
+function aiButton() {
+  const after = document.getElementById('saveBtn'); if (!after) return;
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'aiBtn'; b.className = 'dbtn ghost'; b.title = 'Build ships with an AI (MCP)'; b.append('AI', document.createElement('i'));
+  b.onclick = () => ipcRenderer.send('ai:connect'); after.after(b);
+  ipcRenderer.on('ai:seen', () => b.classList.add('on'));
+}
+window.addEventListener('DOMContentLoaded', aiButton);
+
 const CSS = `
+  #aiBtn { border-color: var(--text, #e8eaee); font-weight: 700; } #aiBtn i { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: #3a414c; } #aiBtn.on i { background: #6fcf6f; }
   header.mast h1, header.mast .mastr, .sitelink, .installbtn { display: none !important; }
   .dropmark { position: fixed; inset: 0; z-index: 99999; display: none; align-items: center; justify-content: center; background: rgba(14,16,20,.82);
     color: #e8eaee; font: 600 20px/1.4 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: .06em; border: 2px dashed #6c7686; margin: 14px; pointer-events: none; }
