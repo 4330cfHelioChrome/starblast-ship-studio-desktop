@@ -7,7 +7,7 @@ const Workspace = (() => {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let api = null, viewer = null;
   let ship = null;                                   // the ship as last read from the code
-  let multiOn = false, secOn = false, cut = null, hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
+  let multiOn = false, secOn = false, cut = null, hlMode = 'edges', texPeek = false, cHover = null, gridOn = true, axesOn = true, hitOn = true, lineOn = true, gHover = null, snapOn = false, snapStep = 5, kindsOff = new Set(), xrayOn = false, lastSub = null, altHeld = false, hoverSec = null, pendingSub = null, subSel = null, sel = [], hidden = new Set(), hover = null, pendingSel = null, tool = 'select', op = null, mouse = null, filter = '';
   let toggleSnap = () => {};
   let hist = [], fut = [], lastKey = '';
 
@@ -1209,6 +1209,22 @@ const Workspace = (() => {
     g.restore();
     g.save(); g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(200,210,230,.55)'; g.fillText(`${step} ${real ? 'map ' : ''}unit${step === 1 ? '' : 's'} per cell${snapOn ? ' (snap)' : ''}${viewer.isOrtho() ? ' · orthographic' + (others ? ' · ' + others[0].toUpperCase() + others[1].toUpperCase() + ' plane' : '') : ''}`, 10, h - 8); g.restore();
   }
+  // The hitbox as the game has it: 50 points round the ship, seen from above (every second one of FlightCore.outline), at the height of the code's origin
+  const shapes = new WeakMap(), shapeOf = m => { let q = shapes.get(m); if (!q) shapes.set(m, q = FlightCore.outline(m)); return q; };
+  function drawHitbox(g, proj, m) {
+    if (!m.faces.length) return; const k = m.unit || 2, N = 100, P = []; shapeOf(m).radii.forEach((r, i) => { if (i % 2) return; const a = 2 * Math.PI * i / N; P.push(proj([-r * Math.cos(a) / k, -r * Math.sin(a) / k, 0])); });
+    if (P.some(p => !(p.w > 0))) return; g.save(); g.lineJoin = 'round'; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.fillStyle = 'rgba(255, 255, 255, .09)'; g.fill(); g.strokeStyle = 'rgba(255, 255, 255, .9)'; g.lineWidth = 1.3; g.stroke(); g.restore();
+  }
+  // Where the lasers leave the ship (a square) and which way each shot of a volley flies (a line), in the color opposite to that of the ship
+  function drawLasers(g, proj, m) {
+    if (!m.guns || !m.guns.length) return; const tone = `hsl(${(viewer.hue() + 180) % 360}, 100%, 65%)`, l = 1.15 * shapeOf(m).reach / (m.unit || 2); g.save(); g.strokeStyle = g.fillStyle = tone; g.lineWidth = 1.5;
+    for (const q of m.guns) {
+      const a = proj(q.p); if (!(a.w > 0)) continue; const V = FlightCore.volley(q, m.unit).shots, turns = new Set(V.map(s => s.turn)); g.globalAlpha = turns.size > 6 ? .6 : 1; g.beginPath();
+      for (const t of turns) { const c = Math.cos(t * Math.PI / 180), n = Math.sin(t * Math.PI / 180), b = proj([q.p[0] + l * (q.d[0] * c - q.d[1] * n), q.p[1] + l * (q.d[0] * n + q.d[1] * c), q.p[2]]); if (b.w > 0) { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); } }
+      g.stroke(); g.globalAlpha = 1; g.fillRect(a.x - 3.5, a.y - 3.5, 7, 7);
+    }
+    g.restore();
+  }
   function drawAxes(g, w, h, m) {
     const act = activeAxes(), o0 = viewer.toScreen([0, 0, 0]);
     g.save(); g.lineCap = 'round'; g.font = '11px system-ui, sans-serif';
@@ -1287,6 +1303,8 @@ const Workspace = (() => {
     if (gridOn) drawGrid(g, w, h, proj, m);
     if (window.StudioFlight) StudioFlight.drawSizes(g, proj);                        // Real size: length and width
     if (cut) drawCut(g, proj);
+    if (hitOn) drawHitbox(g, proj, m);
+    if (lineOn) drawLasers(g, proj, m);
     if (axesOn || activeAxes().length) drawAxes(g, w, h, m);
     const paint = (keys, fill, stroke, lw) => {                                    // the faces of these parts as one path: one fill and one stroke (not one per face)
       g.lineJoin = 'round'; g.beginPath();
@@ -1884,6 +1902,8 @@ const Workspace = (() => {
     try { axesOn = localStorage.getItem('ship-studio:axes') !== '0'; } catch (e) {}
     $('axesBtn').setAttribute('aria-pressed', String(axesOn));
     $('axesBtn').onclick = () => { axesOn = !axesOn; $('axesBtn').setAttribute('aria-pressed', String(axesOn)); try { localStorage.setItem('ship-studio:axes', axesOn ? '1' : '0'); } catch (e) {} viewer.redraw(); };
+    const show = (id, key, get, set) => { try { set(localStorage.getItem(key) !== '0'); } catch (e) {} const b = $(id), mark = () => b.setAttribute('aria-pressed', String(get())); mark(); b.onclick = () => { set(!get()); mark(); try { localStorage.setItem(key, get() ? '1' : '0'); } catch (e) {} viewer.redraw(); }; };
+    show('hitBtn', 'ship-studio:hitbox', () => hitOn, v => { hitOn = v; }); show('lineBtn', 'ship-studio:lasers', () => lineOn, v => { lineOn = v; });
     const setSnap = on => { snapOn = on; $('snapBtn').setAttribute('aria-pressed', String(on)); try { localStorage.setItem('ship-studio:snap', on ? '1' : '0'); } catch (e) {} viewer.redraw(); viewer.toast(on ? `Snap on: move ${snapStep} units, turn 5°, scale 0.1 (hold Ctrl to switch)` : 'Snap off (hold Ctrl to snap)'); };
     $('snapBtn').onclick = () => setSnap(!snapOn); toggleSnap = () => setSnap(!snapOn);
     $('snapStep').onchange = e => { snapStep = Number(e.target.value) || 5; viewer.redraw(); try { localStorage.setItem('ship-studio:snapstep', String(snapStep)); } catch (er) {} };
