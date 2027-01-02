@@ -77,6 +77,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
   // a ship on the radar: a cross in its colour; your own in the middle
   function blip(g, x, y, r, color) { g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.strokeStyle = 'rgba(0, 0, 0, .7)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = color; g.lineWidth = 2; g.stroke(); }
+  // what the free camera sees: half its height as a part of the radar's half width, and its width per height
+  function frame(g, w, half, wide) { const v = w / 2 * half; g.strokeStyle = 'rgba(255, 255, 255, .8)'; g.lineWidth = 1; g.strokeRect(w / 2 - v * wide, w / 2 - v, 2 * v * wide, 2 * v); }
   function here(g, w, unit) { const c = w / 2, r = 1.1 * unit, q = .36 * unit; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 3; g.beginPath(); g.rect(c - r, c - q, 2 * r, 2 * q); g.rect(c - q, c - r, 2 * q, 2 * r); g.fill(); g.shadowBlur = 0; }
   // Where a ship was destroyed, for five seconds: a skull, R.I.P and its name. Places, size (12 units) and fading are those of the game; the drawing is ours. It lies below the ships
   function stone(r) {
@@ -111,5 +113,5 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   // the points for a destroyed ship, large and white where it was, rising and fading. o: { n, x, y, t: 0 to 1, small }
   function points(g, o) { g.save(); g.font = `800 ${o.small ? 24 : 34}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 6; g.globalAlpha = Math.max(0, Math.min(1, 2 * (1 - o.t))); g.fillText('+' + o.n, o.x, o.y - 30 * o.t); g.restore(); }
   const STATS = [['Capacity', 'shield', 'sh'], ['Regen', 'shieldUp', 'sh'], ['Capacity', 'bolt', 'en'], ['Regen', 'boltUp', 'en'], ['Damage', 'burst', 'la'], ['Speed', 'beams', 'la'], ['Speed', 'thrust', 'fl'], ['Agility', 'turn', 'fl']];       // the eight upgrades in the order of their keys: short name, picture, color
-  return { FONT, ART, SIGNS, STATS, art, draw2, shade, canvas, words, bubble, plate, field, blip, here, stone, status, fill, count, outline, points };
+  return { FONT, ART, SIGNS, STATS, art, draw2, shade, canvas, words, bubble, plate, field, blip, here, frame, stone, status, fill, count, outline, points };
 })();
