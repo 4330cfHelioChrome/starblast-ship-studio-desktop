@@ -154,7 +154,8 @@
   const plain = r => { const V = [[0, 0, .35 * r], [0, 0, -.35 * r]]; for (let k = 0; k < 6; k++) V.push([-r * Math.cos(k * Math.PI / 3), r * Math.sin(k * Math.PI / 3), 0]); return { vertices: V, uv: [], normals: [], unit: 1, faces: [0, 1, 2, 3, 4, 5].flatMap(k => [{ i: [0, 2 + k, 2 + (k + 1) % 6] }, { i: [1, 2 + (k + 1) % 6, 2 + k] }]) }; };
   // where the models are read from, and how large the plain shape of each type is
   const HOME = 'https://starblast.data.neuronality.com/models/aliens/', WIDE = { 10: 6, 11: 8, 12: 15, 13: 4, 14: 5, 15: 7, 16: 6, 17: 9, 18: 3, 19: 9, 20: 32 };
-  return { HOME, WIDE, TYPES, MOST, levels, stats, colour, make, grown, heading, body, size, radius, step, lead, shoot, look, struck, wound, remains, ram, graze, ring, parse, plain };
+  const GEMS = .1;                                               // gems a destroyed alien leaves for each point of its shield (an estimate: the server of the game decides it)
+  return { HOME, WIDE, TYPES, MOST, GEMS, levels, stats, colour, make, grown, heading, body, size, radius, step, lead, shoot, look, struck, wound, remains, ram, graze, ring, parse, plain };
 });
 
 /* ---------- the page: the models, read live ---------- */
