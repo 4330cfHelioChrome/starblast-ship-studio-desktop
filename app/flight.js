@@ -522,7 +522,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function round() {                                           // both ships face each other again, whole and loaded
     const d = F.duel, put = (o, y, r) => { Object.assign(o, { s: { ...C.start(o.p), y, r }, shield: o.arm.full, gems: laden ? o.cargo : 0, owed: 0, queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), held: 0, on: 0, flame: 0, glint: 0, lit: 0 }); o.guns.forEach(q => { q.next = 0; }); };
     put(F, -D.APART / 2, Math.PI / 2); put(d, D.APART / 2, -Math.PI / 2); d.gun = D.mainGun(d.guns, up, d.p); d.brain = D.brain(level2); d.u = { aim: -Math.PI / 2, rcs: true }; F.auto = F.watch ? { brain: D.brain(level2), gun: D.mainGun(F.guns, up, F.p), sling: null, armAt: 0 } : null;
-    d.round++; d.done = false; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.loose = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
+    d.round++; d.done = false; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.loose = []; F.hurt.clear(); F.was = d.was = null; if (!(X && X.cam.on)) Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
     for (const o of [F, d]) { o.pods = []; staff(o); } podBox(); if (X) X.fresh(); score(); tell('Round ' + d.round);
   }
   function endDuel() { if (!F.duel) return; viewer.dropMesh(F.duel.model); F.duel = F.auto = null; if (F.watch) { F.watch = false; F.rate = 1; F.u = { aim: F.s.r, thrust: false, back: false, fire: false, rcs: true }; } F.down = 0; F.shield = F.arm.full; F.loose = []; F.arms = F.arms.filter(w => !w.rival); F.podShots = F.podShots.filter(q => !q.rival); staff(F); podBox(); if (X) X.fresh(); load(); placeOther(); marks(); score(); duelBox(); }
@@ -742,13 +742,13 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     for (const l of F.lights) l.power *= .9;
     F.lights = F.lights.filter(l => l.power > .02);
     F.flame += ((free && (u.thrust || s.dash) ? 1 : 0) - F.flame) * .15;
-    if (F.auto) { const e = F.duel.s, cv = viewer.canvas, w = cv.clientWidth / Math.max(1, cv.clientHeight), need = Math.max(Math.abs(e.y - s.y), Math.abs(e.x - s.x) / w) / 2 + 12, far = HIGH * Math.min(1.7, Math.max(1, .8 / w)); F.cam.x += ((s.x + e.x) / 2 - F.cam.x) * .06; F.cam.y += ((s.y + e.y) / 2 - F.cam.y) * .06; F.cam.pace = 0; F.cam.zoom += (Math.max(.8 * F.zoomTo, Math.min(2.4 * F.zoomTo, Math.atan(need / far) / (Math.PI / 8))) - F.cam.zoom) * .03; return; }       // both ships stay in the picture
+    if (X && X.cam.on) return; if (F.auto) { const e = F.duel.s, cv = viewer.canvas, w = cv.clientWidth / Math.max(1, cv.clientHeight), need = Math.max(Math.abs(e.y - s.y), Math.abs(e.x - s.x) / w) / 2 + 12, far = HIGH * Math.min(1.7, Math.max(1, .8 / w)); F.cam.x += ((s.x + e.x) / 2 - F.cam.x) * .06; F.cam.y += ((s.y + e.y) / 2 - F.cam.y) * .06; F.cam.pace = 0; F.cam.zoom += (Math.min(3, Math.max(.8 * F.zoomTo, Math.min(2.4 * F.zoomTo, Math.atan(need / far) / (Math.PI / 8))) * (X ? X.cam.scale : 1)) - F.cam.zoom) * .03; return; }       // both ships stay in the picture
     const c = C.follow(F.cam, s); c.zoom += (F.zoomTo - c.zoom) * .005;
   }
   function scene(t) {
     // the picture falls between two ticks: everything is drawn where it was at that moment, so it moves evenly on every screen
     const m = F.mix, o = F.was || { x: F.s.x, y: F.s.y, r: F.s.r, cx: F.cam.x, cy: F.cam.y }, mid = (a, b) => a + (b - a) * m, late = (1 - m) / C.TICK, then = q => ({ ...q, age: Math.max(0, q.age - late) });
-    const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfNow(), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
+    const s = { x: mid(o.x, F.s.x), y: mid(o.y, F.s.y), r: o.r + C.wrap(F.s.r - o.r) * m }, cam = X && X.cam.on ? { ...F.cam } : { x: mid(o.cx, F.cam.x), y: mid(o.cy, F.cam.y), zoom: F.cam.zoom }, cv = viewer.canvas, high = HIGH, half = halfNow(), wide = half * cv.clientWidth / Math.max(1, cv.clientHeight);
     const items = F.down ? [] : [{ model: F.model, x: s.x, y: s.y, r: s.r, k: F.model.unit, lean: F.lean, lit: F.lit, flame: F.flame * (.92 + .08 * Math.random()) }], lines = [], dots = [];
     if (F.other) items.push(F.other);
     const d = F.duel, e = d && (d.was || d.s), bars = [];
@@ -803,7 +803,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function frame(t) {
     if (!F) return; F.raf = requestAnimationFrame(frame);
     if (!viewer.canvas.clientWidth) { F.last = 0; return; }       // another tab of a narrow screen is shown: the flight waits
-    advance(t); viewer.drawStage(scene(t)); hud(t);
+    if (X) X.cam.step(F.last ? (t - F.last) / 1000 : 0); advance(t); viewer.drawStage(scene(t)); hud(t);
   }
 
   /* ----- steering: the mouse and keys of the game ----- */
@@ -824,15 +824,15 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const box = viewer.canvas.parentElement, own = e => F && e.target === viewer.canvas, eat = e => { e.preventDefault(); e.stopPropagation(); };
     const on = (type, f) => box.addEventListener(type, e => { if (own(e)) { eat(e); f(e); } }, { capture: true, passive: false });
     on('pointerdown', e => {
-      viewer.canvas.focus({ preventScroll: true }); try { viewer.canvas.setPointerCapture(e.pointerId); } catch (er) {} if (e.pointerType !== 'touch' || !circle()) aimAt(e);
+      viewer.canvas.focus({ preventScroll: true }); try { viewer.canvas.setPointerCapture(e.pointerId); } catch (er) {} if (X && F.watch) { X.cam.down(e); return; } if (e.pointerType !== 'touch' || !circle()) aimAt(e);
       if (e.pointerType === 'touch') { if ($('flightHud').classList.contains('small')) shut(); if (F.touch == null && !circle()) { F.touch = e.pointerId; F.u.thrust = true; } } else buttons(e);
     });
-    on('pointermove', e => { if (e.pointerType !== 'touch') { aimAt(e); buttons(e); } else if (e.pointerId === F.touch) aimAt(e); });
+    on('pointermove', e => { if (X && F.watch) { X.cam.move(e); return; } if (e.pointerType !== 'touch') { aimAt(e); buttons(e); } else if (e.pointerId === F.touch) aimAt(e); });
     const circle = () => $('tStick').getClientRects().length > 0;                                            // where the steering circle is shown, a finger on the view does not steer
-    const lift = e => { if (e.pointerType !== 'touch') buttons(e); else if (e.pointerId === F.touch) { F.touch = null; F.u.thrust = false; } };
+    const lift = e => { if (X && F.watch) { X.cam.up(e); return; } if (e.pointerType !== 'touch') buttons(e); else if (e.pointerId === F.touch) { F.touch = null; F.u.thrust = false; } };
     on('pointerup', lift); on('pointercancel', lift);
     for (const t of ['contextmenu', 'dblclick', 'click', 'auxclick']) on(t, () => {});
-    on('wheel', e => { F.roll += e.deltaY * (e.deltaMode ? 33 : 1); if (Math.abs(F.roll) >= 90) { nextArm(Math.sign(F.roll)); F.roll = 0; } });       // (a touchpad sends many small steps)
+    on('wheel', e => { if (X && F.watch) { X.cam.wheel(e); return; } F.roll += e.deltaY * (e.deltaMode ? 33 : 1); if (Math.abs(F.roll) >= 90) { nextArm(Math.sign(F.roll)); F.roll = 0; } });       // (a touchpad sends many small steps)
     addEventListener('blur', release);
     const typing = t => t && (t.tagName === 'INPUT' && t.type !== 'checkbox' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.closest && t.closest('dialog, .menu')));
     const HELD = { ArrowUp: ['thrust'], ArrowDown: ['back'], ' ': ['fire'] }, TURN = { ArrowLeft: 1, ArrowRight: -1 };
