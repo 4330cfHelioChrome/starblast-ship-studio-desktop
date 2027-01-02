@@ -69,7 +69,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
 
   /* ----- reading ----- */
   async function refresh(want) {
-    if (!B) return; const my = ++seq, r = await B.state(want || null);                      // want: the series the user has just chosen; else the program says which one this window shows if (my !== seq) return;
+    if (!B) return; const my = ++seq, r = await B.state(want || null);                      // want: the series the user has just chosen; else the program says which one this window shows
+    if (my !== seq) return;
     list = r.list; data = r.series; rel = data ? data.rel : null; here = r.here; all = data ? C.arrange(data.ships, data.plan) : []; draw(); if (now) now();
   }
   // every change is made by the program; its answer may hold an error
