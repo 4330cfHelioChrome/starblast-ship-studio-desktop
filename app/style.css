@@ -1123,3 +1123,10 @@ body.matching .wsbar, body.matching .statusbar { visibility: hidden; }
   .vhead .vline::-webkit-scrollbar { display: none; }
   .vhead .vline > *, .vhead .vgrp { flex: none; flex-wrap: nowrap; }
 }
+/* the bar below the picture when you only watch a match or a duel: the ship before, whom you follow, the next ship, the speed */
+.mwatch { display: none; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2; pointer-events: auto; align-items: stretch; gap: 4px; max-width: calc(100% - 16px); } .watching .mwatch { display: flex; }
+.mwatch b { box-sizing: border-box; width: 210px; min-width: 0; padding: 0 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(10, 12, 16, .8); border: 1px solid var(--line2); color: var(--text); } .flighthud .mwatch button { margin: 0; min-width: 44px; min-height: 40px; font-variant-numeric: tabular-nums; }
+.matchhud.watching:not(.small) .mwatch { left: calc((100% - var(--sw) - 8px) / 2); } .watching .fhstick, .watching .fhtouch, .matchhud.watching .mtools, .watching .mstats, .watching .mrcs kbd, .watching .fhfig { display: none; } .watching .mrcs { pointer-events: none; } .thin .mwatch b { width: auto; flex: 1 1 150px; }
+.matchdlg .mgo { justify-content: flex-end; }
+@media (max-width: 520px) { .matchdlg .dfoot { gap: 6px; } .matchdlg .mgo { width: 100%; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .matchdlg .mgo .dbtn { margin: 0; padding-left: 6px; padding-right: 6px; letter-spacing: 0; min-width: 0; } }
+@media (max-height: 480px) and (min-width: 521px) { .matchdlg .dfoot { flex-wrap: nowrap; padding-top: 6px; padding-bottom: 6px; } .matchdlg .mgo { flex-wrap: nowrap; } .matchdlg .mgo .dbtn { padding-left: 9px; padding-right: 9px; letter-spacing: 0; } }
