@@ -8,13 +8,13 @@
 <meta property="og:image" content="https://4330cfheliochrome.github.io/starblast-ship-studio/images/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml"><script>if (location.pathname.includes('/preview/')) document.querySelector('link[rel=icon]').href = 'images/favicon-preview.svg';</script>
-<link rel="stylesheet" href="style.css?v=mye0lucm"><script src="model.js?v=mye0lucm"></script><script src="parse.js?v=mye0lucm"></script><script src="textures.js?v=mye0lucm"></script><script src="livery.js?v=mye0lucm"></script><script src="editor.js?v=mye0lucm"></script><script src="ship-edit.js?v=mye0lucm"></script><script src="templates.js?v=mye0lucm"></script><script src="gif.js?v=mye0lucm"></script><script src="dock.js?v=mye0lucm"></script><script src="flight.js?v=mye0lucm"></script><script src="aliens.js?v=mye0lucm"></script><script src="pods.js?v=mye0lucm"></script><script src="duel.js?v=mye0lucm"></script><script src="arms.js?v=mye0lucm"></script><script src="gems.js?v=mye0lucm"></script>
-<script src="signs.js?v=mye0lucm"></script><script src="series.js?v=mye0lucm"></script>
-<script src="sets.js?v=mye0lucm"></script>
-<script src="mods.js?v=mye0lucm"></script>
-<script src="modes.js?v=mye0lucm"></script>
-<script src="match.js?v=mye0lucm"></script>
-<script src="match-ui.js?v=mye0lucm"></script><script src="flight-hud.js?v=mye0lucm"></script><script src="workspace.js?v=mye0lucm"></script><script src="aibuild.js?v=mye0lucm"></script><script src="ui.js?v=mye0lucm"></script><script src="lang.js?v=mye0lucm"></script><script src="i18n.js?v=mye0lucm"></script></head><body>
+<link rel="stylesheet" href="style.css?v=mye1gwek"><script src="model.js?v=mye1gwek"></script><script src="parse.js?v=mye1gwek"></script><script src="textures.js?v=mye1gwek"></script><script src="livery.js?v=mye1gwek"></script><script src="editor.js?v=mye1gwek"></script><script src="ship-edit.js?v=mye1gwek"></script><script src="templates.js?v=mye1gwek"></script><script src="gif.js?v=mye1gwek"></script><script src="dock.js?v=mye1gwek"></script><script src="flight.js?v=mye1gwek"></script><script src="aliens.js?v=mye1gwek"></script><script src="pods.js?v=mye1gwek"></script><script src="duel.js?v=mye1gwek"></script><script src="arms.js?v=mye1gwek"></script><script src="gems.js?v=mye1gwek"></script>
+<script src="signs.js?v=mye1gwek"></script><script src="series.js?v=mye1gwek"></script><script src="series-tree.js?v=mye1gwek"></script>
+<script src="sets.js?v=mye1gwek"></script>
+<script src="gamemode.js?v=mye1gwek"></script><script src="mods.js?v=mye1gwek"></script>
+<script src="modes.js?v=mye1gwek"></script>
+<script src="match.js?v=mye1gwek"></script>
+<script src="match-ui.js?v=mye1gwek"></script><script src="flight-hud.js?v=mye1gwek"></script><script src="workspace.js?v=mye1gwek"></script><script src="aibuild.js?v=mye1gwek"></script><script src="ui.js?v=mye1gwek"></script><script src="lang.js?v=mye1gwek"></script><script src="i18n.js?v=mye1gwek"></script></head><body>
 <div class="wrap">
   <header class="mast"><h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 26 25 16 20.5 6 25z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><g fill="var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="14.1" y="3.1" width="3.8" height="3.8"/><rect x="24.1" y="23.1" width="3.8" height="3.8"/><rect x="14.1" y="18.6" width="3.8" height="3.8"/><rect x="4.1" y="23.1" width="3.8" height="3.8"/></g></svg>Starblast Ship Studio</h1>
 <div class="studiobar">
@@ -27,7 +27,7 @@
     <span class="menuwrap legacy"><button type="button" class="dbtn ghost" id="exportBtn" aria-haspopup="menu" aria-expanded="false" title="Save the ship as modding code, a picture or a 3D file">Export ▾</button>
       <div id="exportMenu" class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-export="mod">Modding code (.js)</button>
-        <button type="button" role="menuitem" data-export="game">Into a game mod (Rumble, SDC …)…</button>
+        <button type="button" role="menuitem" data-export="game">Mod for a game mode (Survival, Team, SDC …)…</button>
         <button type="button" role="menuitem" data-export="png">Image (PNG)</button>
         <button type="button" role="menuitem" data-export="pngt">Image, transparent (PNG)</button>
         <button type="button" role="menuitem" data-export="objtex">3D model with textures (OBJ + MTL + PNG)</button>
@@ -1773,7 +1773,7 @@ StudioFlight.init({ series: () => (window.StudioSeries ? StudioSeries.tree() : n
 StudioSets.init({ index: indexData, live: async (set, ship) => { const r = await liveObject(set, ship); return { ...r, ship: FlightCore.sized(r.ship, ShipModel.build) }; } });
 const modScript = async f => { const r = await fetch(PMGL_URL + f); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };           // a mod as text: it is never run
 StudioMatch.init({ script: modScript, viewer, front: () => pane('model'), run: runEditorCode, own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship });
-StudioMods.init({ own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship, read: readPasted, compile: ShipEdit.gameShip, script: modScript });
+StudioMods.init({ own: () => (window.StudioSeries ? StudioSeries.tree() : null), ship: Workspace.ship, read: readPasted, compile: ShipEdit.gameShip, script: modScript, saved: () => (window.StudioSeries ? StudioSeries.game() : null), store: g => { if (window.StudioSeries) StudioSeries.setGame(g); } });
 // the desktop program shows here what an AI builds (see mcp/): code that differs from what was last loaded or saved is the user's and is never replaced
 AiBuild.init({ viewer, read: async text => { const s = { ...(await readPasted(text)).ships[0].ship }; delete s.typespec; return s; }, text: () => $('codeText').value, busy: () => Workspace.pending() || $('codeText').value !== clean, done: async (text, fit) => { await setCode(text, !fit); markSaved(); } });
 StudioDock.init({ activate: pane, onShow: k => { if (k === 'code') codeShown(); }, changed: () => { viewer.dirtyRect(); viewer.redraw(); } });
