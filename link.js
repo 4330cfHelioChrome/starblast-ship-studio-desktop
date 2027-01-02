@@ -1,5 +1,7 @@
 // The way for the Studio's MCP server (the website's mcp/, with which an AI builds ships) to reach this program while it runs: a named pipe (Windows) or a socket file in the home folder.
 // The server sends one line {"show": "<path of a ship file>", "front": true|false}; the program shows that file and answers one line {"shown": true} or {"shown": false, "why": "..."}.
+// Two more lines since 1.13.0, for folders and series that the AI makes: {"changed": "<folder>", "moved": [["<from>", "<to>"]], "front": true|false} (ships in this folder have another place or
+// order: the library and the Series window look again, open windows follow their file) and {"library": true} (make the ship library if there is none, and write down where it is, see mcp.js).
 // Nothing else can be asked for, and nothing listens on the network. The address is made the same way in the website's mcp/desktop.js: change both together.
 const net = require('net'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const ctx = require('./ctx.js');
@@ -14,16 +16,22 @@ function shipFile(p) {
   if (typeof p !== 'string' || p.length > 1000 || p.includes('\0') || !path.isAbsolute(p) || /^[\\/]{2}/.test(p) || !/\.txt$/i.test(p)) return null;
   try { const s = fs.statSync(p); return s.isFile() && s.size <= MAX ? path.resolve(p) : null; } catch (e) { return null; }
 }
+const local = p => typeof p === 'string' && p.length <= 1000 && !p.includes('\0') && path.isAbsolute(p) && !/^[\\/]{2}/.test(p);
+const folder = p => { try { return local(p) && fs.statSync(p).isDirectory() ? path.resolve(p) : null; } catch (e) { return null; } };
+// the moves that have really happened: a ship file that is at its new place and no longer at the old one
+const moves = a => (Array.isArray(a) ? a.slice(0, 200) : []).filter(m => Array.isArray(m) && local(m[0]) && /\.\w+$/.test(m[0]) && shipFile(m[1]) && (!fs.existsSync(m[0]) || m[0].toLowerCase() === m[1].toLowerCase())).map(m => m.map(f => path.resolve(f)));
 // `show(file, front)` -> { shown, why }. Requests are answered one after the other, so that two changes of a ship cannot cross.
-function listen(show, at = address()) {
+function listen(show, at = address(), more = {}) {
   let queue = Promise.resolve();
   const server = net.createServer(sock => {
     let text = ''; sock.setEncoding('utf8'); sock.on('error', () => {}); sock.setTimeout(20000, () => sock.destroy());
     const reply = o => { if (!sock.destroyed) sock.end(JSON.stringify(o) + '\n'); };
     sock.on('data', d => {
-      if (text === null) return; text += d; if (text.length > 5000) { text = null; sock.destroy(); return; }
+      if (text === null) return; text += d; if (text.length > 500000) { text = null; sock.destroy(); return; }
       const i = text.indexOf('\n'); if (i < 0) return; const line = text.slice(0, i); text = null;
-      let m = null; try { m = JSON.parse(line); } catch (e) {} const file = m && shipFile(m.show); if (!file) return reply({ shown: false, why: 'This is not a ship file.' });
+      let m = null; try { m = JSON.parse(line); } catch (e) {} let job = null; if (m && m.library === true && more.library) job = () => more.library(); else if (m && folder(m.changed) && more.changed) job = () => more.changed(folder(m.changed), moves(m.moved), !!m.front);
+      if (job) { queue = queue.then(job).then(reply, e => reply({ shown: false, why: String(e && e.message || e) })); return; }
+      const file = m && shipFile(m.show); if (!file) return reply({ shown: false, why: 'This is not a ship file.' });
       queue = queue.then(() => show(file, !!m.front)).then(reply, e => reply({ shown: false, why: String(e && e.message || e) }));
     });
   });
@@ -64,5 +72,14 @@ async function show(file, front) {
   if (!use) { use = ctx.createWindow({ from: now, quiet: !front }); if (!await ready(use)) return { shown: false, why: 'The window was closed.' }; }
   put(use, file, text, true); if (front) ctx.front(use); else if (use.isMinimized()) use.showInactive(); else use.moveTop(); return { shown: true };
 }
-function init() { const server = listen(show); require('electron').app.on('will-quit', () => server.close()); }
+/* ---------- folders and series of the AI ---------- */
+async function changed(dir, moved, front) {
+  const series = require('./series.js'), lib = require('./library.js'), root = lib.root(); for (const [a, b] of moved) { series.moved(a, b); if (closed.delete(a)) closed.add(b); }
+  for (const w of ctx.wins) ctx.run(w, 'window.dispatchEvent(new Event("library-changed"))'); series.changed();
+  const rel = root ? path.relative(root, dir) : '..'; if (rel.startsWith('..') || path.isAbsolute(rel)) return { shown: false, why: 'This folder is not in the ship library of the program.' };
+  if (front && series.isSeries(dir)) { const w = ctx.focused() || [...ctx.wins][0]; if (w && !w.isDestroyed() && await ready(w)) await page(w, `Promise.resolve(StudioSeries.refresh(${JSON.stringify(rel.split(path.sep).join('/'))})).then(() => { pane('series'); })`).catch(() => {}); }
+  return { shown: true };
+}
+function library() { const r = require('./library.js').ensureRoot(); require('./mcp.js').library(r); return r ? { shown: true } : { shown: false, why: 'The program has no ship library.' }; }
+function init() { const server = listen(async (f, front) => { const r = await show(f, front); require('./series.js').changed(); return r; }, address(), { changed, library }); require('electron').app.on('will-quit', () => server.close()); }
 module.exports = { address, shipFile, listen, init, closed };
