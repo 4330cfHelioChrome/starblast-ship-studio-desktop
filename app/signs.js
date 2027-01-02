@@ -65,8 +65,8 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   }
   // The plate under a ship. o: { x, y: its middle, w: its width, small, hue, name, level, rank, score, shield, gems (0 to 1), medals: [[sign, colour]] }
   function plate(g, o) {
-    const u = o.w / 32, ph = 8 * u, l = o.x - o.w / 2 + 2 * u, t = o.y - (o.small ? 0 : ph / 2), bw = o.w - 4 * u, line = (n, v, c) => { const b = t + n * ph; g.fillStyle = 'rgba(0, 0, 0, .5)'; g.fillRect(l, b, bw, .13 * ph); g.fillStyle = c; g.fillRect(l, b, bw * Math.max(0, Math.min(1, v)), .13 * ph); };
-    g.save(); g.textBaseline = 'top'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillStyle = shade(o.hue, 50, 80); g.font = `${Math.max(10, 2 * u)}px ${FONT}`; g.textAlign = 'right'; g.fillText('Lv' + o.level, l + bw, t); if (o.rank) g.fillText('#' + o.rank, l + bw, t + .34 * ph); g.textAlign = 'left'; g.fillText(o.name, l, t, bw - 5.5 * u); g.fillText(String(Math.round(o.score)), l, t + .34 * ph);
+    const s = o.scale || 1, u = o.w / 32, ph = 8 * u, l = o.x - o.w / 2 + 2 * u, t = o.y - (o.small ? 0 : ph / 2), bw = o.w - 4 * u, line = (n, v, c) => { const b = t + n * ph; g.fillStyle = 'rgba(0, 0, 0, .5)'; g.fillRect(l, b, bw, .13 * ph); g.fillStyle = c; g.fillRect(l, b, bw * Math.max(0, Math.min(1, v)), .13 * ph); };
+    g.save(); g.textBaseline = 'top'; g.shadowColor = '#000'; g.shadowBlur = 3; g.fillStyle = shade(o.hue, 50, 80); g.font = `${Math.max(10 * s, 2 * u)}px ${FONT}`; g.textAlign = 'right'; g.fillText('Lv' + o.level, l + bw, t); if (o.rank) g.fillText('#' + o.rank, l + bw, t + .34 * ph); g.textAlign = 'left'; g.fillText(o.name, l, t, bw - 5.5 * u); g.fillText(String(Math.round(o.score)), l, t + .34 * ph);
     g.shadowBlur = 0; line(.7, o.shield, 'hsla(180, 100%, 75%, .85)'); line(.88, o.gems, 'hsla(0, 100%, 75%, .85)'); if (o.medals) { g.textAlign = 'center'; o.medals.forEach((m, i) => { g.fillStyle = m[1]; g.fillText(m[0], l + bw / 2 + (i - (o.medals.length - 1) / 2) * 3 * u, t + 1.08 * ph); }); } g.restore();
   }
   // The ground of a radar of width w: glow, squares that go by as the ship at (x, y) flies, arcs. k: half widths of the radar for one map unit
