@@ -3,6 +3,7 @@
 //   server.js      starts the copy below (for Claude Code and other programs)
 //   current.json   { "dir": "1.2.0-0a1b2c3d4e", "version": "1.2.0", "program": "1.9.0" }
 //   <dir>/         the files of app/ship-studio.mcpb
+//   library.json   { "dir": "C:\\Users\\Ann\\Documents\\Starblast Ship Studio" }: the ship library, where the server puts folders and series (read in mcp/ships.js of the website)
 const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib'), crypto = require('crypto');
 const PACK = path.join(__dirname, 'app', 'ship-studio.mcpb');
 const home = () => process.env.SHIP_STUDIO_HOME || path.join(os.homedir(), '.starblast-ship-studio');       // the variable is for tests
@@ -35,7 +36,9 @@ function install(program, pack = PACK, to = home()) {
   for (const f of fs.readdirSync(to)) if (/^\d[\w.]*-[0-9a-f]{10}(\.new)?$/.test(f) && f !== dir && !(old && f === old.dir)) fs.rmSync(path.join(to, f), { recursive: true, force: true });       // the copy before stays: a server may still run from it
   return now;
 }
-function init() { try { return install(require('electron').app.getVersion()); } catch (e) { console.error('The MCP server could not be put in place:', e.message); return null; } }
+let on = false;
+function library(dir, to = home()) { if (!on || !dir) return; try { fs.mkdirSync(to, { recursive: true }); write(path.join(to, 'library.json'), JSON.stringify({ dir }) + '\n'); } catch (e) {} }
+function init() { on = true; library(require('./library.js').root()); try { return install(require('electron').app.getVersion()); } catch (e) { console.error('The MCP server could not be put in place:', e.message); return null; } }
 
 // Help -> Build ships with an AI
 async function connect(win) {
@@ -47,4 +50,4 @@ async function connect(win) {
   if (r.response === 1) clipboard.writeText(line);
   if (r.response === 0) { const f = path.join(home(), 'ship-studio.mcpb'); let bad = ''; try { fs.writeFileSync(f, fs.readFileSync(PACK)); bad = await shell.openPath(f); } catch (e) { bad = e.message; } if (bad) { shell.showItemInFolder(f); dialog.showMessageBox(win, { type: 'info', message: 'Claude Desktop did not open', detail: `Install Claude Desktop first, or choose this file there under Settings → Extensions → Advanced settings → Install Extension…\n${f}` }); } }
 }
-module.exports = { install, unzip, init, connect, home };
+module.exports = { library, install, unzip, init, connect, home };
