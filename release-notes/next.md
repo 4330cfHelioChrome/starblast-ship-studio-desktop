@@ -8,5 +8,3 @@ and a new empty next.md is started. Version: new features -> 0.x.0, only fixes -
 ### What is new
 
 ### Fixes
-
-- **AI (MCP server 1.4.1)**: `tune_ship` made many ships much too strong. It now lets the ship duel the vanilla ships of its tier and sets the damage so that it wins about half of them.
