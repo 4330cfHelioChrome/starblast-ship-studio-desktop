@@ -65,16 +65,20 @@
   const MODULES = { 1: [1, 1, 4], 2: [2, 2, 8], 3: [3, 3, 12], 4: [6, 4, 26] };       // depots, spawn modules, structure, by size
   const dice = seed => { let v = (Math.floor(seed) * 7919 + 17) % 2147483647; const f = () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; f(); f(); return f; };
   const SIDES = [[0, 1], [1, 0], [0, -1], [-1, 0]];                 // north, east, south, west on the grid of the station
-  // A station of our own design: structure that hangs together on a grid, with every depot and spawn module at an end. -> [{ type, x, y, dir (the side its hook, or the first of its hooks, shows), shape }]
+  // Whether a place beside a station is shut in: the station lies next to it on three sides, or in all four directions. Such places look like a closed yard, and a ship inside is stuck.
+  const shut = (at, x, y, far) => { let side = 0, all = 0; for (const [a, b] of SIDES) for (let d = 1; d <= far; d++) if (at.has((x + a * d) + ',' + (y + b * d))) { all++; if (d === 1) side++; break; } return side > 2 || all > 3; };
+  const yards = at => { const L = [...at.values()], X = L.map(c => c[0]), Y = L.map(c => c[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), far = Math.max(x1 - x0, y1 - y0); for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (!at.has(x + ',' + y) && shut(at, x, y, far)) return true; return false; };
+  // A station of our own design: structure that hangs together on a grid, with every depot and spawn module at an end. Its arms never meet again and shut in no place. -> [{ type, x, y, dir (the side its hook, or the first of its hooks, shows), shape }]
   function layout(size, seed) {
     const [dep, spawn, frame] = MODULES[size] || MODULES[2];
     for (let t = 0; ; t++) {
-      const rnd = dice(seed * 101 + t), at = new Map([['0,0', [0, 0]]]), key = (x, y) => x + ',' + y, around = (x, y) => SIDES.map(([a, b]) => at.has(key(x + a, y + b)));
-      while (at.size < frame) { const L = [...at.values()], [x, y] = L[Math.floor(rnd() * L.length)], [a, b] = SIDES[Math.floor(rnd() * 4)], k = key(x + a, y + b); if (!at.has(k) && (around(x + a, y + b).filter(Boolean).length === 1 || rnd() < .06)) at.set(k, [x + a, y + b]); }
+      const rnd = dice(seed * 101 + t), at = new Map([['0,0', [0, 0]]]), key = (x, y) => x + ',' + y, around = (x, y) => SIDES.map(([a, b]) => at.has(key(x + a, y + b))); let tries = 0;
+      while (at.size < frame) { const L = [...at.values()], [x, y] = L[Math.floor(rnd() * L.length)], [a, b] = SIDES[Math.floor(rnd() * 4)], k = key(x + a, y + b); if (!at.has(k) && around(x + a, y + b).filter(Boolean).length === 1) { at.set(k, [x + a, y + b]); if (yards(at)) at.delete(k); } if (++tries > 4000) break; }
+      if (at.size < frame) continue;
       const free = []; for (const [x, y] of at.values()) SIDES.forEach(([a, b], d) => { const X = x + a, Y = y + b; if (!at.has(key(X, Y)) && around(X, Y).filter(Boolean).length === 1) free.push([X, Y, (d + 2) % 4]); });
-      free.sort(() => rnd() - .5); const ends = []; for (const f of free) if (ends.length < dep + spawn && !ends.some(e => Math.abs(e[0] - f[0]) + Math.abs(e[1] - f[1]) < 2)) ends.push(f);
-      if (ends.length < dep + spawn && t < 400) continue;
-      const out = ends.map(([x, y, dir], i) => ({ type: i < dep ? 'deposit' : 'spawning', x, y, dir, shape: 'N' })); for (const [x, y] of ends) at.set(key(x, y), [x, y]);
+      free.sort(() => rnd() - .5); const ends = []; for (const f of free) if (ends.length < dep + spawn && !ends.some(e => Math.abs(e[0] - f[0]) + Math.abs(e[1] - f[1]) < 2)) { at.set(key(f[0], f[1]), f); if (yards(at)) at.delete(key(f[0], f[1])); else ends.push(f); }
+      if (ends.length < dep + spawn) continue;
+      const out = ends.map(([x, y, dir], i) => ({ type: i < dep ? 'deposit' : 'spawning', x, y, dir, shape: 'N' }));
       for (const [x, y] of at.values()) {
         if (out.some(m => m.x === x && m.y === y)) continue; const n = around(x, y), c = n.filter(Boolean).length; let shape = 'NESW', dir = 0;
         if (c <= 1) { shape = 'N'; dir = Math.max(0, n.indexOf(true)); } else if (c === 2 && n[0] === n[2]) { shape = 'NS'; dir = n[0] ? 0 : 1; }
@@ -177,10 +181,10 @@
         const q = Z.spawn(o); o.s = { ...C.start(o.p), x: q.x, y: q.y, r: q.r }; o.u.aim = q.r; Object.assign(o, { down: 0, safe: q.safe, shield: o.arm.full, gems: q.gems, owed: 0, queue: [], kicks: [], contacts: new Map(), was: null, undock: 4 * TICK, loose: 0, near: undefined, fresh: true, hitBy: null }); if (o.brain) o.brain.seen = []; if (o.mind) Object.assign(o.mind, { path: null, foe: null, next: 0 }); return;
       }
       let x = 0, y = 0, r = rnd() * TAU; const h = team ? M.stations[o.team] : null, mod = h && h.modules.filter(m => m.alive && m.type === 'spawning'), m = mod && mod.length && mod[Math.floor(rnd() * mod.length)];
-      if (m) { x = m.px; y = m.py; r = wrap(m.r + Math.PI); } else {                                                     // Survival, or no spawn module is left: anywhere, as far from the others as it goes, and in a team game without the protection
+      if (m) { x = m.px; y = m.py; r = wrap(m.r + Math.PI); } else {                                                     // Survival, or no spawn module is left: anywhere, as far from the others as it goes, and without the protection
         let best = -1; for (let i = 0; i < 12; i++) { const X = (rnd() - .5) * full, Y = (rnd() - .5) * full; if (!clear(X, Y, 5) || M.stations.some(q => q.alive && far(q, { x: X, y: Y }) < 2 * q.k * q.size + 15)) continue; let d = Infinity; for (const f of M.ships) if (f !== o && alive(f) && (!team || foes(o, f))) d = Math.min(d, far({ x: X, y: Y }, f.s)); if (d > best) { best = d; x = X; y = Y; } }
       }
-      o.s = { ...C.start(o.p), x, y, r }; if (m) { o.s.vx = .15 * Math.cos(r); o.s.vy = .15 * Math.sin(r); } o.u.aim = r; o.down = 0; o.safe = h && !m ? 0 : SAFE; o.shield = o.arm.full; o.gems = 0; o.owed = 0; o.queue = []; o.kicks = []; o.contacts = new Map(); o.was = null; o.undock = 0; o.loose = m ? LOOSE : 0; if (o.brain) o.brain.seen = []; o.fresh = true;
+      o.s = { ...C.start(o.p), x, y, r }; if (m) { o.s.vx = .15 * Math.cos(r); o.s.vy = .15 * Math.sin(r); } o.u.aim = r; o.down = 0; o.safe = m ? SAFE : 0; o.shield = o.arm.full; o.gems = 0; o.owed = 0; o.queue = []; o.kicks = []; o.contacts = new Map(); o.was = null; o.undock = 0; o.loose = m ? LOOSE : 0; if (o.brain) o.brain.seen = []; o.fresh = true;
     }
     // The orders of a player (or a bot) between two ticks. All of them give false when they are not possible now.
     function upgrade(o, i) {                                    // one of the eight stats
