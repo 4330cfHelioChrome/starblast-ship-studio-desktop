@@ -35,12 +35,13 @@
     stationSize: [1, 4, 1, 2], stationCapacity: [.1, 10, .1, 1], stationShield: [.1, 5, .1, 1], stationRegen: [0, 5, .1, 1], stationRepair: [.05, 1, .05, .25],
     finalTime: [1, 120, 1, undefined, 30], finalLevel: [2, 8, 1, undefined, 7],
   };
+  const LOOKS = { looks: [0, 1, 1, 0], beams: [0, 1, 1, 0] }, MATERIALS = ['zinc', 'alloy', 'carbon', 'titanium', 'gold'], BEAMS = ['single', 'double', 'digital', 'lightning'];      // in every mode: whether each bot has a material and a laser shape of its own, drawn by lot (else Zinc and the single laser)
   // the limits and the standard value of a setting in a mode (the modes of the game mods have their own, see modes.js), or null where the mode does not have it
   const rules = mode => (X.is(mode) ? X : Y.is(mode) ? Y : null);      // who holds the rules of a mode that is not Team or Survival
-  const limit = (key, mode) => { const L = LIMITS[key], Q = rules(mode); if (Q) return Q.LIMITS[mode][key] || null; if (!L) return null; const v = L[mode === 'team' ? 3 : 4]; return v === undefined ? null : [L[0], L[1], L[2], v]; }, has = (key, mode) => !!limit(key, mode);
+  const limit = (key, mode) => { if (LOOKS[key]) return LOOKS[key]; const L = LIMITS[key], Q = rules(mode); if (Q) return Q.LIMITS[mode][key] || null; if (!L) return null; const v = L[mode === 'team' ? 3 : 4]; return v === undefined ? null : [L[0], L[1], L[2], v]; }, has = (key, mode) => !!limit(key, mode);
   function settings(mode, o = {}) {
     mode = mode === 'survival' || rules(mode) ? mode : 'team'; const Q = rules(mode), s = { mode, skill: D.LEVELS[o.skill] ? o.skill : 'normal', healing: o.healing !== false, start: o.start || 0, ...(Q ? Q.FIXED : {}) };
-    for (const k in Q ? Q.LIMITS[mode] : LIMITS) { if (!has(k, mode)) continue; const [a, b, step, usual] = limit(k, mode), v = Number(o[k]); s[k] = o[k] === undefined || o[k] === '' || !isFinite(v) ? usual : Math.round(clamp(v, a, b) / step) * step; s[k] = clamp(+s[k].toFixed(2), a, b); }
+    for (const k in { ...(Q ? Q.LIMITS[mode] : LIMITS), ...LOOKS }) { if (!has(k, mode)) continue; const [a, b, step, usual] = limit(k, mode), v = Number(o[k]); s[k] = o[k] === undefined || o[k] === '' || !isFinite(v) ? usual : Math.round(clamp(v, a, b) / step) * step; s[k] = clamp(+s[k].toFixed(2), a, b); }
     if (mode === 'team') s.teams = Math.max(2, s.teams); else if (s.teams === 1) s.teams = 0; if (X.is(mode)) s.map = 60;
     return s;
   }
@@ -115,7 +116,7 @@
     stationSize: 'station_size', stationCapacity: 'station_crystal_capacity', stationRegen: 'station_regeneration', stationRepair: 'station_repair_threshold' };
   function exported(s, start = '') {
     const mode = s.mode, std = settings(mode), out = { max_players: s.bots + 1 }, left = []; if (start) out.start = String(start);
-    for (const k of Object.keys(s)) { if (!has(k, mode) || ['bots', 'pattern', 'start', 'field'].includes(k)) continue; if (k === 'teams' && mode === 'team') out.friendly_colors = s.teams; else if (k === 'tier' && mode === 'deathmatch') { if (s.tier) out.tiers = [s.tier]; } else if (OPTIONS[k]) out[OPTIONS[k]] = s[k]; else if (s[k] !== std[k]) left.push(k); }
+    for (const k of Object.keys(s)) { if (!has(k, mode) || LOOKS[k] || ['bots', 'pattern', 'start', 'field'].includes(k)) continue; if (k === 'teams' && mode === 'team') out.friendly_colors = s.teams; else if (k === 'tier' && mode === 'deathmatch') { if (s.tier) out.tiers = [s.tier]; } else if (OPTIONS[k]) out[OPTIONS[k]] = s[k]; else if (s[k] !== std[k]) left.push(k); }
     if (mode === 'team') out.healing_enabled = !!s.healing; return { set: Game.clean(mode, out), left };
   }
   // plan: for the modes of the game mods: what ModeCore.read found (maps and tracks); ships are then the places of the mod (ModeCore.fleet); breed: type of an alien -> { hull, kit }, its outline and its model for the page
@@ -123,7 +124,7 @@
     let Z = null; const mod = !!rules(set.mode), walls = X.is(set.mode), grow = set.mode === 'invasion', fixed = mod && !grow; if (walls) set.map = script.fields[0].n;      // Z: the rules of a mode from modes.js or arcade.js, or null; walls: it has a map of its own; fixed: its ships are never upgraded
     const N = set.map, full = 10 * N, half = full / 2, team = set.mode === 'team', kits = new Map(), low = ships.length ? ships[0].level : 1, by = new Map(ships.map(s => [s.code, s]));
     if (!ships.length) throw new Error('The series has no ship to fly');
-    const M = { set, tick: 0, ships: [], shots: [], gems: [], arms: [], loot: [], stations: [], aliens: [], seen: null, fx: { sparks: [], lights: [], notes: [], news: [], gave: [], rips: [], wins: [] }, eye: null, over: null, calm: false, final: 0, me: null, full, half, build, by };
+    const M = { set, tick: 0, ships: [], shots: [], gems: [], arms: [], loot: [], stations: [], aliens: [], seen: null, fx: { stubs: [], sparks: [], lights: [], notes: [], news: [], gave: [], rips: [], wins: [] }, eye: null, over: null, calm: false, final: 0, me: null, full, half, build, by };
     const d1 = v => v - full * Math.round(v / full), near = (v, ref) => ref + d1(v - ref), far = (a, b) => Math.hypot(d1(a.x - b.x), d1(a.y - b.y)); Object.assign(M, { d1, near, far });
 
     /* the asteroids: one square of 10 x 10 units each, worked out once from the number of the pattern */
@@ -169,7 +170,7 @@
     const livesOf = level => (grow ? set.lives : mod || level <= low ? Infinity : set.lives), cargoOf = level => Math.max(1, Math.round(G.capacity(level) * set.shipCost)), priceOf = o => Math.round(5 * o.level * set.statCost);
     function wear(o, code, ups, keep) {                         // the ship o becomes the ship `code`
       const e = by.get(code), k = kit(e), f = fit(e, k, ups, set); Object.assign(o, { code, entry: e, name: e.name, level: e.level, model: k.model, hull: k.hull, ups, cargo: cargoOf(e.level), ...f });
-      if (!keep) { o.shield = o.arm.full; if (o.s) o.s.energy = o.p.energy; o.queue = []; o.contacts = new Map(); } else { o.shield = Math.min(o.shield, o.arm.full); o.s.energy = Math.min(o.s.energy, o.p.energy); } if (Z && Z.tune) Z.tune(o);
+      if (!keep) { o.shield = o.arm.full; if (o.s) o.s.energy = o.p.energy; o.queue = []; o.contacts = new Map(); } else { o.shield = Math.min(o.shield, o.arm.full); o.s.energy = Math.min(o.s.energy, o.p.energy); } if (Z && Z.tune) Z.tune(o); if (o.s && M.ships.includes(o)) mingle(o);
     }
     // The ship tree of a bot: the way through the series to the ships that suit its job, and its own taste.
     const traits = new Map(); for (let l = 1; l <= 7; l++) {
@@ -184,18 +185,27 @@
     function join(name, t, bot, role = null) {
       const o = { id: M.ships.length, call: name, team: t, hue: Math.round((M.ships.length * 137.5) % 360), bot, gems: 0, owed: 0, score: 0, kills: 0, deaths: 0, credits: 0, pods: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, ammo: {}, arm2: null, armAt: 0, armWait: 1, heal: false, past: [], down: 0, out: false, safe: 0, dock: null, kicks: [], queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, flame: 0, glint: 0, lit: 0, held: 0, on: 0, contacts: new Map(), hitBy: null, hitAt: -1e9,
         u: { aim: 0, thrust: false, back: false, fire: false, rcs: true, launch: false }, brain: bot ? D.brain(set.skill, rnd) : null, healed: 0, given: 0, role, tree: bot && !fixed ? treeOf(role, first) : null, mind: bot ? { goal: 'mine', brave: .3 + .7 * rnd(), build: rnd(), love: rnd(), want: 0, next: 0, loads: 0, trip: (role === 'raider' ? 200 : 260) * TICK * (.8 + .5 * rnd()) } : null };
+      if (bot && set.looks) o.look = MATERIALS[Math.floor(rnd() * MATERIALS.length)]; if (bot && set.beams) o.style = BEAMS[Math.floor(rnd() * BEAMS.length)];
       { const c = Z ? Z.code(o) : first; wear(o, c, fixed ? maxed(c) : zero()); } o.lives = livesOf(o.level); o.s = C.start(o.p); M.ships.push(o); if (Z && !bot) M.me = o; spawn(o); return o;
     }
-    function spawn(o) {
+    // Ships that stand in each other when one of them appears (or becomes another ship, or is put somewhere) fly through each other until they have once been apart; from then on they collide as always
+    const gapOf = (a, b) => Math.hypot(d1(a.s.x - b.s.x), d1(a.s.y - b.s.y)) - a.hull.reach - b.hull.reach;
+    function mingle(o) { for (const f of M.ships) if (f.thru) f.thru.delete(o); o.thru = new Set(); for (const f of M.ships) if (f !== o && f.s && alive(f) && !f.dock && gapOf(o, f) < .5) { o.thru.add(f); (f.thru = f.thru || new Set()).add(o); } }
+    const passes = (a, b) => { if (!a.thru || !a.thru.has(b)) return false; if (gapOf(a, b) < 0) return true; a.thru.delete(b); if (b.thru) b.thru.delete(a); return false; };
+    function spawn(o) { place2(o); if (!o.down) mingle(o); }
+    function place2(o) {
       if (Z) {
         const q = Z.spawn(o); o.s = { ...C.start(o.p), x: q.x, y: q.y, r: q.r }; o.u.aim = q.r; Object.assign(o, { down: 0, safe: q.safe, shield: o.arm.full, gems: q.gems, owed: 0, queue: [], kicks: [], contacts: new Map(), was: null, undock: 4 * TICK, loose: 0, near: undefined, fresh: true, hitBy: null }); if (o.brain) o.brain.seen = []; if (o.mind) Object.assign(o.mind, { path: null, foe: null, next: 0 }); return;
       }
-      let x = 0, y = 0, r = rnd() * TAU; const h = team ? M.stations[o.team] : null, mod = h && h.modules.filter(m => m.alive && m.type === 'spawning'), m = mod && mod.length && mod[Math.floor(rnd() * mod.length)];
+      let x = 0, y = 0, r = rnd() * TAU; const h = team ? M.stations[o.team] : null, mod = h && h.modules.filter(m => m.alive && m.type === 'spawning'), ready = mod && mod.filter(m => o === M.me || !(M.tick < m.outAt));
+      if (mod && mod.length && !ready.length) { const m = mod.reduce((a, b) => (a.outAt <= b.outAt ? a : b)); o.down = m.outAt - M.tick; Object.assign(o.s, { x: m.px, y: m.py }); return; }       // one ship after the other leaves a module: the others wait for their turn, you never do
+      const m = ready && ready.length && ready[Math.floor(rnd() * ready.length)]; if (m) m.outAt = M.tick + turnOf(mod.length);
       if (m) { x = m.px; y = m.py; r = wrap(m.r + Math.PI); } else {                                                     // Survival, or no spawn module is left: anywhere, as far from the others as it goes, and without the protection
         let best = -1; for (let i = 0; i < 12; i++) { const X = (rnd() - .5) * full, Y = (rnd() - .5) * full; if (!clear(X, Y, 5) || M.stations.some(q => q.alive && far(q, { x: X, y: Y }) < 2 * q.k * q.size + 15)) continue; let d = Infinity; for (const f of M.ships) if (f !== o && alive(f) && (!team || foes(o, f))) d = Math.min(d, far({ x: X, y: Y }, f.s)); if (d > best) { best = d; x = X; y = Y; } }
       }
       o.s = { ...C.start(o.p), x, y, r }; if (m) { o.s.vx = .15 * Math.cos(r); o.s.vy = .15 * Math.sin(r); } o.u.aim = r; o.down = 0; o.safe = m ? SAFE : 0; o.shield = o.arm.full; o.gems = 0; o.owed = 0; o.queue = []; o.kicks = []; o.contacts = new Map(); o.was = null; o.undock = 0; o.loose = m ? LOOSE : 0; if (o.brain) o.brain.seen = []; o.fresh = true;
     }
+    const turnOf = n => Math.round(TICK * clamp(12 * n * set.teams / (set.bots + 1), .7, 1.25));      // the time between two ships of a module: shorter for a large team, so that it is out within about 12 seconds
     // The orders of a player (or a bot) between two ticks. All of them give false when they are not possible now.
     function upgrade(o, i) {                                    // one of the eight stats
       if (fixed) return false; const c = priceOf(o); if (!alive(o) || o.level >= 7 || o.ups[i] >= o.level || o.gems < c) return false; o.gems -= c; const u = o.ups.slice(); u[i]++; const share = o.shield / o.arm.full; wear(o, o.code, u, true); o.shield = share * o.arm.full; return true;
@@ -255,7 +265,7 @@
     function market(o, on = !o.shopping) { if (team || mod || on && !alive(o)) return false; o.shopping = on; o.giving = false; return true; }
     function buy(o, type) { const pod = PODS.find(q => q[0] === type); if (pod) { if (!sells(o) || o.credits < pod[1] || o.pods.length >= o.level) return false; o.credits -= pod[1]; podFor(o, type); return true; } const w = STORE.find(q => q[0] === type); if (!sells(o) || !w || o.credits < w[1]) return false; o.credits -= w[1]; o.ammo[type] = (o.ammo[type] || 0) + w[2]; if (!o.ammo[o.arm2]) o.arm2 = type; return true; }
     function donate(o) { if (!sells(o) || o.gems < 1) return false; o.giving = !o.giving; o.giveAt = M.tick + HAND; return true; }       // start or stop giving gems to the station; bots start on their own
-    function leave(o) { if (!o.dock) return false; const a = wrap(o.dock.r + Math.PI); o.dock = null; o.undock = 4 * TICK; o.loose = LOOSE; o.safe = Math.max(o.safe, 2 * TICK); Object.assign(o.s, { r: a, vx: .2 * Math.cos(a), vy: .2 * Math.sin(a) }); o.u.aim = a; return true; }
+    function leave(o) { if (!o.dock) return false; const a = wrap(o.dock.r + Math.PI); o.dock = null; mingle(o); o.undock = 4 * TICK; o.loose = LOOSE; o.safe = Math.max(o.safe, 2 * TICK); Object.assign(o.s, { r: a, vx: .2 * Math.cos(a), vy: .2 * Math.sin(a) }); o.u.aim = a; return true; }
     // how deep a ship is in a depot of its team: 0 outside, 1 below the roof
     M.under = (o, x, y) => { let v = o.dock ? 1 : 0; if (team && o.level < 7) for (const m of M.stations[o.team].modules) if (m.alive && m.type === 'deposit') { const [u, w] = lane(m, x, y), k = m.station.k; if (u > 0) v = Math.max(v, clamp(1 - (u - k - o.hull.reach) / 3, 0, 1) * clamp((1.1 - Math.abs(w) / k) / .3, 0, 1)); } return v * v * (3 - 2 * v); };
     Object.assign(M, { opens: h => (h.top ? 7 : Math.min(6, h.level + 2)), kit, wound, podFor, upgrade, choices, evolve, life, buy, market, say, allied, talk: TALK[set.mode], donate, leave, shape, foes, hueOf, nameOf, reachOf: reach, priceOf, livesOf, alive });
@@ -433,6 +443,7 @@
       }
     }
     const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
+    const stub = q => { const w = M.eye && seen(q.x, q.y) && C.stubOf(q); if (w) M.fx.stubs.push(w); };
     function fly(q) {
       const a = q.age ? q.tip : [q.x, q.y]; q.age += 1 / TICK; if (q.age >= q.life) return false; const b = q.tip = tip(q), l = Math.hypot(b[0] - a[0], b[1] - a[1]), h = C.hit(a, b, at);
       let L = around(b[0], b[1], l + 1, q.o); if (M.arms.length) for (const w of M.arms) if (q.o === hive || foes(q.o, w.o)) { const x = near(w.x, b[0]), y = near(w.y, b[1]); if (Math.abs(x - b[0]) < l + 3 && Math.abs(y - b[1]) < l + 3) L.push({ ...W.body(w), x, y }); }
@@ -440,9 +451,9 @@
       if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) {
         const t = f.body, v = q.damage * set.damage;
         if (q.heal) { const o = t.ship || t.module; o.shield = Math.min(t.ship ? o.arm.full : o.full, o.shield + .5 * v); if (t.ship) o.glint = C.GLINT; q.o.score += .1 * v; q.o.healed += .1 * v; }
-        else if (t.arm) { t.arm.shield -= v; flash(f, v); } else if (t.pod) { flash(f, v); hurtPod(t.pod, v); } else if (t.module) { flash(f, v); batter(t.module, v, q.o); } else if (t.alien) { flash(f, v); hitAlien(t.alien, v, q.o, q.a); } else wound(t.ship, v, q.o, f); return false;
+        else if (t.arm) { t.arm.shield -= v; flash(f, v); } else if (t.pod) { flash(f, v); hurtPod(t.pod, v); } else if (t.module) { flash(f, v); batter(t.module, v, q.o); } else if (t.alien) { flash(f, v); hitAlien(t.alien, v, q.o, q.a); } else wound(t.ship, v, q.o, f); stub(q); return false;
       }
-      if (!h) return true; flash(h, q.damage); chip(h.rock, q.damage, q.o); return false;
+      if (!h) return true; stub(q); flash(h, q.damage); chip(h.rock, q.damage, q.o); return false;
     }
     function weapon(w) {
       const L = around(w.x, w.y, 80, w.o); W.step(w, L.filter(f => !f.pod && !(f.ship && allied(f.ship, w.o)))); const h = W.contact(w, L, at); if (!h && !W.spent(w)) return true; if (h) { w.x = h.x; w.y = h.y; } const t = w.t;
@@ -464,7 +475,7 @@
     }
     function meet() {                                           // ships that touch, friends too: both lose shield, but a friend gets no points for it. One that has just come back is as solid as the others, only that it takes no damage itself (see wound)
       const S = M.ships.filter(o => alive(o) && !o.dock); for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-        const a = S[i], b = S[j]; const pals = !foes(a, b); if (!alive(a) || !alive(b) || pals && (a.undock > 0 || b.undock > 0)) continue; const dx = d1(b.s.x - a.s.x), dy = d1(b.s.y - a.s.y), l = a.hull.reach + b.hull.reach; if (Math.abs(dx) > l || Math.abs(dy) > l) continue;
+        const a = S[i], b = S[j]; const pals = !foes(a, b); if (!alive(a) || !alive(b) || passes(a, b)) continue; const dx = d1(b.s.x - a.s.x), dy = d1(b.s.y - a.s.y), l = a.hull.reach + b.hull.reach; if (Math.abs(dx) > l || Math.abs(dy) > l) continue;
         const X = b.s.x, Y = b.s.y; b.s.x = a.s.x + dx; b.s.y = a.s.y + dy; const h = D.clash(a, b); b.s.x = X; b.s.y = Y; if (!h) continue; const some = () => h.face[Math.floor(rnd() * h.face.length)];
         if (h.blow) for (let k = 0; k < 3; k++) flash(some(), clamp(h.a + h.b, 4, 60)); const va = h.a * set.damage, vb = h.b * set.damage; wound(a, va, pals ? null : b, h.blow ? some() : null, true); wound(b, vb, pals ? null : a, h.blow ? some() : null, true);
       }
@@ -490,7 +501,7 @@
         if (o.pods.length) escort(o); hand(o); if (o.dock && o.stay <= 0) leave(o);
       }
       meet(); if (M.aliens.length) swarm(); M.shots = M.shots.filter(fly); if (M.arms.length) M.arms = M.arms.filter(weapon); gems(); if (M.loot.length) M.loot = M.loot.filter(lost); end();
-      const f = M.fx; if (M.eye) { for (const q of f.sparks) q.age += 1 / TICK; f.sparks = f.sparks.filter(q => q.age < q.life); if (f.sparks.length > 1500) f.sparks.splice(0, f.sparks.length - 1500); for (const l of f.lights) l.power *= .9; f.lights = f.lights.filter(l => l.power > .02); f.notes = f.notes.filter(n => ++n.age < G.NOTE); f.rips = f.rips.filter(n => ++n.age < RIP); f.wins = f.wins.filter(n => ++n.age < 2 * TICK); }
+      const f = M.fx; if (M.eye) { for (const q of f.sparks) q.age += 1 / TICK; f.stubs = f.stubs.filter(q => --q.left > 0); f.sparks = f.sparks.filter(q => q.age < q.life); if (f.sparks.length > 1500) f.sparks.splice(0, f.sparks.length - 1500); for (const l of f.lights) l.power *= .9; f.lights = f.lights.filter(l => l.power > .02); f.notes = f.notes.filter(n => ++n.age < G.NOTE); f.rips = f.rips.filter(n => ++n.age < RIP); f.wins = f.wins.filter(n => ++n.age < 2 * TICK); }
     };
 
     /* ----- the bots ----- */
@@ -513,6 +524,21 @@
       const vx = dx / d * p.speed, vy = dy / d * p.speed; u.aim = d < 1e-3 ? s.r : Math.atan2(vy - .6 * (s.vy - vy * (s.vx * dx + s.vy * dy) / d / Math.max(1e-6, p.speed)), vx - .6 * (s.vx - vx * (s.vx * dx + s.vy * dy) / d / Math.max(1e-6, p.speed)));
       const off = Math.abs(wrap(u.aim - s.r)), v = Math.hypot(s.vx, s.vy), glide = v * v > 0 ? v / Math.max(1e-6, 1 - p.hold) * .5 : 0; u.thrust = off < .9 && d > stop + Math.min(glide, 12) * (stop ? 1 : .25); if (!bare) dodge(o, d, spare); return d;
     }
+    // Recoil as an engine: a ship whose guns push it hard gets faster than its top speed when it glides backwards without RCS and fires away from where it goes. What it gains that way: its mean speed on the best stretch of 1 to 3 seconds as a share of its top speed
+    function gain(o) {
+      if (o.gainOf === o.guns) return o.gain; o.gainOf = o.guns; if (!o.gun || o.p.dash) return o.gain = 0; const a = o.gun.off + Math.PI, s = { ...C.start(o.p), x: 0, y: 0, r: 0, vx: o.p.speed * Math.cos(a), vy: o.p.speed * Math.sin(a) }, guns = o.guns.map(q => ({ ...q, next: 0 }));
+      let best = 0; for (let t = 1; t <= 180; t++) { const vx = s.vx, vy = s.vy; C.step(o.p, s, { aim: 0, rcs: false }); C.rub(o.p, s, vx, vy, set.friction); for (const q of C.trigger(guns, s, t, 1)) C.recoil(q.g, s); if (t >= 50) best = Math.max(best, (s.x * Math.cos(a) + s.y * Math.sin(a)) / t / o.p.speed); } return o.gain = best;
+    }
+    // Bots do that only at leisure: on a long way, with full energy, nobody near and nothing before them
+    const LONG = { go: 110, hunt: 170, return: 110, follow: 140, roam: 110 };
+    function rush(o) {
+      const m = o.mind, { s, u } = o, q = m.rush, v = Math.hypot(s.vx, s.vy), to = m.goal === 'hunt' ? m.foe && m.foe.s : m.goal === 'return' ? M.stations[o.team] : m.goal === 'follow' ? o.order ? o.order.by.s : m.lead && m.lead.s : m.to; if (!q && (M.tick + 7 * o.id) % 30) return;
+      const calm = () => !(M.tick - o.hitAt < 4 * TICK) && !M.ships.some(f => f !== o && hostile(o, f) && open(f) && far(f.s, s) < 80) && !M.aliens.some(a => far(a, s) < 80), open2 = (way, l) => { const c = Math.cos(way), e = Math.sin(way), w = o.hull.reach + 1; return [-w, 0, w].every(k => !C.hit([s.x - k * e, s.y + k * c], [s.x - k * e + l * c, s.y + k * c + l * e], at)) && !M.stations.some(h => h.alive && Math.hypot(d1(h.x - s.x), d1(h.y - s.y)) < 2 * h.k * h.size + l); };
+      if (!q) { if (set.skill === 'easy' || !LONG[m.goal] || !to || gain(o) < 1.05 || s.energy < .9 * o.p.energy || v < .7 * o.p.speed) return; const way = Math.atan2(s.vy, s.vx); if (far(to, s) < LONG[m.goal] || Math.abs(wrap(Math.atan2(d1(to.y - s.y), d1(to.x - s.x)) - way)) > .3 && !net || rnd() > .35 || !calm() || !open2(way, 70)) return; m.rush = { way, till: M.tick + 5 * TICK, home: false }; return; }
+      if (!LONG[m.goal]) { m.rush = null; return; } const ok = q.home || M.tick < q.till && s.energy > .12 * o.p.energy && (M.tick % 6 || to && far(to, s) > 60 && calm() && open2(q.way, 20 + 45 * v) && !(v > .2 && Math.abs(wrap(Math.atan2(s.vy, s.vx) - q.way)) > .3)); if (!ok) q.home = true;
+      u.rcs = false; u.thrust = u.back = false; if (q.home) { u.aim = q.way; u.fire = false; if (Math.abs(wrap(q.way - s.r)) < .5 || !open2(q.way, 10 + 20 * v)) { u.rcs = true; m.rush = null; } return; }
+      u.aim = wrap(q.way + Math.PI - o.gun.off); u.fire = Math.abs(wrap(u.aim - s.r)) < .2; if (u.fire) o.rushes = (o.rushes || 0) + 1;
+    }
     // Through the walls of a mod's map: straight on where the way is free, else along a path, always towards its farthest point in sight
     function way(o, to, stop) {
       const { s } = o, m = o.mind, gap = Z.wide(o), X = near(to.x, s.x), Y = near(to.y, s.y); if (net.line(s.x, s.y, X, Y, gap)) { m.path = null; steer(o, X, Y, stop, null, true); return; }
@@ -534,10 +560,10 @@
       const m = o.mind, { s, u, p } = o; if (m.swerve > M.tick) { Object.assign(u, { aim: wrap(m.course[0]), thrust: m.course[1] > 0, back: m.course[1] < 0, rcs: true }); if (o.gun ? m.course[2] : true) u.fire = false; return; }
       if ((M.tick + o.id) % 4) return; const v = Math.hypot(s.vx, s.vy), top = Math.max(v, u.thrust ? p.speed : 0, p.dash && u.fire ? p.dash.burst : 0), weak = 1 - o.shield / o.arm.full, len = 50 + Math.round(25 * weak), see = 8 + o.hull.reach + top * len, wide = net ? Z.wide(o) - .3 : (.8 + .2 * weak) * o.hull.reach + .3 + .5 * weak, near = [];
       for (let i = Math.floor((s.x - see) / 10); i <= Math.floor((s.x + see) / 10); i++) for (let j = Math.floor((s.y - see) / 10); j <= Math.floor((s.y + see) / 10); j++) { const r = at(i, j); if (r && r.q !== ram && Math.hypot(r.x - s.x, r.y - s.y) < see + r.r) near.push([r.x, r.y, r.r + wide]); }
-      if (!near.length) return; const ahead = (aim, go, fire) => {                     // -> 0: free; else the sooner and the deeper, the more
-        const q = { ...s }, w = { aim, thrust: go > 0, back: go < 0, fire, rcs: true }; let bad = 0; for (let t = 1; t <= len; t++) { C.step(p, q, w); if (t % 3) continue; for (const [x, y, r] of near) { const d = r - Math.hypot(q.x - x, q.y - y); if (d > 0) bad += (d + .3) * (1.4 - t / len); } } return bad;
+      if (!near.length) return; const ahead = (aim, go, fire, rcs = true) => {                     // -> 0: free; else the sooner and the deeper, the more
+        const q = { ...s }, w = { aim, thrust: go > 0, back: go < 0, fire, rcs }; let bad = 0; for (let t = 1; t <= len; t++) { C.step(p, q, w); if (t % 3) continue; for (const [x, y, r] of near) { const d = r - Math.hypot(q.x - x, q.y - y); if (d > 0) bad += (d + .3) * (1.4 - t / len); } } return bad;
       };
-      const own = ahead(u.aim, u.thrust ? 1 : u.back ? -1 : 0, u.fire); if (own <= 0) return; let best = null, cost = own + .2; for (const [a, go] of TURNS) { const c = ahead(u.aim + a, go, false) + .25 * Math.abs(a) + (go > 0 ? 0 : .3); if (c < cost) { cost = c; best = [u.aim + a, go, Math.abs(a) > .3]; } }
+      const own = ahead(u.aim, u.thrust ? 1 : u.back ? -1 : 0, u.fire, u.rcs); if (own <= 0) return; let best = null, cost = own + .2; for (const [a, go] of TURNS) { const c = ahead(u.aim + a, go, false) + .25 * Math.abs(a) + (go > 0 ? 0 : .3); if (c < cost) { cost = c; best = [u.aim + a, go, Math.abs(a) > .3]; } }
       if (!best) { if (p.dash) u.fire = false; return; } m.course = best; m.swerve = M.tick + 10; guard(o, ram);
     }
     function shootAt(o, x, y, r, vx = 0, vy = 0) {              // turn the main gun to a thing that does not fight back, keep the distance, fire
@@ -645,7 +671,7 @@
       if (o.role === 'support') o.heal = set.healing && o.level >= 3 && M.tick > 300 * TICK;
     }
     function think(o) {
-      const m = o.mind, { s, u } = o; u.launch = false; if (o.reply && M.tick >= o.reply[1]) { say(o, o.reply[0]); o.reply = null; } if (o.down) return; if (Z && Z.idle(o)) { u.thrust = u.back = u.fire = false; return; } if (Z && Z.drive) { Z.drive(o); return; }
+      const m = o.mind, { s, u } = o; u.launch = false; if (o.reply && M.tick >= o.reply[1]) { say(o, o.reply[0]); o.reply = null; } if (o.down) return; if (Z && Z.change && (M.tick + o.id) % 12 === 0) Z.change(o); if (Z && Z.idle(o)) { u.thrust = u.back = u.fire = false; return; } if (Z && Z.drive) { Z.drive(o); return; }
       if (o.dock) { u.fire = false; if (o.gems < 1 && M.tick - o.docked > 3 * TICK && (o.shield > .95 * o.arm.full || M.tick - o.docked > 20 * TICK)) { m.deposit = undefined; shop(o); leave(o); } return; }
       if (M.tick >= m.next) { m.next = M.tick + SKILL.wait + Math.floor(rnd() * 10); if (Z) Z.plan(o); else plan(o); if (!team && !mod) { trade(o); court(o); } }
       const f = m.foe && open(m.foe) ? m.foe : null;
@@ -658,6 +684,7 @@
           if (d > (o.gun ? 1.2 * o.gun.range + A.size(a) : 45)) { steer(o, a.x, a.y); break; } Object.assign(u, D.pilot(o.brain, { s, p: o.p, reach: o.hull.reach, share: share(o), gun: o.gun }, { s: { x: near(a.x, s.x), y: near(a.y, s.y), vx: a.vx, vy: a.vy, r: a.r }, p: o.p, reach: A.size(a), share: a.shield / a.s.shield }, M.tick, at, rnd)); if (o.arm2 && a.s.shield > 250) { const t = W.TYPES[o.arm2]; u.launch = !t.still && d < 40 && d > .5 * t.area && Math.abs(wrap(to - s.r)) < .4 && rnd() < .06; } } break;
         case 'dread': { let x = 0, y = 0; for (const a of M.aliens) { const dx = d1(s.x - a.x), dy = d1(s.y - a.y), d = Math.hypot(dx, dy) || 1; if (d < 90) { x += dx / d / d; y += dy / d / d; } } if (!x && !y) { m.next = 0; break; } const a = Math.atan2(y, x); steer(o, s.x + 50 * Math.cos(a), s.y + 50 * Math.sin(a)); } break;
         case 'go': if (net) way(o, m.to, m.stop); else steer(o, m.to.x, m.to.y, m.stop); if (f && o.gun && !u.fire) { const d = far(f.s, s); if (d < .9 * o.gun.range && s.energy > .3 * o.p.energy) { const q = D.lead(s, { x: near(f.s.x, s.x), y: near(f.s.y, s.y), vx: f.s.vx, vy: f.s.vy }, o.gun.speed); u.fire = Math.abs(wrap(s.r + o.gun.off - q.a)) < Math.atan(f.hull.reach / d); } } else if (o.p.dash && !o.gun && net && Math.abs(wrap(u.aim - s.r)) < .25 && !m.path) u.fire = s.energy > .6 * o.p.energy; break;
+        case 'still': u.thrust = u.back = u.fire = false; u.rcs = true; if (m.face !== undefined) u.aim = m.face; m.still = 0; break;      // it rests, or waits for the others
         case 'hunt': if (f) steer(o, f.s.x, f.s.y); else m.next = 0; break;
         case 'retreat': { const h = M.stations[o.team]; steer(o, h.x, h.y, 40); } break;
         case 'flee': if (!f) { m.next = 0; break; } { const h = team ? M.stations[o.team] : null, a0 = Math.atan2(d1(s.y - f.s.y), d1(s.x - f.s.x)), a = h ? a0 + clamp(wrap(Math.atan2(d1(h.y - s.y), d1(h.x - s.x)) - a0), -1, 1) : a0; steer(o, s.x + 60 * Math.cos(a), s.y + 60 * Math.sin(a)); if (o.p.dash) u.fire = s.energy > .5 * o.p.energy; if (o.arm2 && W.TYPES[o.arm2].still) u.launch = far(f.s, s) < 35 && rnd() < .05; } break;
@@ -674,6 +701,7 @@
         case 'rest': if (home(o) < Infinity) { const h = M.stations[o.team], l = 2 * h.k * h.size + 22, a = Math.atan2(d1(s.y - h.y), d1(s.x - h.x)) + .5 * (o.id % 2 ? 1 : -1); steer(o, h.x + l * Math.cos(a), h.y + l * Math.sin(a)); } else if (f) { const a = Math.atan2(d1(s.y - f.s.y), d1(s.x - f.s.x)); steer(o, s.x + 40 * Math.cos(a), s.y + 40 * Math.sin(a)); } else { u.fire = false; m.next = 0; } break;
         default: if (m.to) steer(o, m.to.x, m.to.y, 10);
       }
+      rush(o);
       if (u.fire && o.pack && !(m.goal === 'mine')) for (const q of mates(o)) { const d = far(q.s, s); if (d < 45 && Math.abs(wrap(Math.atan2(d1(q.s.y - s.y), d1(q.s.x - s.x)) - s.r - (o.gun ? o.gun.off : 0))) < Math.atan((q.hull.reach + 1) / d)) u.fire = false; }       // an ally in the line of fire
       if (!(m.off > M.tick)) guard(o, !o.gun && m.goal === 'mine' && !m.tired && m.rock);
       // held by something for more than a second: turn away from it and fly off, then look for something else to do
@@ -719,7 +747,7 @@
       M.best = () => ({}); M.table = () => Z.order(); M.choose = (o, i) => Z.choose(o, i); return M;
     }
     if (mod) {
-      Z = M.mod = X.play(set.mode, M, { set, plan: script, by, rnd, news, terrain, nav: () => net, wear: (o, code, keep) => wear(o, code, maxed(code), keep), spawn, die: (o, k) => die(o, k), same: (a, b) => kits.set(a, kit(by.get(b))), launch: o => { const w = W.make('missile', o.s, M.tick); w.o = o; M.arms.push(w); } });
+      Z = M.mod = X.play(set.mode, M, { set, plan: script, by, rnd, news, terrain, nav: () => net, wear: (o, code, keep) => wear(o, code, maxed(code), keep), spawn, die: (o, k) => die(o, k), same: (a, b) => kits.set(a, kit(by.get(b))), mingle, launch: o => { const w = W.make('missile', o.s, M.tick); w.o = o; M.arms.push(w); } });
       const n = Z.teams ? 2 : 0; if (player) M.me = join('You', n ? 0 : null, false); for (let i = 0; i < set.bots; i++) join(NAMES[Math.floor(rnd() * NAMES.length)], n ? (i + (player ? 1 : 0)) % n : null, true);
       M.best = () => ({}); M.table = () => (Z.order ? Z.order() : M.ships.slice().sort((a, b) => b.score - a.score || b.kills - a.kills)); M.choose = (o, i) => Z.choose(o, i); return M;
     }
@@ -730,5 +758,5 @@
     M.table = () => M.ships.slice().sort((a, b) => a.out - b.out || b.score - a.score);
     return M;
   }
-  return { STATS, HUES, TEAMS, NAMES, ROLES, STORE, PODS, TALK, RIP: 5 * 60, LIMITS, limit, MODULES, WIDE, PLAIN, GATE, SAFE, DOCK, has, settings, exported, series, fit, layout, strength, scaleOf, create };
+  return { STATS, HUES, TEAMS, NAMES, ROLES, STORE, PODS, TALK, RIP: 5 * 60, LIMITS, limit, MODULES, WIDE, PLAIN, GATE, SAFE, DOCK, has, settings, exported, MATERIALS, BEAMS, series, fit, layout, strength, scaleOf, create };
 });
