@@ -100,6 +100,8 @@
     return { x: s.x + k * (-g.p[0] * c + g.p[1] * n), y: s.y + k * (-g.p[0] * n - g.p[1] * c), z: k * g.p[2], vx: s.vx, vy: s.vy, a: s.r - Math.atan2(g.d[1], -g.d[0]) + (o.turn + (rnd() - .5) * 2 * g.error) * Math.PI / 180,
       speed: stat(g.speed, up), life: lifeOf(stat(g.speed, up)), damage: stat(g.damage, up) * g.number / v.units, lag: o.lag, size: v.size, body: v.body * k, dim: v.dim, age: 0, seed: v.burst && j ? -1 : rnd() };       // seed -1: a bullet of a burst (no halo and no pieces of its own)
   }
+  // A shot that hits something right in front of the gun is gone before the picture could show it. This is what stays of it for a moment: the whole shot at the gun, fading. null: it flew long enough to be seen. late: the part of a tick that the picture lies behind
+  const STUB = 7, stubOf = q => (q.age < 4.5 / TICK ? { ...q, age: 0, left: STUB } : null), stubAt = (q, late = 0) => { const t = STUB - q.left - late; return { x: q.x + q.vx * t, y: q.y + q.vy * t, a: q.a, fade: Math.min(1, (q.left + late) / STUB * 1.4) * q.dim }; };
   // Recoil: every shot pushes the ship against its own direction, by the recoil of the gun alone: the mass of the ship plays no part. Top speed can be passed that way, as in the game.
   // The page of the game does not show how strong the push is (its server works it out), so it is an estimate: recoil 100 gives about 8 units per second, and the push of the
   // heaviest guns (U-Fusion 800, U-Marksman 1200) grows more slowly, up to at most 58.
@@ -282,7 +284,7 @@
     const R = outline(model).radii, q = Array.from(T, (v, i) => v / R[Math.round(i * R.length / n) % R.length]).sort((a, b) => a - b), low = q[Math.floor(n / 10)], mid = q[n >> 1], k = Math.sqrt(low * mid);
     return mid > .8 && mid < 1.3 && Math.abs(mid - 1) > .08 && Math.abs(k - 1) > .06 && mid < 1.07 * low ? { ...ship, size: Math.round(100 * k * num(ship.size, 1)) / 100 } : ship;
   }
-  return { sized, TICK, THICK, leastShot, lifeOf, stat, params, armour, tuned, rub, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, burn, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, grindOf, strike, grindDamage, rock, extent, boulder, glint, guard, GLINT };
+  return { sized, stubOf, stubAt, TICK, THICK, leastShot, lifeOf, stat, params, armour, tuned, rub, start, step, figures, wrap, volley, fade, flown, shotAt, shot, recoil, hit, power, sparks, burn, explosion, sparkAt, cost, trigger, pulse, follow, headingTo, stick, outline, bump, kickLean, swing, health, BACK, BEAT, grindOf, strike, grindDamage, rock, extent, boulder, glint, guard, GLINT };
 });
 
 /* ---------- the page ---------- */
@@ -408,7 +410,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, loose: [], notes: [], owed: 0, gems: 0, cargo: 0, roll: 0, duel: null, kills: 0, lost: 0, score: 0, said: '', saidAt: -1e9, rips: [], wins: [], clock: 0, paused: false, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], stubs: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, loose: [], notes: [], owed: 0, gems: 0, cargo: 0, roll: 0, duel: null, kills: 0, lost: 0, score: 0, said: '', saidAt: -1e9, rips: [], wins: [], clock: 0, paused: false, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
     F.code = JSON.stringify(ship); { const t = family(); F.sid = t && t.ships.some(s => s.id === t.here) ? t.here : null; } read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); centre(); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); kinBox(); offer(); setWide(wideFirst()); if (X) X.open(F);
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -437,13 +439,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     F.sparks.push(...C.explosion(r)); glow({ x: r.x, y: r.y, out: 0 }, r.r); F.loose.push(...G.mine(r, clear, Math.random, fac.crystal)); return took;
   }
   const tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
+  const stub = (q, tone) => { const w = C.stubOf(q); if (w) { w.tone = tone !== undefined ? tone : F.podShots.includes(q) ? (q.rival ? 'theirs' : 'pods') : q.rival ? 'rival' : 'own'; F.stubs.push(w); } };
   function fly(q) {                                            // one tick of a shot; false: it is gone
     if (F.duel) return duelShot(q, F.duel);
     const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
     const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = F.foes.length && !q.mine && A.struck(a, b, F.foes.map(A.body));
-    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { const foe = f.body.alien; flash(f, q.damage); if (A.wound(foe, q.damage * fac.damage, q.a)) destroy(foe); return false; }
+    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { const foe = f.body.alien; flash(f, q.damage); if (A.wound(foe, q.damage * fac.damage, q.a)) destroy(foe); stub(q); return false; }
     if (!h) return true;
-    flash(h, q.damage); hurt(h.rock, q.damage); return false;
+    flash(h, q.damage); stub(q); hurt(h.rock, q.damage); return false;
   }
 
   /* ----- the eight upgrades one by one, and the factors ----- */
@@ -547,8 +550,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function duelShot(q, d) {                                    // one tick of a shot of either ship
     const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
     const o = q.rival ? F : d, b = tip(q), h = rocks && C.hit(a, b, rockAt), f = !q.mine && A.struck(a, b, [...F.arms.filter(w => !!w.rival !== !!q.rival).map(W.body), ...(o.down ? [] : [...o.pods.map(P.body), shape(o)])], C.leastShot(q.damage).thick / 3);
-    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { if (f.body.arm) { flash(f, q.damage); f.body.arm.shield -= q.damage; } else if (f.body.pod) { flash(f, q.damage); if ((f.body.pod.shield -= q.damage * fac.damage) <= 0) breakPod(f.body.pod, o); } else { pierce(o, f, q.damage * fac.damage); if (q.rival) harm(q.damage, 0); else harm(0, q.damage); } return false; }
-    if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
+    if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { if (f.body.arm) { flash(f, q.damage); f.body.arm.shield -= q.damage; } else if (f.body.pod) { flash(f, q.damage); if ((f.body.pod.shield -= q.damage * fac.damage) <= 0) breakPod(f.body.pod, o); } else { pierce(o, f, q.damage * fac.damage); if (q.rival) harm(q.damage, 0); else harm(0, q.damage); } stub(q); return false; }
+    if (h) { stub(q); flash(h, q.damage); hurt(h.rock, q.damage); return false; }
     return true;
   }
   // the duel is decided: the opponent stays still, and your ship flies on, whole again if it was the loser
@@ -678,8 +681,8 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     F.bolts = F.bolts.filter(q => {
       const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
       const b = tip(q), h = rocks && C.hit(a, b, rockAt), f = A.struck(a, b, F.down ? F.arms.map(W.body) : [...F.pods.map(P.body), ...F.arms.map(W.body), ...(open() ? [shape(F)] : [])], C.leastShot(q.damage).thick / 3);
-      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { const p = f.body.pod; if (f.body.arm || p) flash(f, q.damage); else pierce(F, f, q.damage * fac.damage); if (f.body.arm) f.body.arm.shield -= q.damage; else if (!p) suffer(q.damage); else if ((p.shield -= q.damage * fac.damage) <= 0) breakPod(p); return false; }
-      if (h) { flash(h, q.damage); hurt(h.rock, q.damage); return false; }
+      if (f && !(h && Math.hypot(h.x - a[0], h.y - a[1]) < f.far)) { const p = f.body.pod; if (f.body.arm || p) flash(f, q.damage); else pierce(F, f, q.damage * fac.damage); if (f.body.arm) f.body.arm.shield -= q.damage; else if (!p) suffer(q.damage); else if ((p.shield -= q.damage * fac.damage) <= 0) breakPod(p); stub(q, q.hue); return false; }
+      if (h) { stub(q, q.hue); flash(h, q.damage); hurt(h.rock, q.damage); return false; }
       return true;
     });
   }
@@ -740,7 +743,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     for (const q of F.sparks) q.age += 1 / C.TICK;
     F.sparks = F.sparks.filter(q => q.age < q.life); if (F.sparks.length > 1500) F.sparks.splice(0, F.sparks.length - 1500);
     for (const l of F.lights) l.power *= .9;
-    F.lights = F.lights.filter(l => l.power > .02);
+    F.lights = F.lights.filter(l => l.power > .02); F.stubs = F.stubs.filter(q => --q.left > 0);
     F.flame += ((free && (u.thrust || s.dash) ? 1 : 0) - F.flame) * .15;
     if (X && X.cam.on) return; if (F.auto) { const e = F.duel.s, cv = viewer.canvas, w = cv.clientWidth / Math.max(1, cv.clientHeight), need = Math.max(Math.abs(e.y - s.y), Math.abs(e.x - s.x) / w) / 2 + 12, far = HIGH * Math.min(1.7, Math.max(1, .8 / w)); F.cam.x += ((s.x + e.x) / 2 - F.cam.x) * .06; F.cam.y += ((s.y + e.y) / 2 - F.cam.y) * .06; F.cam.pace = 0; F.cam.zoom += (Math.min(3, Math.max(.8 * F.zoomTo, Math.min(2.4 * F.zoomTo, Math.atan(need / far) / (Math.PI / 8))) * (X ? X.cam.scale : 1)) - F.cam.zoom) * .03; return; }       // both ships stay in the picture
     const c = C.follow(F.cam, s); c.zoom += (F.zoomTo - c.zoom) * .005;
@@ -768,10 +771,12 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) { const h = Math.abs(Math.sin(i * 12.99 + j * 78.23 + z)) * 43758.5 % 1, h2 = h * 97 % 1; dots.push([(i + h) * q, (j + h2) * q, z, 1 + 1.4 * h2, a * (.4 + .6 * h)]); }
     }
     const ten = q => { const [x, y] = C.shotAt(q), [hx, hy] = tip(q); return [hx, hy, q.z, x, y, q.z, C.fade(q.speed, q.age, q.life) * q.dim, q.size, q.seed, q.age / q.life]; };
-    const shots = F.shots.map(then).flatMap(ten), bolts = new Map();        // the shots of the aliens, by colour
+    const near = tone => F.stubs.filter(q => q.tone === tone).flatMap(q => { const w = C.stubAt(q, 1 - m); return [w.x + Math.cos(w.a) * q.body, w.y + Math.sin(w.a) * q.body, q.z, w.x, w.y, q.z, w.fade, q.size, q.seed, 0]; });
+    const shots = [...F.shots.map(then).flatMap(ten), ...near('own')], bolts = new Map();        // the shots of the aliens, by colour
     for (const q of F.bolts.map(then)) { if (!bolts.has(q.hue)) bolts.set(q.hue, []); bolts.get(q.hue).push(...ten(q)); }
-    if (d && d.shots.length) bolts.set('rival', d.shots.map(then).flatMap(ten));
-    const small = F.podShots.filter(q => !q.rival).map(then).flatMap(ten), its = F.podShots.filter(q => q.rival); if (its.length) bolts.set((viewer.hue() + 170) % 360, its.map(then).flatMap(ten));
+    for (const tone of new Set(F.stubs.map(q => q.tone))) if (typeof tone === 'number') bolts.set(tone, [...(bolts.get(tone) || []), ...near(tone)]);
+    if (d) { const L = [...d.shots.map(then).flatMap(ten), ...near('rival')]; if (L.length) bolts.set('rival', L); }
+    const small = [...F.podShots.filter(q => !q.rival).map(then).flatMap(ten), ...near('pods')], its = [...F.podShots.filter(q => q.rival).map(then).flatMap(ten), ...near('theirs')]; if (its.length) bolts.set((viewer.hue() + 170) % 360, its);
     const foes = F.foes.map(a => ({ kit: a.kit, x: a.x - a.vx * (1 - m), y: a.y - a.vy * (1 - m), z: -1, r: A.heading(a), k: Math.max(.001, a.s.scale * A.grown(a)), lean: a.lean, roll: a.roll, hue: a.s.hue, glow: Math.max(0, a.shield / a.s.shield), wide: Math.max(1.2, A.size(a)) }));
     const sparks = [];                                          // x, y, z, radius, red, green, blue: added light
     for (const l of F.lights) { const e = l.power, b = Math.min(1, e); sparks.push(l.x, l.y, 1, 2.5 + 1.5 * e, .3 * b, .115 * b, .02 * b, l.x, l.y, 1.5, .5 + .35 * e, b, .7 * b, .3 * b); }
