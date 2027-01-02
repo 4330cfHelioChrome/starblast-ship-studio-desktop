@@ -25,7 +25,13 @@
   };
   // [{ type, hook, models }] -> the variants for every shape, as in plain
   function sort(list) { const out = {}; for (const m of list) { const k = m.type === 'structure' ? m.hook : m.type; (out[k] = out[k] || []).push(...m.models); } for (const k in plain) if (!out[k] || !out[k].length) throw new Error('no part for ' + k); return out; }
-  return { program, plain, sort };
+  // a battery on a track of SRC, a shape of our own: a green cell with steel caps, a pole, two rings that shine and a white flash on its upper side
+  const GREEN = '#3dff7c', flash = (y, x, w) => ({ section_segments: [45, 135, 225, 315], offset: { x: 0, y: 0, z: 33 }, position: { x, y, z: z(y.length) }, width: w, height: y.map(() => 5), texture: [63], color: '#f2ffe9', glow: '#f2ffe9' });
+  const battery = { name: 'Battery', size: 1.9, bodies: {
+    cell: { ...tube([-56, -56, 56, 56], [0, 31, 31, 0], [4, 4, 4]), color: '#1f8f4a' }, front: tube([-64, -62, -46, -46], [0, 32, 35, 0], [1, 1, 1]), back: tube([46, 46, 62, 64], [0, 35, 32, 0], [1, 1, 1]), pole: tube([-76, -75, -60], [0, 15, 15], [1, 1]),
+    ringA: { ...tube([-44, -44, -37, -37], [0, 34, 34, 0], [63, 63, 63]), color: GREEN, glow: GREEN }, ringB: { ...tube([37, 37, 44, 44], [0, 34, 34, 0], [63, 63, 63]), color: GREEN, glow: GREEN },
+    flashA: flash([-32, -31, 4, 5], [12, 12, -5, -5], [0, 3, 16, 0]), flashB: flash([-5, -4, 31, 32], [5, 5, -12, -12], [0, 16, 3, 0]) } };
+  return { program, plain, sort, battery };
 });
 
 if (typeof document !== 'undefined' && typeof module === 'undefined') window.StudioMatch = (() => {
@@ -162,7 +168,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   function stop() {
     if (!M) return; cease(); document.body.classList.remove('flying', 'flywide', 'matching'); hud.hidden = true; $('matchBtn').setAttribute('aria-pressed', 'false'); viewer.setStage(false); dispatchEvent(new Event('resize'));
   }
-  const armModels = () => { StudioArms.load(run); StudioPods.load(run); };
+  let cell = null; const armModels = () => { StudioArms.load(run); StudioPods.load(run); };
   function say(text, kind) { if (!V) return; V.news = V.news.filter(n => n.text !== text); V.news.push({ text, kind, till: performance.now() + Math.max(3500, 60 * text.length) }); if (V.news.length > 4) V.news.shift(); H.news.replaceChildren(...V.news.map(n => el('p', n.kind || '', n.text))); }
 
   /* ----- the picture ----- */
@@ -206,6 +212,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       for (const p of o.pods) { const q = StudioPods.model(p.type), v = 1 - deep; if (inn < 1) use({ model: q, x: X(p.x - p.vx * (1 - m)), y: Y(p.y - p.vy * (1 - m)), z: p.z * v - 5 * deep, r: p.r, k: q.unit * Math.max(.001, 1 - inn), hue, look }); }
       if (!mine && !o.dock) tags.push([x, y - 2 - o.hull.reach, o, tagHue(o)]);
     }
+    if (M.mod) for (const q of M.mod.marks()) if (q.type === 'battery' && sees(q.x, q.y, 5)) { cell = cell || ShipModel.build(StationCore.battery); const x = X(q.x), y = Y(q.y); use({ model: cell, x, y, z: -1, r: M.calm ? 1.2 : q.x + (M.tick + m) / 90, k: cell.unit, lean: { x: .3, y: .25 }, look: 'alloy' }); sparks.push(x, y, -2.5, 4.5, .03, .16, .07); }
     for (const g of M.loot) if (sees(g.x, g.y, 3)) { const q = StudioPods.model(g.type), k = Math.min(1, (30 * TICK - g.age) / TICK), x = X(g.x - g.vx * (1 - m)), y = Y(g.y - g.vy * (1 - m)); use({ model: q, x, y, z: 0, r: g.r, k: q.unit * Math.max(.001, k), hue: 45 }); sparks.push(x, y, -1, 2, .16 * k, .13 * k, .04 * k); }
     for (const w of M.arms) { if (!sees(w.x, w.y, 4)) continue; const model = StudioArms.model(w.type), still = w.t.still, o = { model, x: X(w.x) - w.vx * (1 - m), y: Y(w.y) - w.vy * (1 - m), z: still ? -w.t.wide : -1, r: w.r, k: Math.max(.001, model.unit * W.grown(w)), hue: hueAt(w.o), look: w.o.bot ? 'zinc' : undefined }; if (still) { const q = W.rock(w); Object.assign(o, { r: q.r, lean: q.lean }); } else Object.assign(o, { roll: 2 * Math.PI * w.age / 180, flame: .9 + .1 * Math.random() }); use(o); }
     const span = (c, r, q) => [Math.floor((c - r) / q), Math.floor((c + r) / q)], [x0, x1] = span(cam.x, wide + 6, 10), [y0, y1] = span(cam.y, half + 6, 10);
@@ -240,7 +247,6 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       else if (q.type === 'stand') { g.beginPath(); g.arc(x, y, q.r * k, 0, 7); g.fillStyle = tone(q.hue, 55, .14); g.fill(); g.strokeStyle = tone(q.hue, 68, .75); g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, y, .25 * q.r * k, 0, 7); g.stroke(); }
       else if (q.type === 'flag') { const u = Math.max(.7, k / 7) * 16, a = x, b = q.by ? y - q.by.hull.reach * k : y; g.lineWidth = Math.max(2, u / 8); g.strokeStyle = '#e8ebef'; g.shadowColor = '#000'; g.shadowBlur = 4; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - 1.9 * u); g.stroke(); g.fillStyle = tone(q.hue, 60, 1); g.beginPath(); g.moveTo(a, b - 1.9 * u); g.lineTo(a + 1.3 * u, b - 1.45 * u); g.lineTo(a, b - u); g.fill(); g.shadowBlur = 0; }
       else if (q.type === 'gate') { const c = -Math.sin(q.dir) * q.w * k, e = -Math.cos(q.dir) * q.w * k; if (Math.abs(x - w / 2) > w / 2 + Math.abs(c) + 9 || Math.abs(y - h / 2) > h / 2 + Math.abs(e) + 9) { if (!q.point) continue; } else { g.strokeStyle = q.next ? tone(q.start ? 0 : 130, 65, .9) : tone(q.hue, 65, .28); g.lineWidth = q.next ? 4 : 2; g.setLineDash(q.start ? [10, 8] : []); g.beginPath(); g.moveTo(x - c, y - e); g.lineTo(x + c, y + e); g.stroke(); g.setLineDash([]); } }
-      else if (q.type === 'battery') { const u = Math.max(7, 1.7 * k); if (x < -u || y < -u || x > w + u || y > h + u) continue; g.save(); g.translate(x, y); g.shadowColor = tone(q.hue, 60, .9); g.shadowBlur = u; g.fillStyle = '#10161c'; g.strokeStyle = tone(q.hue, 70, 1); g.lineWidth = Math.max(1.5, .16 * u); g.beginPath(); g.rect(-.55 * u, -.8 * u, 1.1 * u, 1.7 * u); g.fill(); g.stroke(); g.shadowBlur = 0; g.fillStyle = g.strokeStyle; g.fillRect(-.25 * u, -1.1 * u, .5 * u, .3 * u); g.beginPath(); for (const [a, b] of [[.12, -.6], [-.34, .14], [-.02, .14], [-.12, .7], [.34, -.06], [.02, -.06]]) g.lineTo(a * u, b * u); g.fill(); g.restore(); }
       if (!q.point || q.by === M.me || Math.abs(x - w / 2) < .44 * w && Math.abs(y - h / 2) < .44 * h) continue;
       const a = Math.atan2(y - h / 2, x - w / 2), R = Math.max(.3 * Math.min(w, h), Math.min(.44 * Math.min(w, h), M.me.hull.reach * k + 16)), px = w / 2 + R * Math.cos(a), py = h / 2 + R * Math.sin(a); g.save(); g.translate(px, py); g.shadowColor = '#000'; g.shadowBlur = 4; g.fillStyle = tone(q.type === 'gate' ? 130 : q.hue, 65, .9); if (q.type === 'flag') { const u = -22 * Math.cos(a), v = -22 * Math.sin(a); g.fillRect(u - 5, v - 8, 2, 16); g.beginPath(); g.moveTo(u - 3, v - 8); g.lineTo(u + 8, v - 4); g.lineTo(u - 3, v); g.fill(); } g.rotate(a); g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 8); g.lineTo(-3, 0); g.lineTo(-7, -8); g.fill(); g.restore();
     }
