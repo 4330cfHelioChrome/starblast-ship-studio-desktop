@@ -115,15 +115,15 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     const ids = ships.map((s, i) => ({ id: String(i), tier: 0, own: { name: s.name, level: s.ship.level, model: s.ship.model, next: s.ship.next } })), all = SeriesCore.arrange(ids, null); return all.map(s => SeriesCore.finish(ships[+s.id].ship, s, all));
   }
 
-  // from: where the ships come from ('own', 'one'); which: the mode shown first
-  function open(from, which) {
-    const was = from === 'own' && saved ? saved() : null; if (was) { chosen[was.mode] = { ...was.set }; last = was.mode; } if (which) last = which;
+  // from: where the ships come from ('own', 'one', the id of a known series); which: the mode shown first; given: what the Match hands over: { set: the options, sets: the known series, cls: the class, picks: place -> ship of a mod, note: a line for the user }
+  function open(from, which, given = null) {
+    const was = from === 'own' && saved ? saved() : null; if (was) { chosen[was.mode] = { ...was.set }; last = was.mode; } if (which) last = which; if (given) { chosen[which] = { ...given.set }; sets = sets || given.sets; }
     let mode = null, text = '', places = [], ships = [], picks = {}, asked = 0, turn = 0, job = Promise.resolve();
     const d = el('dialog', 'codedlg srdlg gmdlg'), f = el('form'), lab = (t, e) => { const l = el('label', 'gmrow'); l.append(el('span', '', t), e); f.append(l); return l; }, sel = label => { const s = el('select'); s.setAttribute('aria-label', label); return s; };
     const m = sel('Mode'), src = sel('Ship series'), cls = sel('Class'), keep = el('input'), keepRow = el('label', 'chk'), rows = el('div', 'gmrows'), who = el('p', 'dim'), msg = el('p', 'srmsg'), pickFile = el('input');
-    const intro = el('p', 'dim'), set = el('div', 'gmset'); f.append(el('h3', '', 'Mod for a game mode'), intro);
+    const intro = el('p', 'dim'), hint = el('p', 'dim'), set = el('div', 'gmset'); hint.hidden = !(given && given.note); hint.textContent = given ? given.note : ''; f.append(el('h3', '', 'Mod for a game mode'), intro);
     const part = (label, L, make) => { const g = el('optgroup'); g.label = label; for (const q of L) g.append(make(q)); m.append(g); }; part('Modes of the game', G.MODES, q => new Option(q.name, q.id)); part('Mods with their own rules', C.MODES, q => plain(q.id, q.name)); m.value = last; lab('Mode', m); lab('Ship series', src); const clsRow = lab('Class', cls); pickFile.type = 'file'; pickFile.multiple = true; pickFile.accept = '.txt,.js,.json,.coffee,.ship'; pickFile.hidden = true;
-    keep.type = 'checkbox'; keepRow.append(keep, ' ', el('span', '', 'Keep the stats of the mod (speed, shield, energy)')); f.append(keepRow, rows, set, who, msg, pickFile); msg.setAttribute('role', 'status');
+    keep.type = 'checkbox'; keepRow.append(keep, ' ', el('span', '', 'Keep the stats of the mod (speed, shield, energy)')); f.append(keepRow, rows, set, hint, who, msg, pickFile); msg.setAttribute('role', 'status');
     const foot = el('div', 'srfoot'), no = el('button', 'dbtn ghost', 'Cancel'), copy = el('button', 'dbtn ghost', 'Copy the script'), save = el('button', 'dbtn', 'Save as .js'); save.type = 'submit'; foot.append(no, copy, save); f.append(foot); d.append(f); document.body.append(d); d.onclose = () => d.remove(); no.onclick = () => d.close();
     const busy = b => { copy.disabled = save.disabled = b; };
     const put = () => {                                        // where the ships come from
@@ -163,7 +163,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       }
       const sum = el('summary', '', 'More options'), back = el('button', 'dbtn ghost', 'Standard values'); back.onclick = () => { chosen[mode.id] = {}; put('', undefined); options(); }; more.append(sum, rest); more.open = !!was; set.append(grid, more, back); note();
     }
-    function refill() { if (isGame()) { msg.textContent = fill('Ships: {0}', ships.length); busy(!ships.length); options(); return; } if (!mode || !places.length) return; picks = C.fillIn(mode.id, places, ships); table(); busy(!ships.length); if (ships.length) msg.textContent = fill('Ships: {0}', ships.length); }
+    function refill() { if (isGame()) { msg.textContent = fill('Ships: {0}', ships.length); busy(!ships.length); options(); return; } if (!mode || !places.length) return; picks = C.fillIn(mode.id, places, ships); if (given && given.picks && mode.id === which && (src.value === from && cls.value === (given.cls || '') || from === 'mod')) for (const p of places) { const v = given.picks[p.code]; if (from === 'mod') picks[p.code] = null; else if (v === null || v === 'out' || v < ships.length) picks[p.code] = v; } table(); busy(!ships.length); if (ships.length) msg.textContent = fill('Ships: {0}', ships.length); }
     async function setMode() {
       last = m.value; const q = mode = G.MODES.concat(C.MODES).find(x => x.id === m.value), my = ++asked, game = isGame(); places = []; rows.replaceChildren(); set.replaceChildren(); rows.hidden = game; set.hidden = !game; busy(true);
       intro.textContent = game ? 'One script with everything a game needs: all ships with their numbers and upgrades, and the code of the mode with its options. Paste it at starblast.io/modding.html.' : 'The rules of the mod stay as they are, only its ships change. The script is read live from its authors; you get one script to paste at starblast.io/modding.html.';
@@ -196,7 +196,7 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       e.preventDefault(); if (save.disabled) return; const t = await build(); if (t === null) return; const a = el('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); a.download = isGame() ? `${title().replace(/[^\p{L}\p{N} ._-]+/gu, '_').trim() || 'Ships'}_${mode.id}.js` : mode.file.replace('.js', '_my_ships.js');
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); msg.textContent = 'Saved. Open the file, copy everything and paste it at starblast.io/modding.html.';
     };
-    put(); classes(); d.showModal(); job = fetchShips(); setMode(); if (!sets) StudioSets.list().then(L => { sets = L; if (d.isConnected) put(); }, () => {});
+    put(); classes(); if (given && given.cls && src.value === from) { cls.value = given.cls; if (cls.selectedIndex < 0) cls.value = ''; } d.showModal(); job = fetchShips(); setMode(); if (!sets) StudioSets.list().then(L => { sets = L; if (d.isConnected) put(); }, () => {});
   }
   // o: { saved() -> the mode and options kept with the open series, store({ mode, set }) keeps them, own() -> the open series, ship() -> the ship in the editor, script(file) -> the text of a mod, read(text) -> { ships }, compile(ship) }
   function init(o) { ({ own, ship, script, read, compile, saved, store } = o); }
