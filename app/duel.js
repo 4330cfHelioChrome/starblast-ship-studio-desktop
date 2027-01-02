@@ -9,10 +9,11 @@
 
   // see: how many ticks late the pilot sees the other ship; miss: how far it aims beside it (radians, more for a large ship, which is easier to hit); rest: the share of the time it holds its fire; slip: how readily it dodges;
   // flee: the share of its shield at which it turns away to recover
+  // craft: how often it uses a technique (gliding backwards or sideways without RCS while it shoots); trick: how often a shot that needs a steady hand (out of such a glide, through a gap between asteroids, far ahead of a fast target) is aimed right
   const LEVELS = {
-    easy: { see: 27, miss: .27, rest: .6, slip: .3, flee: 0 },
-    normal: { see: 14, miss: .1, rest: .15, slip: .7, flee: .2 },
-    hard: { see: 5, miss: .02, rest: 0, slip: 1, flee: .3 },
+    easy: { see: 27, miss: .27, rest: .6, slip: .3, flee: 0, craft: .12, trick: .35 },
+    normal: { see: 14, miss: .1, rest: .15, slip: .7, flee: .2, craft: .25, trick: .65 },
+    hard: { see: 5, miss: .02, rest: 0, slip: 1, flee: .3, craft: .35, trick: .85 },
   };
   const APART = 26, READY = 1.5 * TICK, PAUSE = 2.5 * TICK, RAM = .6;       // how far apart a round starts, in map units; ticks before the ships may move; ticks from a destroyed ship to the next round; how hard ships hit each other (two Barracudas that dash head-on lose about a third of their shield, a ship they catch about half)
 
@@ -36,35 +37,48 @@
     return { a: Math.atan2(y, x), d: Math.hypot(x, y), t };
   }
 
-  const brain = (level, rnd = Math.random) => ({ level, seen: [], mode: 'fight', until: 0, side: rnd() < .5 ? 1 : -1, err: 0, errTo: 0, hold: false, save: false, fire: false });
+  // whether a shot in the direction a reaches the place where it is after t seconds, past the asteroids: its way bends, because it keeps the speed of the ship while its own gets less
+  function free(s, a, speed, t, at) {
+    const c = Math.cos(a), e = Math.sin(a), n = Math.ceil(C.flown(speed, t) / 1.2); for (let i = 1; i <= n; i++) { const q = t * i / n, f = C.flown(speed, q), x = s.x + s.vx * TICK * q + c * f, y = s.y + s.vy * TICK * q + e * f, r = at(Math.floor(x / 10), Math.floor(y / 10)); if (r && Math.hypot(x - r.x, y - r.y) < .95 * r.r) return false; } return true;
+  }
+
+  const brain = (level, rnd = Math.random) => ({ level, seen: [], mode: 'fight', until: 0, side: rnd() < .5 ? 1 : -1, err: 0, errTo: 0, hold: false, save: false, fire: false, lane: 0, tight: false, bad: 0, course: 0, drift: false, back: false });
   // One tick of the pilot b. me, foe: { s (place, speed, heading), p (FlightCore.params), reach, share (the shield left, 0 .. 1), gun (mainGun, or null) }; tick: the time;
   // at: square of the map -> asteroid or null. Returns the controls of the ship.
   function pilot(b, me, foe, tick, at = () => null, rnd = Math.random) {
-    const L = LEVELS[b.level] || LEVELS.normal, s = me.s, p = me.p, u = { aim: s.r, thrust: false, back: false, fire: false, rcs: true };
+    const L0 = LEVELS[b.level] || LEVELS.normal, L = b.plain ? { ...L0, craft: 0, trick: 1 } : L0, s = me.s, p = me.p, u = { aim: s.r, thrust: false, back: false, fire: false, rcs: true };
     b.seen.push({ x: foe.s.x, y: foe.s.y, vx: foe.s.vx, vy: foe.s.vy }); while (b.seen.length > L.see + 1) b.seen.shift();
     const o = b.seen[0], late = b.seen.length - 1, t = { x: o.x + o.vx * late, y: o.y + o.vy * late, vx: o.vx, vy: o.vy };
     if (tick % 24 === 0) b.errTo = (2 * rnd() - 1) * L.miss * (.7 + foe.reach / 6); b.err += (b.errTo - b.err) * .08;
     if (tick % 45 === 0) b.hold = rnd() < L.rest;
     const dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy) || 1e-6, to = Math.atan2(dy, dx), dash = p.dash, ram = dash && !me.gun, touch = me.reach + foe.reach;
-    const wall = d < 60 && C.hit([s.x, s.y], [t.x, t.y], at), near = ram ? 0 : Math.max(touch + 4, Math.min(24, me.gun ? .4 * me.gun.range : 0));
+    const wall = me.gun ? b.lane === null : d < 60 && C.hit([s.x, s.y], [t.x, t.y], at), near = ram ? 0 : Math.max(touch + 4, Math.min(24, me.gun ? .4 * me.gun.range : 0));
     // what to do next: fight, slip aside (a short run across the line of fire), or flee to let the shield come back
     if (tick >= b.until) {
       const nimble = Math.PI / 2 / Math.max(.005, p.turn) < 40, weak = nimble && !ram && me.share < L.flee && foe.share > me.share, quarter = Math.PI / 2 / Math.max(.005, p.turn);
       if (b.mode !== 'flee' && weak && rnd() < .6) { b.mode = 'flee'; b.until = tick + TICK * (2 + 2 * rnd()); }
-      else if (b.mode === 'fight' && !ram && nimble && (wall || d < 1.6 * near) && rnd() < Math.max(L.slip, wall ? .8 : 0)) { b.mode = 'slip'; b.side = rnd() < .7 ? -b.side : b.side; b.until = tick + clamp(quarter + 15, 20, 70) + 20 * rnd(); }
+      else if (b.mode === 'fight' && me.gun && !wall && d < 2.5 * near && rnd() < L.craft) {       // a technique: first it gains speed, away from the other ship or across, then RCS off: it glides on and its nose is free to aim. The recoil of its shots even speeds it up on the way back
+        b.mode = 'glide'; b.drift = false; b.back = !nimble || rnd() < .6; b.side = -b.side; b.course = to + (b.back ? Math.PI : b.side * 1.6); b.push = tick + 30; b.until = tick + 70 + 30 * rnd();
+      } else if (b.mode === 'fight' && !ram && nimble && (wall || d < 1.6 * near) && rnd() < Math.max(L.slip, wall ? .8 : 0)) { b.mode = 'slip'; b.side = rnd() < .7 ? -b.side : b.side; b.until = tick + clamp(quarter + 15, 20, 70) + 20 * rnd(); }
       else { b.mode = 'fight'; b.until = tick + TICK * (.8 + 1.2 * rnd()); }
     }
+    if (tick % 40 === 0) b.bad = rnd() < L.trick ? 0 : (rnd() < .5 ? -1 : 1) * (.05 + .1 * rnd()) * (.7 + foe.reach / 6);
     if (b.mode === 'flee') { u.aim = to + Math.PI + .5 * b.side; u.thrust = true; }
     else if (b.mode === 'slip') { u.aim = to + b.side * (d > near ? 1.1 : 1.7); u.thrust = true; }
     else if (ram) {
       const q = lead(s, t, 2 * dash.speed * TICK, 1.5); u.aim = q.a + 1.5 * b.err; const off = Math.abs(wrap(u.aim - s.r)), run = Math.min(.3 * (p.energy - dash.start), 90 * dash.cost); u.thrust = off < 1.2;        // run: the energy for a dash of 1.5 seconds
       b.fire = s.dash ? off < 1 : off < Math.max(.25, Math.atan(.6 * touch / d)) && d < 50 && s.energy >= Math.min(p.energy, dash.start + run) && !(tick % 3); u.fire = b.fire && !b.hold;
     } else {
-      const g = me.gun, q = g ? lead(s, t, g.speed) : { a: to, d }; u.aim = q.a - (g ? g.off : 0) + b.err;
+      const g = me.gun, q = g ? lead(s, t, g.speed) : { a: to, d };
+      if (g && (tick % 6 === 0 || b.lane === undefined)) { const w = Math.atan(.7 * foe.reach / d), L2 = [0, .5 * w, -.5 * w, w, -w], ok = L2.map(k => free(s, q.a + k, g.speed, q.t, at)), i = ok.indexOf(true); b.lane = i < 0 ? null : L2[i]; b.tight = i >= 0 && ok.includes(false); }       // through which gap between the asteroids a shot gets to it
+      const side = Math.abs((t.vx - s.vx) * dy - (t.vy - s.vy) * dx) / d, hard = b.mode === 'glide' || b.tight || g && d > .45 * g.range && side * TICK > .4 * g.speed, dirt = b.err + (hard ? b.bad : 0) + (b.lane || 0); u.aim = q.a - (g ? g.off : 0) + dirt;
       const ahead = Math.cos(wrap(to - s.r)), out = (s.vx * dx + s.vy * dy) / d < 0;
-      if (d > 1.3 * near) { u.thrust = ahead > .5; u.back = ahead < -.5; } else if (d < .6 * near) u.back = ahead > 0; else u.rcs = out && d > near;       // in between it glides on, sideways, and keeps shooting
+      if (b.mode === 'glide') {
+        const v = s.vx * Math.cos(b.course) + s.vy * Math.sin(b.course); if (!b.drift && (v > .8 * p.speed || tick > b.push)) b.drift = true; if (b.drift && (d > (g ? .85 * g.range : 40) || v < .25 * p.speed)) b.until = tick;
+        if (b.drift) u.rcs = false; else if (b.back) u.back = ahead > 0; else { u.aim = b.course; u.thrust = true; }
+      } else if (d > 1.3 * near) { u.thrust = ahead > .5; u.back = ahead < -.5; } else if (d < .6 * near) u.back = ahead > 0; else u.rcs = out && d > near;       // in between it glides on, sideways, and keeps shooting
       if (g && L.rest < .5) { if (s.energy < Math.min(g.big, .5 * p.energy)) b.save = true; else if (s.energy >= Math.min(.9 * p.energy, 1.6 * g.big)) b.save = false; }        // light guns that fire on would never leave enough energy for the big one
-      u.fire = !!g && !b.hold && !b.save && !wall && q.d < .95 * g.range && Math.abs(wrap(s.r + g.off - q.a - b.err)) < Math.max(.05, Math.atan(.8 * foe.reach / d)) ;       // (it fires when the nose is where it means to aim, right or wrong)
+      u.fire = !!g && !b.hold && !b.save && !wall && q.d < .95 * g.range && Math.abs(wrap(s.r + g.off - q.a - dirt)) < (b.tight ? .04 : Math.max(.05, Math.atan(.8 * foe.reach / d)));       // (it fires when the nose is where it means to aim, right or wrong)
     }
     // an asteroid on the way: turn off to the side where more room is
     const push = u.thrust || s.dash, back = u.back, way = push ? s.r : back ? s.r + Math.PI : Math.atan2(s.vy, s.vx), v = Math.hypot(s.vx, s.vy);
@@ -75,7 +89,7 @@
         if (on > 0 && on - r.r < far && Math.abs(side) < r.r + .8 * me.reach + .5 && on < first && on - r.r < d) { first = on; block = { side, r }; }
       }
       if (block && back) u.back = false;
-      else if (block) { const a = Math.atan2(block.r.y - s.y, block.r.x - s.x), gap = Math.asin(Math.min(1, (block.r.r + me.reach + 1.5) / Math.max(1e-6, Math.hypot(block.r.x - s.x, block.r.y - s.y)))); u.aim = a - Math.sign(block.side || 1) * Math.min(1.7, gap); u.thrust = true; u.rcs = true; if (!ram || first < 12) u.fire = u.fire && !ram; }
+      else if (block) { const a = Math.atan2(block.r.y - s.y, block.r.x - s.x), gap = Math.asin(Math.min(1, (block.r.r + me.reach + 1.5) / Math.max(1e-6, Math.hypot(block.r.x - s.x, block.r.y - s.y)))); u.aim = a - Math.sign(block.side || 1) * Math.min(1.7, gap); u.thrust = true; u.rcs = true; if (b.mode === 'glide') b.mode = 'fight'; if (!ram || first < 12) u.fire = u.fire && !ram; }
     }
     u.aim = wrap(u.aim); return u;
   }
@@ -102,12 +116,12 @@
     const E = ma * mb / M * ((blow ? RAM * Math.min(1.2, Math.max(v, press)) ** 2 : 0) + (press ? WEAR : grind ? .4 * WEAR : 0));
     return { a: E * mb / M * (db ? 2 : 1) * (da ? .5 : 1), b: E * ma / M * (da ? 2 : 1) * (db ? .5 : 1), blow, grind, face, out: Math.atan2(uy, ux) };
   }
-  // One round of a quick test, worked out without a picture: a, b are ships as gear() of flight.js makes them (p, arm, guns, hull, model); the same pilot flies both, in open space, by the rules above.
+  // One round of a quick test, worked out without a picture (without the techniques of the pilot and their luck, so that the ships count): a, b are ships as gear() of flight.js makes them (p, arm, guns, hull, model); the same pilot flies both, in open space, by the rules above.
   // Returns { won: 0 (a), 1 (b) or null (both destroyed, or nobody after a minute), time (seconds), ships: for each { dealt: the damage it did, fired and hit: that of its shots, left: the share of its shield at the end } }.
   const LONGEST = 60 * TICK, SHOT = 1 / TICK;
   function bout(a, b, up = 1, level = 'normal', rnd = Math.random) {
     const S = [a, b].map((o, k) => ({ p: o.p, arm: o.arm, hull: o.hull, unit: o.model.unit, held: 0, on: 0, s: { ...C.start(o.p), y: (k ? .5 : -.5) * APART, r: k ? -Math.PI / 2 : Math.PI / 2 }, guns: o.guns.map(q => ({ g: q.g, v: q.v, next: 0 })), gun: mainGun(o.guns, up, o.p),
-      brain: brain(level, rnd), shield: o.arm.full, reach: o.hull.reach, queue: [], shots: [], dealt: 0, fired: 0, hit: 0 }));
+      brain: { ...brain(level, rnd), plain: true }, shield: o.arm.full, reach: o.hull.reach, queue: [], shots: [], dealt: 0, fired: 0, hit: 0 }));
     const see = o => ({ s: o.s, p: o.p, reach: o.reach, gun: o.gun, share: o.shield / o.arm.full }), tip = q => { const [x, y] = C.shotAt(q); return [x + Math.cos(q.a) * q.body, y + Math.sin(q.a) * q.body]; };
     let t = 0;
     while (t < LONGEST && S[0].shield > 0 && S[1].shield > 0) {
