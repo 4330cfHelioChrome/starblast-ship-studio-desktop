@@ -153,15 +153,20 @@ async function addFiles(win, dir, tier, before) {
   if (tier && ids.length) await insertAt(dir, ids, before);
   return bad.length ? { say: '{0} ships added. Not readable: {1}', values: [n, bad.join(', ')], ids } : { say: '{0} ships added', values: [n], ids };
 }
-// writes tier, model and upgrades into the files whose code says something else. The rest of the code stays as it is.
-async function numbers(dir) {
-  const { all } = await arranged(dir); let n = 0; const left = [];
-  for (const s of all.filter(s => s.wrong)) {
+// Before numbers change: the upgrades that only the code says go into the plan. The numbers in it mean the ships that have them now, soon they would mean others.
+async function pin(dir) {
+  const { all } = await arranged(dir), p = readPlan(dir); let some = false;
+  for (const s of all) if (s.own && Array.isArray(s.own.next) && !p.next[s.id]) { p.next[s.id] = s.auto ? 'game' : s.next; some = true; } if (some) writePlan(dir, p); return all;
+}
+// writes tier, model and upgrades into the files whose code says something else. The rest of the code stays as it is. tiers: only the ships there (and the upgrades of the tier before, which name them).
+async function numbers(dir, tiers) {
+  const all = await pin(dir); let n = 0; const left = [], of = l => !tiers || tiers.includes(l), same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  for (const s of all.filter(s => !s.error && ((s.wrong && of(s.level)) || (s.own && Array.isArray(s.own.next) && of(s.level + 1) && !same(s.own.next, C.finish({}, s, all).next))))) {
     const file = path.join(dir, s.id), to = C.finish({}, s, all), win = [...ctx.wins].find(w => ctx.docOf(w).file === file); if (win && ctx.docOf(win).dirty) { left.push(s.name); continue; }
     const r = await lib.inThumbs(w => lib.within(w.webContents.executeJavaScript(`window.renumber(${JSON.stringify(fs.readFileSync(file, 'utf8'))}, ${JSON.stringify(to)})`), 20000)); if (!r || !r.text) { left.push(s.name); continue; }
     fs.writeFileSync(file + '.new', r.text); fs.renameSync(file + '.new', file); n++; if (win) ctx.openFile(file, win);
   }
-  return left.length ? { say: '{0} ships changed. Not changed: {1}', values: [n, left.join(', ')] } : { say: '{0} ships changed', values: [n] };
+  return left.length ? { left: true, say: '{0} ships changed. Not changed: {1}', values: [n, left.join(', ')] } : { say: '{0} ships changed', values: [n] };
 }
 
 /* ---------- export ---------- */
@@ -207,14 +212,16 @@ function init() {
   free('sketch', async (win, text) => ({ url: typeof text === 'string' && text.length <= MAX_FILE ? await lib.inThumbs(w => lib.within(w.webContents.executeJavaScript(`window.renderThumb(${JSON.stringify(text)})`), 8000)) : null }));
   on('copy', (win, dir, name) => copy(dir, name)); on('open', openShip, false); on('addOpen', (win, dir, tier, before) => addOpen(win, dir, tierNo(tier), before)); on('addFiles', (win, dir, tier, before) => addFiles(win, dir, tierNo(tier), before));
   on('put', (win, dir, tier, before, items) => put(dir, tier, before, items)); on('out', (win, dir, list) => takeOut(dir, ids(list)));
-  on('numbers', (win, dir) => numbers(dir));
+  on('numbers', (win, dir, tiers) => numbers(dir, Array.isArray(tiers) ? tiers.map(tierNo).filter(Boolean) : null));
   on('order', (win, dir, order) => { writePlan(dir, { ...readPlan(dir), order: ids(order) }); });
   on('next', (win, dir, id, list) => { if (!shipFile(dir, id)) return { error: 'This ship is not there any more.' }; const p = readPlan(dir); if (Array.isArray(list)) p.next[id] = ids(list); else if (list === 'game') p.next[id] = 'game'; else delete p.next[id]; writePlan(dir, p); });
   on('links', (win, dir, next) => { const p = readPlan(dir); p.next = {}; if (next && typeof next === 'object') for (const k of Object.keys(next).slice(0, 2000)) if (shipFile(dir, k)) p.next[k] = Array.isArray(next[k]) ? ids(next[k]) : 'game'; writePlan(dir, p); });
   on('game', (win, dir, g) => { writePlan(dir, { ...readPlan(dir), game: G.game(g) }); }, false);
-  on('move', (win, dir, id, tier, order) => {
-    const f = shipFile(dir, id); if (!f || !(tier >= 1 && tier <= C.TIERS)) return { error: 'This ship is not there any more.' }; const to = slash(path.relative(dir, toTier(dir, f, Math.round(tier)))), p = readPlan(dir);
-    if (Array.isArray(order)) p.order = ids(order).map(x => (x === id ? to : x)); else p.order = p.order.filter(x => x !== to); writePlan(dir, p); return { id: to };
+  // a ship into another tier. Lines that no longer lead to the next tier are cut; without any other the game chooses again. -> next: the upgrades as they were, to take it back
+  on('move', async (win, dir, id, tier, order) => {
+    const f = shipFile(dir, id); if (!f || !(tier >= 1 && tier <= C.TIERS)) return { error: 'This ship is not there any more.' }; await pin(dir); const to = slash(path.relative(dir, toTier(dir, f, Math.round(tier)))), p = readPlan(dir);
+    if (Array.isArray(order)) p.order = ids(order).map(x => (x === id ? to : x)); else p.order = p.order.filter(x => x !== to); writePlan(dir, p);
+    const next = { ...p.next }, { all } = await arranged(dir), level = new Map(all.map(s => [s.id, s.level])); for (const s of all) { if (s.auto || !(s.id === to || s.next.includes(to))) continue; const keep = s.next.filter(x => level.get(x) === s.level + 1); if (keep.length < s.next.length) p.next[s.id] = keep.length ? keep : 'game'; } writePlan(dir, p); return { id: to, next };
   });
   on('drop', (win, dir) => { fs.rmSync(path.join(dir, FILE), { force: true }); return { rel: null, say: 'The folder and its ships stay in your library.' }; });
   on('copyMod', async (win, dir) => { const m = await modOf(dir); if (m.error) return m; clipboard.writeText(m.text); return { say: 'The mod is on the clipboard: paste it at starblast.io/modding.html' }; }, false);
