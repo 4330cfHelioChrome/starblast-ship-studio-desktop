@@ -88,7 +88,7 @@
  + body('pod', 8, [17, 36, 0], [[-16, 0, 0], [-10, 4, 4], [14, 5, 5], [20, 3, 3]], [4, 2, 17], '      propeller: true')
  + `  wings:
 ` + wing('main', [40, 14], [56, 28, 12], [-25, -8], [0, 22, 38], [8, 14, 0], [30, 8], [11, 63])
- + wing('fin', [16], [22, 8], [70], [0, 12], [28, 26, 4], [30, 6], [63]) },
+ + wing('fin', [16], [22, 8], [70], [0, 12], [28, 26, -9], [30, 6], [63]) },
 
     { id: 'gunship', name: 'Gunship', desc: 'A wide armoured hull with a nose cannon, two heavy side guns, big engines and short broad wings.',
       code: head('My Gunship', 1.6, 105, 90, 85, 110) + `  bodies:
