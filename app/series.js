@@ -16,7 +16,7 @@
   function rule(i, n, m) {
     if (!m) return []; const a = Math.max(0, Math.round(i / Math.max(1, n - 1) * (m - 2))); return a < m - 1 ? [a, a + 1] : [a];
   }
-  // ships: [{ id, tier (of its folder; 0: none), own: { name, level, model, next } (what its code says), error }], plan: { order: [id], next: { id: [id] } } (what the user chose).
+  // ships: [{ id, tier (of its folder; 0: none), own: { name, level, model, next } (what its code says), error }], plan: { order: [id], next: { id: [id] or 'game' (as the game chooses, whatever the code says) } } (what the user chose).
   // -> the ships in order, each with level, model and code (the place in the row decides), next: [id], auto (the game's own choice), wrong (its code says another number)
   function arrange(ships, plan) {
     const order = new Map(((plan && plan.order) || []).map((id, i) => [id, i])), rows = Array.from({ length: TIERS + 1 }, () => []), old = new Map(), chosen = (plan && plan.next) || {};
@@ -29,7 +29,8 @@
     const ids = new Set(out.map(s => s.id)), size = l => rows[l] ? rows[l].length : 0;
     for (const s of out) {
       const mine = chosen[s.id], said = s.own && Array.isArray(s.own.next) ? s.own.next.map(c => old.get(c)) : null;       // the numbers in the code mean the ships that had them
-      if (Array.isArray(mine)) { s.next = mine.filter(id => ids.has(id) && id !== s.id); s.auto = false; }
+      if (mine === 'game') { s.next = rule(s.model - 1, size(s.level), size(s.level + 1)).map(i => rows[s.level + 1][i].id); s.auto = true; }
+      else if (Array.isArray(mine)) { s.next = mine.filter(id => ids.has(id) && id !== s.id); s.auto = false; }
       else if (said && said.every(Boolean)) { s.next = said; s.auto = false; }
       else { s.next = rule(s.model - 1, size(s.level), size(s.level + 1)).map(i => rows[s.level + 1][i].id); s.auto = true; }
     }
@@ -64,24 +65,24 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   // for the test flight: the ships of the series, each with its numbers; the one that is open is flown as it is in the editor now
   function tree() {
     if (!data || !all.length) return null;
-    return { name: data.name, here, ships: all.filter(s => !s.error).map(s => ({ id: s.id, name: s.name, code: s.code, level: s.level, next: s.next, ship: s.id === here ? null : { ...s.ship, level: s.level, model: s.model } })) };
+    return { name: data.name, here, ships: all.filter(s => !s.error).map(s => ({ id: s.id, name: s.name, code: s.code, level: s.level, next: s.next, auto: s.auto, ship: s.id === here ? null : { ...s.ship, level: s.level, model: s.model } })) };
   }
 
   /* ----- reading ----- */
   async function refresh(want) {
     if (!B) return; const my = ++seq, r = await B.state(want || null);                      // want: the series the user has just chosen; else the program says which one this window shows
     if (my !== seq) return;
-    list = r.list; data = r.series; rel = data ? data.rel : null; here = r.here; all = data ? C.arrange(data.ships, data.plan) : []; draw(); if (now) now();
+    list = r.list; data = r.series; rel = data ? data.rel : null; here = r.here; all = data ? C.arrange(data.ships, data.plan) : []; draw(); StudioSeriesTree.draw(); if (now) now();
   }
   // every change is made by the program; its answer may hold an error
-  async function act(p) { const r = await p; if (r && r.error) say(r.error); else if (r && r.say) say(fill(r.say, ...(r.values || []))); await refresh(r && r.rel !== undefined ? r.rel : undefined); return r; }
+  async function act(p, tell = say) { const r = await p; if (r && r.error) tell(r.error); else if (r && r.say) tell(fill(r.say, ...(r.values || []))); await refresh(r && r.rel !== undefined ? r.rel : undefined); return r; }
 
   /* ----- small windows and menus ----- */
   function shut() { if (menu) { menu.remove(); menu = null; } }
-  function open(at, items) {
+  function open(at, items, host = document.body) {
     shut(); const m = menu = el('div', 'menu srmenu'); m.setAttribute('role', 'menu');
     for (const it of items) { if (!it) continue; if (it === '-') { m.append(el('hr', 'msep')); continue; } const b = el('button', '', it.label); b.setAttribute('role', 'menuitem'); b.disabled = !!it.off; b.onclick = () => { shut(); it.run(); }; m.append(b); }
-    document.body.append(m); m.style.left = Math.max(6, Math.min(at.x, innerWidth - m.offsetWidth - 6)) + 'px'; m.style.top = Math.max(6, Math.min(at.y, innerHeight - m.offsetHeight - 6)) + 'px'; const f = m.querySelector('button:not(:disabled)'); if (f) f.focus();
+    host.append(m); m.style.left = Math.max(6, Math.min(at.x, innerWidth - m.offsetWidth - 6)) + 'px'; m.style.top = Math.max(6, Math.min(at.y, innerHeight - m.offsetHeight - 6)) + 'px'; const f = m.querySelector('button:not(:disabled)'); if (f) f.focus();
     m.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } const L = [...m.querySelectorAll('button:not(:disabled)')], i = L.indexOf(document.activeElement); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus(); } };
   }
   const under = b => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.bottom + 2 }; };
@@ -131,12 +132,12 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       const p = el('p'); p.append(raw('', `${s.code} ${s.name}`)); f.append(p); auto = box(f, 'As the game chooses them (the two at the same place in the next tier)', s.auto);
       for (const x of L) { const i = box(f, raw('', `${x.code} ${x.name}`), s.next.includes(x.id)); i.onchange = () => { auto.checked = false; }; B2.push([i, x]); }
       if (!L.length) f.append(el('p', 'dim', 'The next tier has no ships yet.'));
-    }, async () => { const pick = B2.filter(q => q[0].checked).map(q => q[1].id); if (!auto.checked && pick.length > 2) return 'The game shows only two upgrades'; const r = await act(B.next(rel, s.id, auto.checked ? null : pick)); return r.error; });
+    }, async () => { const pick = B2.filter(q => q[0].checked).map(q => q[1].id); if (!auto.checked && pick.length > 2) return 'The game shows only two upgrades'; const r = await act(B.next(rel, s.id, auto.checked ? 'game' : pick)); return r.error; });
   }
   function bundle() {
     const FM = [['series', 'One mod with all ships (.js)', true], ['code', 'Ship editor code of every ship (.txt)', true], ['mod', 'Modding code of every ship (.js)', false], ['obj', '3D models (.obj + .mtl)', false], ['fbx', '3D models (.fbx)', false], ['png', 'Pictures (.png)', false]], on = {}; let zip, out = '';
     const w = ask('Export the series', 'Export', f => {
-      const h = el('p'); h.append(raw('', data.name), ' · ', el('span', '', fill('Ships: {0}', all.length))); f.append(h); for (const [k, t, d] of FM) on[k] = box(f, t, d); f.append(el('hr', 'msep')); zip = box(f, 'Pack everything into one .zip file', true);
+      const h = el('p'); h.append(raw('', data.name), ' · ', el('span', '', fill('Ships: {0}', all.length)), ' · ', el('span', '', fill('Mode of the mod: {0}', GameCore.MODES.find(m => m.id === GameCore.game(data.plan.game).mode).name))); f.append(h); for (const [k, t, d] of FM) on[k] = box(f, t, d); f.append(el('hr', 'msep')); zip = box(f, 'Pack everything into one .zip file', true);
       f.append(el('p', 'dim', 'Every ship gets the number of its place in the series and its upgrades. Your files stay as they are.'));
     }, async msg => {
       const formats = FM.map(q => q[0]).filter(k => on[k].checked); if (!formats.length) return 'Tick at least one format';
@@ -150,12 +151,15 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
 
   /* ----- one ship ----- */
   const load = s => { if (s.id !== here) act(B.open(rel, s.id)); };
-  function step(s, by) { const row = all.filter(x => x.level === s.level), i = row.indexOf(s), j = i + by; if (j < 0 || j >= row.length) return; row.splice(i, 1); row.splice(j, 0, s); act(B.order(rel, all.filter(x => x.level < s.level).concat(row, all.filter(x => x.level > s.level)).map(x => x.id))); }
-  function actions(s, at) {
-    const row = all.filter(x => x.level === s.level), i = row.indexOf(s);
-    open(at, [{ label: 'Open', run: () => load(s), off: s.id === here }, { label: 'Fly from this ship', run: () => fly(s), off: !!s.error }, { label: 'Upgrades…', run: () => upgrades(s), off: s.level >= C.TIERS || !!s.error }, '-',
-      { label: 'Earlier in the tier', run: () => step(s, -1), off: !i }, { label: 'Later in the tier', run: () => step(s, 1), off: i === row.length - 1 }, { label: 'Move to a tier…', run: () => open(at, Array.from({ length: C.TIERS }, (_, k) => ({ label: fill('Tier {0}', k + 1), off: s.level === k + 1 && s.tier, run: () => act(B.move(rel, s.id, k + 1)) }))) }, '-',
-      { label: 'Show in the file manager', run: () => B.reveal(rel, s.id) }]);
+  // tree: the open window of the upgrade tree ({ host, done, change, tell, insert }), where a change can be taken back
+  function actions(s, at, tree) {
+    const row = all.filter(x => x.level === s.level), i = row.indexOf(s), T = tree || {}, go = (p, back) => (tree ? tree.change(p, back) : act(p)), was = all.map(x => x.id), had = data.plan.next[s.id], menu = L => open(at, L, T.host), leave = f => () => { if (tree) tree.done(); f(); };
+    const place = by => { const L = row.slice(); L.splice(i, 1); L.splice(i + by, 0, s); go(B.order(rel, all.filter(x => x.level < s.level).concat(L, all.filter(x => x.level > s.level)).map(x => x.id)), () => B.order(rel, was)); }, next = v => () => go(B.next(rel, s.id, v), () => B.next(rel, s.id, had === undefined ? null : had)), last = s.level >= C.TIERS || !!s.error;
+    menu([{ label: 'Open', run: leave(() => load(s)), off: s.id === here }, { label: 'Fly from this ship', run: leave(() => fly(s)), off: !!s.error }, '-',
+      { label: 'Upgrades…', run: () => upgrades(s), off: last }, { label: 'Automatic upgrades', run: next('game'), off: last || s.auto }, { label: 'No upgrades', run: next([]), off: last || !s.next.length }, '-',
+      { label: 'Insert ships before it…', run: () => StudioSeriesTree.insert(s.level, s.id, tree) }, { label: 'Earlier in the tier', run: () => place(-1), off: !i }, { label: 'Later in the tier', run: () => place(1), off: i === row.length - 1 },
+      { label: 'Move to a tier…', run: () => menu(Array.from({ length: C.TIERS }, (_, k) => ({ label: fill('Tier {0}', k + 1), off: s.level === k + 1 && s.tier, run: () => go(B.move(rel, s.id, k + 1), r => B.move(rel, r.id || s.id, s.level, was.map(x => (x === s.id ? r.id || x : x)))) }))) }, '-',
+      { label: 'Show in the file manager', run: () => B.reveal(rel, s.id) }, { label: 'Take it out of the series', run: () => go(B.out(rel, [s.id]), r => B.move(rel, r.ids[0], s.level, was.map(x => (x === s.id ? r.ids[0] : x)))) }]);
   }
   function fly(s) { StudioFlight.series(s ? s.id : null); }
 
@@ -168,9 +172,11 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     t.append(line); b.append(pic, t); more.title = 'Open, fly, upgrades, order, tier'; more.setAttribute('aria-label', 'More'); more.onclick = () => actions(s, under(more)); c.append(b, more);
     c.oncontextmenu = e => { e.preventDefault(); actions(s, { x: e.clientX, y: e.clientY }); };
     c.ondragstart = e => { e.dataTransfer.setData('application/x-series-ship', s.id); e.dataTransfer.effectAllowed = 'move'; };
-    const key = s.id + '|' + s.stamp; const put = url => { if (url) { const im = new Image(); im.alt = ''; im.src = url; im.draggable = false; pic.replaceChildren(im); } };
+    picture(s, pic); return c;
+  }
+  function picture(s, pic) {
+    const key = rel + '|' + s.id + '|' + s.stamp, put = url => { if (url) { const im = new Image(); im.alt = ''; im.src = url; im.draggable = false; pic.replaceChildren(im); } };
     if (pics.has(key)) put(pics.get(key)); else if (!s.error) B.picture(rel, s.id).then(url => { pics.set(key, url); put(url); });
-    return c;
   }
   function drop(zone, level) {                                 // a ship dragged onto a tier goes there: before the ship it is let go over, or at the end
     const ours = e => [...e.dataTransfer.types].includes('application/x-series-ship');
@@ -190,11 +196,11 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
       btn('New series…', 'Make a folder for a series, with a folder for every tier', create); btn('Copy a series…', 'Make a new series from one of yours, or of the game or a mod: Vanilla, Nautic, U-Series, MCST …', copy); btn('From a folder…', 'Make a folder of your ship library a series', adopt);
       body.append(el('p', 'dim srempty', 'A series is a folder of your ship library with a folder for every tier. Its ships are opened from here with one click, exported together, and in the test flight you upgrade from one to the next.')); return;
     }
-    const add = btn('Add ▾', 'Put ships into this series', b => open(under(b), [{ label: 'The open ship', run: () => act(B.addOpen(rel)), off: here !== null }, { label: 'From files…', run: () => act(B.addFiles(rel)) }]));
-    btn('Export…', 'All ships at once: one mod with the whole series, code, 3D models, pictures', bundle, !all.length); btn('Test fly', 'Test flight from the first ship; with a full cargo of gems you upgrade to the next tier', () => fly(all.find(s => !s.error)), !all.some(s => !s.error));
-    const wrong = all.some(s => s.wrong), dots = btn('⋯', 'More for this series', b => open(under(b), [{ label: 'New series…', run: create }, { label: 'Copy a series…', run: copy }, { label: 'From a folder…', run: adopt }, '-', { label: 'Into a game mod (Rumble, SDC …)…', run: () => StudioMods.open('own'), off: !all.length }, { label: 'Copy the mod with all ships', run: () => act(B.copyMod(rel)), off: !all.length }, { label: 'Write the numbers into the ships', run: () => act(B.numbers(rel)), off: !wrong }, { label: 'Show in the file manager', run: () => B.reveal(rel, '') }, '-', { label: 'No longer a series', run: () => act(B.drop(rel)) }])); dots.setAttribute('aria-label', 'More'); add.setAttribute('aria-haspopup', 'menu'); dots.setAttribute('aria-haspopup', 'menu');
+    const add = btn('Add ▾', 'Put ships into this series', b => open(under(b), [{ label: 'Insert ships…', run: () => StudioSeriesTree.insert(1, null) }, { label: 'The open ship', run: () => act(B.addOpen(rel)), off: here !== null }, { label: 'From files…', run: () => act(B.addFiles(rel)) }])); btn('Tree', 'The upgrade tree: pull lines between the ships, insert ships', () => StudioSeriesTree.open());
+    const ex = btn('Export ▾', 'A complete mod for a game mode, or the files of all ships at once', b => open(under(b), [{ label: 'Mod for a game mode (Survival, Team, SDC …)…', run: () => StudioMods.open('own') }, { label: 'Copy the mod with all ships', run: () => act(B.copyMod(rel)) }, { label: 'Files of all ships…', run: bundle }]), !all.length); ex.setAttribute('aria-haspopup', 'menu'); btn('Test fly', 'Test flight from the first ship; with a full cargo of gems you upgrade to the next tier', () => fly(all.find(s => !s.error)), !all.some(s => !s.error));
+    const wrong = all.some(s => s.wrong), dots = btn('⋯', 'More for this series', b => open(under(b), [{ label: 'New series…', run: create }, { label: 'Copy a series…', run: copy }, { label: 'From a folder…', run: adopt }, '-', { label: 'Write the numbers into the ships', run: () => act(B.numbers(rel)), off: !wrong }, { label: 'Show in the file manager', run: () => B.reveal(rel, '') }, '-', { label: 'No longer a series', run: () => act(B.drop(rel)) }])); dots.setAttribute('aria-label', 'More'); add.setAttribute('aria-haspopup', 'menu'); dots.setAttribute('aria-haspopup', 'menu');
     for (let l = 1; l <= C.TIERS; l++) {
-      const L = all.filter(s => s.level === l), z = el('div', 'srtier' + (L.length ? '' : ' none')), h = el('h4'); h.append(el('span', '', fill('Tier {0}', l)), raw('srcount', L.length ? String(L.length) : '')); z.append(h); L.forEach(s => z.append(card(s))); drop(z, l); body.append(z);
+      const L = all.filter(s => s.level === l), z = el('div', 'srtier' + (L.length ? '' : ' none')), h = el('h4'); h.append(el('span', '', fill('Tier {0}', l)), raw('srcount', L.length ? String(L.length) : '')); const plus = el('button', 'srplus', '+'); plus.title = 'Insert ships here'; plus.setAttribute('aria-label', fill('Insert ships at the end of tier {0}', l)); plus.onclick = () => StudioSeriesTree.insert(l, null); h.append(plus); z.append(h); L.forEach(s => z.append(card(s))); drop(z, l); body.append(z);
     }
     const bad = C.problems(all); if (bad.length) { const u = el('ul', 'srbad'); for (const [t, v] of bad.slice(0, 12)) u.append(el('li', '', fill(t, v))); body.append(u); }
     if (wrong) body.append(el('p', 'dim srnote', '# The code says another number than the place in the series. An export and a flight use the place; “Write the numbers into the ships” (⋯) puts it into the files.'));
@@ -204,7 +210,11 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   // o: { bridge, getShip, say(text), changed() }
   function init(o) {
     B = o.bridge; getShip = o.getShip; toCode = o.toCode; say = o.say; now = o.changed; if (!B) return;
+    StudioSeriesTree.init({ bridge: B, core: C, el, raw, fill, act, actions, picture, under, toCode, load, all: () => all, rel: () => rel, data: () => data, plan: () => data.plan, list: () => list, here: () => here });
     B.on(() => refresh()); addEventListener('focus', () => refresh()); document.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target)) shut(); }, true); draw(); refresh();
   }
-  return { init, refresh, tree, live, state: () => ({ rel, here, all }) };
+  // the game mode of the series and its options (gamemode.js), kept in the folder of the series
+  const game = () => (data && data.plan.game ? GameCore.game(data.plan.game) : null);
+  function setGame(g) { if (data) { data.plan.game = g; B.game(rel, g); } }
+  return { init, refresh, tree, live, game, setGame, state: () => ({ rel, here, all }) };
 })();
