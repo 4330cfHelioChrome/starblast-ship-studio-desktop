@@ -85,7 +85,7 @@
     }
     return { text: toEditorCode(want) };
   };
-  window.seriesCode = (ships, name) => ShipEdit.modCode(ships, name);
+  window.seriesCode = (ships, name, game) => ShipEdit.modCode(ships, name, GameCore.writer(game.mode, game.set));                  // game: { mode, set } (gamemode.js)
   // the files of one ship in the formats asked for: [{ suffix, b64 }]
   window.exportShip = async function (text, formats, stem, numbers) {                         // numbers: { level, model, next } of its place in a series
     try {
