@@ -1130,3 +1130,5 @@ body.matching .wsbar, body.matching .statusbar { visibility: hidden; }
 .matchdlg .mgo { justify-content: flex-end; }
 @media (max-width: 520px) { .matchdlg .dfoot { gap: 6px; } .matchdlg .mgo { width: 100%; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .matchdlg .mgo .dbtn { margin: 0; padding-left: 6px; padding-right: 6px; letter-spacing: 0; min-width: 0; } }
 @media (max-height: 480px) and (min-width: 521px) { .matchdlg .dfoot { flex-wrap: nowrap; padding-top: 6px; padding-bottom: 6px; } .matchdlg .mgo { flex-wrap: nowrap; } .matchdlg .mgo .dbtn { padding-left: 9px; padding-right: 9px; letter-spacing: 0; } }
+/* the free camera: its button in that bar; on a phone held upright the bar takes two rows */
+.flighthud .mwatch button[aria-pressed=true] { background: var(--accent); color: var(--bg); border-color: var(--accent); } .mwatch .mfree { white-space: nowrap; } .thin .mwatch { flex-wrap: wrap; justify-content: center; width: calc(100% - 16px); } .matchhud.thin .mwatch .mfree { flex: 1 1 60%; }
