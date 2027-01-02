@@ -379,10 +379,21 @@
 <p>Your work is also autosaved in this browser and restored on your next visit. Reloading or closing the page with changes that were not saved, copied or exported asks first.</p>
 
 <h3>Desktop program</h3><p>For Windows and Linux there is also a program with the same Studio. On top of it, it keeps a <b>ship library</b> (a folder of your ships with their name, date and picture, and folders inside it that work like projects), opens ship files by double click, saves in place, works offline and lets you change the keys. Get it from the <a href="download.html">download page</a>.</p>
-<h2 id="gamemod">Your ships in a game mod</h2>
+<h2 id="gamemod">Mod for a game mode</h2>
+
+<p><b>File → Export → Mod for a game mode…</b> (in the Series window <b>Export ▾ → Mod for a game mode…</b>) makes one script with everything a game needs: all ships with their numbers and upgrades, and the code of the mode. Paste it at <a href="https://starblast.io/modding.html">starblast.io/modding.html</a> and run it there.</p>
+<table class="keys">
+<tr><td><b>Modes of the game</b></td><td><b>Survival</b>, <b>Team</b>, <b>Invasion</b>, <b>Deathmatch</b>, <b>Battle Royale</b>, or <b>No preset mode</b> for rules of your own. Set players, map, teams, stations, gems, lives and, under <b>More options</b>, everything else the game allows; the fields start with the standard values of the mode.</td></tr>
+<tr><td><b>Players start with</b></td><td>The first ship of the series, another one, or the players choose one of a tier.</td></tr>
+<tr><td><b>Deathmatch</b></td><td>Tick the tiers of the rounds. Ships of one tier are offered together, two or three at a time.</td></tr>
+<tr><td><b>Without a ship 101</b></td><td>The game would stay black, so the script adds a placeholder that nobody flies.</td></tr>
+</table>
+<p>In the desktop program the series remembers its mode and options.</p>
+<figure><img src="guide-img/gamemode.jpg" alt="A mod for the team mode: the options of the mode, with its standard values." loading="lazy"><figcaption>A mod for the team mode: the options of the mode, with its standard values.</figcaption></figure>
+<h3>Rumble, Capture the Flag, SDC, SRC, Destroy the Mothership</h3>
 <figure><img src="guide-img/gamemod.jpg" alt="Choosing the ships for a mod: every place of the mod gets one of yours, or keeps its own." loading="lazy"><figcaption>Choosing the ships for a mod: every place of the mod gets one of yours, or keeps its own.</figcaption></figure>
 
-<p><b>File → Export → Into a game mod…</b> (in the Series window <b>⋯ → Into a game mod…</b>) takes a well-known mod and changes nothing but its ships: <b>Rumble</b>, <b>Capture the Flag</b>, <b>Starblast Dueling Championship</b> (SDC), <b>Starblast Racing Championship</b> (SRC) or <b>Destroy the Mothership</b>. Maps, teams, points and all other rules stay as their authors made them.</p>
+<p>The same window takes a well-known mod under <b>Mods with their own rules</b> and changes nothing but its ships: <b>Rumble</b>, <b>Capture the Flag</b>, <b>Starblast Dueling Championship</b> (SDC), <b>Starblast Racing Championship</b> (SRC) or <b>Destroy the Mothership</b>. Maps, teams, points and all other rules stay as their authors made them.</p>
 <ol>
 <li>Choose the mod and where the ships come from: your open series (desktop program), the ship in the editor, ship files, or a series of the game or a mod.</li>
 <li>The list shows every place of the mod, filled with your ships by tier. Change any of them, or keep <b>The ship of the mod</b>. In SDC and SRC a place can also be left empty.</li>
@@ -396,13 +407,15 @@
 <p>The <b>desktop program</b> can handle a whole ship tree at once. A series is a folder of your ship library with the folders <b>Tier 1</b> to <b>Tier 7</b> in it. It has a window of its own, <b>Series</b>, beside the Workspace; like the others it can be moved, split off or made to float.</p>
 <table class="keys">
 <tr><td><b>Start</b></td><td><b>New series…</b> makes the folders. <b>From a folder…</b> (or a right click on a folder in the library, <b>Make it a ship series</b>) turns ships you already have into a series and can sort them into tiers. <b>Copy a series…</b> makes a new series from one of your own, with its order and upgrades, or from one of the game or a mod (Vanilla, Nautic, MCST …), to try and to change; the original stays as it is. Ships of the game and mods ships belong to their authors, so ask them before you publish anything made from them.</td></tr>
-<tr><td><b>Add</b></td><td><b>Add</b> puts in the open ship or files. A modding script with many ships brings all of them, each into its tier.</td></tr>
+<tr><td><b>Add</b></td><td><b>Add</b> puts in the open ship or files. A modding script with many ships brings all of them, each into its tier. <b>Insert ships…</b> (also the <b>+</b> at a tier) shows your ship library, your other series, and the ships of the game and its mods with pictures: search, tick one or several, and choose tier and place. Copies are inserted; the originals stay where they are.</td></tr>
 <tr><td><b>Open</b></td><td>A click on a ship opens it for editing in the same window. If your work is not saved, you are asked first.</td></tr>
 <tr><td><b>Order</b></td><td>Drag a ship up, down or into another tier, or use its <b>⋯</b> menu. The tier folder and the place in it give the number: the second ship of tier 3 is 302.</td></tr>
 <tr><td><b>Upgrades</b></td><td>The numbers behind the arrow. At first they are the two that the game itself would choose; <b>⋯ → Upgrades…</b> changes them. A note says when a tier is empty or no upgrade leads to a ship.</td></tr>
-<tr><td><b>Export…</b></td><td>All ships at once: one mod with the whole series, ship editor or modding code of every ship, OBJ, FBX and pictures, in a folder or packed as .zip. The numbers and upgrades of the series are written into the copies; your files stay as they are. <b>⋯ → Write the numbers into the ships</b> changes the files too.</td></tr>
+<tr><td><b>Tree</b></td><td><b>Tree</b> shows the series like the ship tree of the game. Pull from the dot below a ship to a ship of the next tier to connect them, and click a line to cut it; a ship has at most two upgrades. Dashed lines are the choice of the game. A click on a ship lights the whole way to it and on from it. Drag a ship to another place, press <b>+</b> between two ships to insert there, and take changes back with <b>Undo</b>. <b>⋯ → Take it out of the series</b> puts a ship into the folder <i>Taken out</i>; nothing is deleted.</td></tr>
+<tr><td><b>Export…</b></td><td><b>Export ▾ → Mod for a game mode…</b> makes a <a href="#gamemod">complete mod</a>; <b>Copy the mod with all ships</b> copies it with the last mode and options. <b>Files of all ships…</b>: one mod with the whole series, ship editor or modding code of every ship, OBJ, FBX and pictures, in a folder or packed as .zip. The numbers and upgrades of the series are written into the copies; your files stay as they are. <b>⋯ → Write the numbers into the ships</b> changes the files too.</td></tr>
 <tr><td><b>Test fly</b></td><td>Starts with the first ship. When the cargo is full of gems (break asteroids, or tick <b>Full gems</b> under Settings…), two upgrades appear: press <kbd>9</kbd> or <kbd>0</kbd> or click one. It costs all gems, as in the game. <b>Series…</b> changes to any ship at once.</td></tr>
 </table>
+<figure><img src="guide-img/seriestree.jpg" alt="The upgrade tree: every line is an upgrade that can be pulled or cut." loading="lazy"><figcaption>The upgrade tree: every line is an upgrade that can be pulled or cut.</figcaption></figure>
 <figure><img src="guide-img/upgrade.jpg" alt="An upgrade in the test flight: the cargo is full, and 9 or 0 chooses the next ship." loading="lazy"><figcaption>An upgrade in the test flight: the cargo is full, and 9 or 0 chooses the next ship.</figcaption></figure>
 
 <h2 id="mcp">Building with an AI (MCP)</h2>
@@ -421,7 +434,7 @@
 <tr><td><b>Build</b></td><td>Start from a template or a copy of a ship of the game, write or edit the code, undo, check for problems, draw the ship from any side.</td></tr>
 <tr><td><b>Design</b></td><td>Ready parts (hulls, cockpits, engines, cannons, pods, wings, fins and more) that it puts exactly onto the surface of the ship; a critic that finds floating, hidden or blocked parts and compares the ship with those of its tier; fitting stats for a role such as fighter, tank or gunship; ships of the game to look at and learn from.</td></tr>
 <tr><td><b>Paint</b></td><td>Zones, liveries, exact colors, glow and textures for the whole ship, for parts or for single segments; a picture of all liveries to choose from.</td></tr>
-<tr><td><b>Folders and series</b></td><td>Make folders with a color and an icon, move and rename ships; make a ship series (an upgrade tree), put ships into its tiers, order them, choose upgrades, compare all ships and export the series as a mod.</td></tr>
+<tr><td><b>Folders and series</b></td><td>Make folders with a color and an icon, move and rename ships; make a ship series (an upgrade tree), put ships into its tiers, order them, choose upgrades, compare all ships and export the series as a complete mod for a game mode (Survival, Team, Deathmatch …).</td></tr>
 <tr><td><b>Test flight</b></td><td>Speed, turning, energy, damage per second and the time to break asteroids; flights step by step or in search of gems, with a map; fights with every alien; duels of 200 rounds against any ship of the Ship Index or the version before.</td></tr>
 <tr><td><b>Studio</b></td><td>Brings the ship to the front in the desktop program, or opens it here in your browser if the program is not running, so that you can fly it yourself. If you have other code here, you are asked first.</td></tr>
 </table>
