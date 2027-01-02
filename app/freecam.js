@@ -12,7 +12,7 @@
   function pan(cam, dx, dy, half, h) { const k = 2 * half / Math.max(1, h); cam.x -= dx * k; cam.y += dy * k; }
   // zooms and keeps the point px, py (pixels from the middle, y down) where it is
   function zoom(cam, f, half, h, px = 0, py = 0) { const k = 2 * half * (1 - f) / Math.max(1, h); cam.x += px * k; cam.y -= py * k; cam.zoom = turn(cam.zoom, f); }
-  return { LEAST, MOST, turn, hold, pan, zoom };
+  return { LEAST, MOST, Q, turn, hold, pan, zoom };
 });
 
 if (typeof window !== 'undefined') window.StudioFreeCam = (() => {
@@ -36,6 +36,10 @@ if (typeof window !== 'undefined') window.StudioFreeCam = (() => {
       set(true); C.pan(h.cam(), dx, dy, h.half(), rect().height); if (h.wrap) h.wrap(h.cam()); p.x = e.clientX; p.y = e.clientY;
     }
     function up(e) { if (!pts.delete(e.pointerId)) return; if (e.type === 'pointerup' && went < (e.pointerType === 'touch' ? 8 : 4) && h.live() && h.tap) h.tap(...from(e.clientX, e.clientY)); }
+    // straight to a place of the map (a press on the radar)
+    function jump(x, y) { if (!h.live()) return; set(true); const c = h.cam(); c.x = x; c.y = y; if (h.wrap) h.wrap(c); }
+    // how much smaller than usual the plates and marks of the ships are drawn: as the picture, once it shows more than usual
+    const shrink = () => (on || scale > 1 ? Math.min(1, Math.tan(1.25 * C.Q) / Math.tan(C.Q * h.cam().zoom)) : 1);
     function wheel(e) { if (h.live()) zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 33 : 1))) * .0025), ...from(e.clientX, e.clientY)); }
     // a key; true: it was one of these
     function key(e) {
@@ -47,7 +51,7 @@ if (typeof window !== 'undefined') window.StudioFreeCam = (() => {
       const v = 1.5 * h.half() * Math.min(.1, dt) / n; c.x += x * v; c.y += y * v; if (h.wrap) h.wrap(c);
     }
     document.addEventListener('keyup', e => held.delete(e.code), true); addEventListener('blur', () => { held.clear(); pts.clear(); });
-    return { down, move, up, wheel, key, step, set, reset, get on() { return on; }, get scale() { return scale; } };
+    return { down, move, up, wheel, key, step, set, reset, jump, shrink, get on() { return on; }, get scale() { return scale; } };
   }
   const hint = () => (matchMedia('(pointer: coarse)').matches ? 'Free camera: drag to move, pinch to zoom' : 'Free camera: drag or W A S D to move, the wheel to zoom');
   return { create, hint };
