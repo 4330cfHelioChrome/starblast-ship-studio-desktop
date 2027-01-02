@@ -83,6 +83,31 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
     g.beginPath(); area(both([[0, .017], [.222, .119], [.208, .272], [.228, .337], [.167, .478], [.097, .45], [.111, .511], [.102, .55], [.083, .537], [.067, .548], [.05, .537], [.033, .548], [.016, .537], [0, .547]])); area(eye); area(eye.map(([x, y]) => [-x, y])); area(both([[0, .35], [.037, .428], [.015, .478], [.006, .47], [0, .443]])); g.fill('evenodd');
     g.setTransform(1, 0, 0, 1, 0, 0); g.font = `400 ${.1 * n}px ${FONT}`; g.textAlign = 'center'; g.fillText(r.name, n / 2, .83 * n, .98 * n); g.font = `600 ${.12 * n}px ${FONT}`; g.fillText('R.I.P', n / 2, .67 * n); return c;
   }
+  /* the figures at the upper left: lives, points and tier, three rows of segments, RCS. Made once for each screen; figures of a match and of the test flight go in with fill() and count() */
+  const el2 = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) { e.textContent = text; e.dataset.noi18n = ''; } return e; }, put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  const bar = (name, pic, cls) => { const d = el2('div', 'mline ' + cls), v = el2('b', '', ''), i = el2('i'), box = el2('span', 'mseg'); d.title = name; box.append(i); d.append(art(pic), box, v); return { d, v, i }; };
+  function status(rcs) {
+    const q = { box: el2('div', 'mfig'), lives: el2('b', '', ''), score: el2('span', 'mscore', ''), level: el2('span', 'mlv', ''), shield: bar('Shield', 'shield', 'bsh'), energy: bar('Energy', 'bolt', 'ben'), gems: bar('Gems', 'gem', 'bgem'), brake: el2('button', 'mrcs'), brakeOn: el2('span', '', ''), ship: el2('i') }, first = el2('div', 'mfirst'), heart = el2('span', 'mheart');
+    heart.title = 'Lives'; heart.append(art('heart'), q.lives); q.score.append(el2('i'), el2('b')); first.append(heart, q.score, q.level); q.brake.type = 'button'; q.brake.title = 'RCS brakes the ship when it does not thrust; without it the ship glides on (Ctrl)'; q.brake.onclick = rcs; q.brake.append(q.brakeOn, q.ship, el2('kbd', '', 'CTRL')); q.box.append(first, q.shield.d, q.energy.d, q.gems.d, q.brake); return q;
+  }
+  // v: { lives, level, name, model, rcs, shield, energy, gems: [now, most], pulse: whether the main shot is ready (null: there is none) }
+  function fill(q, v) {
+    put(q.level, 'Lv' + v.level); q.level.title = v.name; put(q.lives, v.lives === Infinity ? '∞' : String(v.lives)); q.energy.d.className = 'mline ben' + (v.pulse === null ? '' : v.pulse ? ' ready' : ' wait');
+    for (const key of ['shield', 'energy', 'gems']) { const r = q[key], [now, all] = v[key], n = key === 'gems' ? Math.floor(now) : Math.round(now); put(r.v, n > 9999 ? Math.ceil(n / 1000) + 'k' : String(n)); r.i.style.width = Math.max(0, Math.min(100, 100 * now / Math.max(1e-6, all))) + '%'; r.v.title = `${Math.floor(now)} / ${Math.round(all)}`; }
+    put(q.brakeOn, 'RCS: ' + (v.rcs ? 'ON' : 'OFF')); q.brake.setAttribute('aria-pressed', String(!!v.rcs)); if (q.worn !== v.model) { q.worn = v.model; q.ship.style.setProperty('--p', `url(${outline(v.model)})`); } q.ship.title = v.name;
+  }
+  function count(q, to) {                                       // the points run up to a new value in about half a second
+    if (q.sum === undefined || to < q.sum) q.sum = to; const now = performance.now(), dt = Math.min(200, now - (q.sumAt || now)); q.sumAt = now; if (q.sum < to) { q.gain = Math.max(q.gain || 0, (to - q.sum) / 600); q.sum = Math.min(to, q.sum + q.gain * dt); if (q.sum >= to) q.gain = 0; }
+    const s = String(Math.round(q.sum)); put(q.score.firstChild, '0'.repeat(Math.max(0, 6 - s.length))); put(q.score.lastChild, s);
+  }
+  // the outline of a ship or weapon seen from above, its nose up
+  const outlines = new WeakMap();
+  function outline(model) {
+    if (outlines.has(model)) return outlines.get(model); const c = document.createElement('canvas'), n = c.width = c.height = 96, g = c.getContext('2d'), P = model.vertices; let r = 1e-6; for (const v of P) r = Math.max(r, Math.abs(v[0]), Math.abs(v[1])); const k = .48 * n / r; g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = .6;
+    for (const f of model.faces) { g.beginPath(); f.i.forEach((a, q) => g[q ? 'lineTo' : 'moveTo'](n / 2 + P[a][1] * k, n / 2 + P[a][0] * k)); g.closePath(); g.fill(); g.stroke(); } const u = c.toDataURL(); outlines.set(model, u); return u;
+  }
+  // the points for a destroyed ship, large and white where it was, rising and fading. o: { n, x, y, t: 0 to 1, small }
+  function points(g, o) { g.save(); g.font = `800 ${o.small ? 24 : 34}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 6; g.globalAlpha = Math.max(0, Math.min(1, 2 * (1 - o.t))); g.fillText('+' + o.n, o.x, o.y - 30 * o.t); g.restore(); }
   const STATS = [['Capacity', 'shield', 'sh'], ['Regen', 'shieldUp', 'sh'], ['Capacity', 'bolt', 'en'], ['Regen', 'boltUp', 'en'], ['Damage', 'burst', 'la'], ['Speed', 'beams', 'la'], ['Speed', 'thrust', 'fl'], ['Agility', 'turn', 'fl']];       // the eight upgrades in the order of their keys: short name, picture, color
-  return { FONT, ART, SIGNS, STATS, art, draw2, shade, canvas, words, bubble, plate, field, blip, here, stone };
+  return { FONT, ART, SIGNS, STATS, art, draw2, shade, canvas, words, bubble, plate, field, blip, here, stone, status, fill, count, outline, points };
 })();
