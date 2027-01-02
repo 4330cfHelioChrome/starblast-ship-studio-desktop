@@ -92,7 +92,10 @@ test('link: the MCP server can only ask for a ship file to be shown', async () =
   const ask = line => new Promise((ok, no) => { let t = ''; const c = net.connect(at, () => c.write(line + '\n')); c.on('data', d => { t += d; }).on('end', () => ok(JSON.parse(t))).on('error', no); });
   assert.deepEqual(await ask(JSON.stringify({ show: ship, front: true })), { shown: true }); assert.deepEqual(seen, [[ship, true]]);
   assert.equal((await ask(JSON.stringify({ show: '/etc/passwd' }))).shown, false); assert.equal((await ask('nonsense')).shown, false); assert.equal(seen.length, 1);
-  await new Promise(ok => server.close(ok)); fs.rmSync(dir, { recursive: true, force: true });
+  await new Promise(ok => server.close(ok)); const did = [], two = link.listen(async () => ({ shown: true }), at, { changed: async (...a) => { did.push(a); return { shown: true }; }, library: async () => { did.push('library'); return { shown: true }; } }); await new Promise(ok => two.on('listening', ok));
+  const gone = path.join(dir, 'Old.txt'); await ask(JSON.stringify({ changed: dir, moved: [[gone, ship], [ship, ship + 'x'], ['Old.txt', ship], [gone, '/etc/passwd']], front: true })); await ask('{"library":true}'); assert.deepEqual(did, [[dir, [[gone, ship]], true], 'library'], 'only moves that have happened');
+  for (const bad of ['x', '//host/share', path.join(dir, 'none'), ship]) assert.equal((await ask(JSON.stringify({ changed: bad }))).shown, false, bad); assert.equal(did.length, 2);
+  await new Promise(ok => two.close(ok)); fs.rmSync(dir, { recursive: true, force: true });
 });
 test('relocate: a file follows its folder, others stay', () => {
   const { relocate } = require('../lib.js'), p = (...a) => path.join(root, ...a);
