@@ -10,8 +10,8 @@ const { ipcRenderer, webUtils, contextBridge } = require('electron');
   const ask = what => (...a) => ipcRenderer.invoke('series:' + what, ...a), told = new Set(); let step = () => {};
   ipcRenderer.on('series:changed', () => { for (const f of told) f(); }); ipcRenderer.on('series:progress', (e, p) => step(p));
   contextBridge.exposeInMainWorld('SeriesBridge', {
-    ...Object.fromEntries(['state', 'create', 'bring', 'copy', 'adopt', 'folders', 'open', 'addOpen', 'addFiles', 'numbers', 'order', 'next', 'move', 'drop', 'copyMod', 'reveal', 'where', 'show'].map(k => [k, ask(k)])),
-    exportAll: ask('export'), picture: (...a) => ask('picture')(...a).then(r => (r && r.url) || null), on: f => { told.add(f); }, progress: f => { step = f; },
+    ...Object.fromEntries(['state', 'create', 'bring', 'copy', 'adopt', 'folders', 'open', 'addOpen', 'addFiles', 'numbers', 'order', 'next', 'move', 'drop', 'copyMod', 'reveal', 'where', 'show', 'shelf', 'put', 'out', 'links', 'game'].map(k => [k, ask(k)])),
+    exportAll: ask('export'), ...Object.fromEntries(['picture', 'shelfPicture', 'sketch'].map(k => [k, (...a) => ask(k)(...a).then(r => (r && r.url) || null)])), on: f => { told.add(f); }, progress: f => { step = f; },
   });
 })();
 
