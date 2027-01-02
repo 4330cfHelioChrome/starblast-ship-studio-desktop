@@ -19,7 +19,7 @@ function ensureRoot() {
   const r = root(); if (r || S().libraryDir) return r;
   let dir = path.join(app.getPath('documents'), 'Starblast Ship Studio');
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { dir = path.join(app.getPath('home'), 'Starblast Ship Studio'); try { fs.mkdirSync(dir, { recursive: true }); } catch (e2) { return null; } }
-  S().libraryDir = dir; S().libraryRel = ''; ctx.saveSettings();
+  S().libraryDir = dir; S().libraryRel = ''; ctx.saveSettings(); require('./mcp.js').library(dir);
   for (const w of ctx.wins) ctx.run(w, 'window.dispatchEvent(new Event("library-changed"))');
   return dir;
 }
@@ -27,7 +27,7 @@ function cwd() { const r = ensureRoot(); if (!r) return null; const d = resolveI
 async function choose(win) {
   const r = await dialog.showOpenDialog(win || undefined, { title: 'Choose the folder where you keep your ships', defaultPath: S().libraryDir || app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return false;
-  S().libraryDir = r.filePaths[0]; S().libraryRel = ''; ctx.saveSettings();
+  S().libraryDir = r.filePaths[0]; S().libraryRel = ''; ctx.saveSettings(); require('./mcp.js').library(r.filePaths[0]);
   for (const w of ctx.wins) ctx.run(w, 'window.dispatchEvent(new Event("library-changed"))'); return true;
 }
 
