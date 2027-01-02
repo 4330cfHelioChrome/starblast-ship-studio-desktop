@@ -401,13 +401,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   function fit() { const b = viewer.canvas.parentElement, c = $('flightHud').classList; c.toggle('small', b.clientWidth < 1000 || b.clientHeight < 440); c.toggle('thin', b.clientWidth < 500); c.toggle('low', b.clientHeight < 440 && b.clientWidth >= 640); if (X) X.fit(); }
   const BOXES = [['fSet', 'setBox'], ['fStats', 'statBox'], ['fFact', 'factBox'], ['fAliens', 'alienBox'], ['fPods', 'podBox'], ['fArms', 'armBox'], ['fDuel', 'duelBox'], ['fSeries', 'kinBox']], boxes = () => BOXES.filter(([i]) => $(i));        // one box at a time
   function shut() { for (const [i, b] of boxes()) { $(b).hidden = true; $(i).setAttribute('aria-expanded', 'false'); } }
+  const tell = (text, kind) => { if (X) X.news(text, kind); else viewer.toast(text); };       // a line of news of the flight
   function toggle() { F ? stop() : go(); }
   function go() {
     if (!viewer.webgl) { viewer.toast('The test flight needs WebGL, which this browser does not offer'); return; }
     const ship = getShip(); if (!ship || !viewer.model() || !viewer.model().bounds) { viewer.toast('There is no ship to fly yet'); return; }
     if ($('fireBtn').getAttribute('aria-pressed') === 'true') $('fireBtn').click();
     if (!boulders.length) for (let k = 0; k < 4; k++) boulders.push(C.boulder(k + 1));
-    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, loose: [], notes: [], owed: 0, gems: 0, cargo: 0, roll: 0, duel: null, kills: 0, lost: 0, score: 0, said: '', saidAt: -1e9, rips: [], clock: 0, paused: false, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
+    F = { u: { aim: Math.PI / 2, thrust: false, back: false, fire: false, rcs: true }, turn: 0, shots: [], queue: [], kicks: [], sparks: [], lights: [], hurt: new Map(), lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), mix: 1, tick: 0, flame: 0, cam: { x: 0, y: 0, pace: 0, zoom: 0 }, at: null, pods: [], want: { attack: 0, defense: 0, mining: 0 }, podShots: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, foes: [], bolts: [], arms: [], armAt: 0, armId: 0, loose: [], notes: [], owed: 0, gems: 0, cargo: 0, roll: 0, duel: null, kills: 0, lost: 0, score: 0, said: '', saidAt: -1e9, rips: [], wins: [], clock: 0, paused: false, down: 0, safe: 0, call: 0, last: 0, rest: 0, hud: 0, raf: 0, touch: null, stick: null, s: { energy: 1e9 } };
     F.code = JSON.stringify(ship); { const t = family(); F.sid = t && t.ships.some(s => s.id === t.here) ? t.here : null; } read(); F.s = C.start(F.p); F.cam.zoom = F.zoomTo; placeOther();
     viewer.setStage(true); centre(); document.body.classList.add('flying'); $('flightHud').hidden = false; $('flyBtn').setAttribute('aria-pressed', 'true'); marks(); sizes(); score(); duelBox(); armBox(); kinBox(); offer(); setWide(wideFirst()); if (X) X.open(F);
     viewer.canvas.focus({ preventScroll: true }); F.raf = requestAnimationFrame(frame);
@@ -461,16 +462,16 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     const now = F, s = A.stats(type, level), far = viewKit => Math.min(34, 20 + viewKit.hull.reach * s.scale); F.call++;
     return Promise.all([StudioAliens.load(type), s.brood ? StudioAliens.load(s.brood.type) : null]).then(([kit, young]) => {
       if (F !== now) return; F.call--; if (young) F.young = young;
-      if (!kit.real) viewer.toast('The alien models could not be read from the game: a plain shape stands in');
-      const n = Math.min(count, A.MOST - F.foes.length); if (n < count) viewer.toast('At most 40 aliens at once');
+      if (!kit.real) tell('The alien models could not be read from the game: a plain shape stands in');
+      const n = Math.min(count, A.MOST - F.foes.length); if (n < count) tell('At most 40 aliens at once');
       for (const [x, y] of A.ring(n, F.s.x, F.s.y, far(kit))) put(kit, level, x, y); F.fight = true; $('fBattle').hidden = false; tally();
     });
   }
   function destroy(foe) {
-    if (!F.foes.includes(foe)) return; F.foes.splice(F.foes.indexOf(foe), 1); F.kills++; F.score += Math.round(.1 * foe.s.shield);
+    if (!F.foes.includes(foe)) return; F.foes.splice(F.foes.indexOf(foe), 1); F.kills++; F.score += foe.s.shield; F.loose.push(...G.drop(Math.max(1, Math.round(A.GEMS * foe.s.shield * fac.crystal)), foe, () => .8 * A.size(foe), .8 * A.size(foe), clear));        // as many points as it had shield, and gems for a share of it
     const r = Math.max(1, Math.min(7, .8 * A.size(foe))); F.sparks.push(...C.explosion({ x: foe.x, y: foe.y, r })); glow({ x: foe.x, y: foe.y, out: 0 }, Math.min(5, r));
     const out = A.remains(foe); A.ring(out.length, foe.x, foe.y, .5 * A.size(foe)).forEach(([x, y], k) => put(foe.kit, out[k][1], x, y, true));
-    if (!F.foes.length) viewer.toast('All aliens are destroyed'); tally();
+    if (!F.foes.length) tell('All aliens are destroyed'); tally();
   }
   /* ----- the duel: the ship against a second one that the computer flies (duel.js) ----- */
   let rival = null, level2 = 'normal', goal = 5, forRival = false;        // the ship of the opponent (null: the same as yours), how well it flies, the points to win (0: no end)
@@ -512,16 +513,16 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function duel() {                                            // a new match
     const ship = rival || getShip(); if (!ship) return; if (F.duel) viewer.dropMesh(F.duel.model);
-    F.foes = []; F.bolts = []; F.podShots = []; F.fight = false; F.lost = F.kills = F.score = 0; F.rips = []; $('fBattle').hidden = true;
+    F.foes = []; F.bolts = []; F.podShots = []; F.fight = false; F.lost = F.kills = F.score = 0; F.rips = []; F.wins = []; $('fBattle').hidden = true;
     F.duel = { ...gear(ship), name: rivalName(), brain: D.brain(level2), won: [0, 0], harm: [0, 0], worn: [0, 0], round: 0, over: false, shots: [], queue: [], kicks: [], s: null, pods: [], clocks: { attack: { next: 0 }, mining: { next: 0 } }, sling: null, armAt: 0, score: 0, said: '', saidAt: -1e9, reply: null };
-    if (!(F.duel.p.speed > 0) || !(F.p.speed > 0)) { F.duel = null; viewer.toast('Both ships need a speed for a duel'); return; }
+    if (!(F.duel.p.speed > 0) || !(F.p.speed > 0)) { F.duel = null; tell('Both ships need a speed for a duel'); return; }
     placeOther(); F.clear = 0; marks(); round(); duelBox();
   }
   function round() {                                           // both ships face each other again, whole and loaded
     const d = F.duel, put = (o, y, r) => { Object.assign(o, { s: { ...C.start(o.p), y, r }, shield: o.arm.full, gems: laden ? o.cargo : 0, owed: 0, queue: [], lean: { x: 0, y: 0, vx: 0, vy: 0 }, contacts: new Map(), held: 0, on: 0, flame: 0, glint: 0, lit: 0 }); o.guns.forEach(q => { q.next = 0; }); };
     put(F, -D.APART / 2, Math.PI / 2); put(d, D.APART / 2, -Math.PI / 2); d.gun = D.mainGun(d.guns, up, d.p); d.brain = D.brain(level2); d.u = { aim: -Math.PI / 2, rcs: true };
     d.round++; d.done = false; d.wait = D.READY; d.pause = 0; F.down = F.safe = d.down = 0; F.shots = []; d.shots = []; F.arms = []; F.loose = []; F.hurt.clear(); F.was = d.was = null; Object.assign(F.cam, { x: 0, y: -D.APART / 2, pace: 0 }); F.u.aim = Math.PI / 2;
-    for (const o of [F, d]) { o.pods = []; staff(o); } podBox(); if (X) X.fresh(); score(); viewer.toast('Round ' + d.round);
+    for (const o of [F, d]) { o.pods = []; staff(o); } podBox(); if (X) X.fresh(); score(); tell('Round ' + d.round);
   }
   function endDuel() { if (!F.duel) return; viewer.dropMesh(F.duel.model); F.duel = null; F.down = 0; F.shield = F.arm.full; F.loose = []; F.arms = F.arms.filter(w => !w.rival); F.podShots = F.podShots.filter(q => !q.rival); staff(F); podBox(); if (X) X.fresh(); load(); placeOther(); marks(); score(); duelBox(); }
   function score() {
@@ -531,13 +532,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   const mourn = o => { if (X) F.rips.push({ x: o.s.x, y: o.s.y, name: o.title, age: 0 }); };        // R.I.P where a ship was destroyed
   function burst(o) { o.pods.slice().forEach(p => breakPod(p, o)); mourn(o); F.sparks.push(...C.explosion({ x: o.s.x, y: o.s.y, r: Math.max(1.5, Math.min(7, o.hull.reach)) })); glow({ x: o.s.x, y: o.s.y, out: 0 }, 5); o.down = 1e9; o.glint = 0; o.queue = []; Object.assign(o.s, { vx: 0, vy: 0, dash: false }); }
   const prize = (o, had) => 10 * o.level * o.level + Math.round(.25 * had);       // the points for a destroyed ship, as in a match
+  const bounty = o => Math.min(2 * o.cargo, Math.round(.25 * 5 * o.level * 8 * o.level * (o.one ? 0 : steps ? steps.reduce((a, b) => a + b, 0) / 8 : up) + .02 * o.score));       // the gems a destroyed ship leaves, as in a match: a quarter of what its upgrades cost and a fiftieth of its points
   const life = o => (o.shield + o.gems) / (o.arm.full + (laden ? o.cargo : o.gems));       // what a ship can still take, as a share: the pilot goes by it
   const harm = (mine, its) => { F.duel.harm[0] += mine * fac.damage; F.duel.harm[1] += its * fac.damage; };
   function settle() {                                          // the damage of this tick to your ship and to the opponent, both at once: neither has the first blow, and both can be destroyed together
     const d = F.duel, [mine, its] = d.harm, [mineWorn, itsWorn] = d.worn; d.harm = [0, 0]; d.worn = [0, 0]; if (d.wait > 0 || d.pause > 0 || !(mine || its || mineWorn || itsWorn)) return; const had = [F.gems, d.gems], w1 = wound(F, mine + mineWorn), w2 = wound(d, its + itsWorn), lost = w1.dead, won = w2.dead; if (mine > 0 && w1.soaked === 1) F.glint = C.GLINT; if (its > 0 && w2.soaked === 1) d.glint = C.GLINT; if (!lost && !won) return;
-    if (lost) { F.shield = 0; burst(F); d.won[1]++; d.score += prize(F, had[0]); } if (won) { d.shield = 0; burst(d); d.won[0]++; F.score += prize(d, had[1]); }
+    if (lost) { F.shield = 0; burst(F); d.won[1]++; d.score += prize(F, had[0]); F.loose.push(...G.drop(bounty(F), F.s, a => A.radius(shape(F), a), F.hull.reach, clear)); } if (won) { d.shield = 0; burst(d); d.won[0]++; const n = prize(d, had[1]); F.score += n; if (X) F.wins.push({ n, x: d.s.x, y: d.s.y, age: 0 }); F.loose.push(...G.drop(bounty(d), d.s, a => A.radius(shape(d), a), d.hull.reach, clear)); }
     d.pause = D.PAUSE; const [a, b] = d.won, end = goal && Math.max(a, b) >= goal && a !== b; score();
-    viewer.toast(end ? (a > b ? 'You win the duel' : 'The opponent wins the duel') : lost && won ? 'Both ships were destroyed' : won ? 'You win the round' : 'The opponent wins the round'); d.over = !!end;
+    tell(end ? (a > b ? 'You win the duel' : 'The opponent wins the duel') : lost && won ? 'Both ships were destroyed' : won ? 'You win the round' : 'The opponent wins the round'); d.over = !!end;
   }
   function duelShot(q, d) {                                    // one tick of a shot of either ship
     const a = q.age ? tip(q) : [q.x, q.y]; q.age += 1 / C.TICK; if (q.age >= q.life) return false;
@@ -552,7 +554,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   function duelTick() {                                        // the opponent, and what happens between the two
     const d = F.duel, s = d.s, me = { s, p: d.p, reach: d.hull.reach, share: life(d), gun: d.gun }, foe = { s: F.s, p: F.p, reach: F.hull.reach, share: life(F) };
-    const still = d.wait > 0 || d.pause > 0; d.was = { x: s.x, y: s.y, r: s.r }; if (d.wait > 0 && --d.wait <= 0) viewer.toast('Go');
+    const still = d.wait > 0 || d.pause > 0; d.was = { x: s.x, y: s.y, r: s.r }; if (d.wait > 0 && --d.wait <= 0) tell('Go');
     if (d.pause > 0 && --d.pause <= 0) { if (d.over) { d.pause = 1e9; finish(d); duelBox(); shut(); $('duelBox').hidden = false; $('fDuel').setAttribute('aria-expanded', 'true'); } else { round(); return; } }
     d.u = still ? { aim: s.r, rcs: true } : D.pilot(d.brain, me, foe, F.tick, rocks ? rockAt : () => null);
     if (!d.down) { move(d, d.u); if (rocks) crash(d); if (d.u.fire) shoot(d); if (!still) throwOne(d); if (d.pods.length) escort(d, still ? [] : prey(F)); }
@@ -632,7 +634,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
   }
   // damage to the ship o: its shield takes it, and what the shield cannot take costs gems, which fall out around the ship
   function wound(o, damage) {
-    const full = o.shield > 0, w = G.hit(o, damage); o.owed += w.lost; if (X && o === F && full && o.shield <= 0 && !w.dead) viewer.toast('Warning: shield disabled'); if (w.dead) spill(o, true); return w;
+    const full = o.shield > 0, w = G.hit(o, damage); o.owed += w.lost; if (X && o === F && full && o.shield <= 0 && !w.dead && !(F.tick - F.warned <= 5 * C.TICK)) { F.warned = F.tick; tell('Warning: shield disabled', 'warn'); } if (w.dead) spill(o, true); return w;
   }
   const clear = (x, y) => {                                    // whether a gem can lie there: not inside an asteroid
     if (!rocks) return true; const i = Math.floor(x / 10), j = Math.floor(y / 10);
@@ -652,11 +654,11 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (F.duel) { harm(damage, 0); return; }
     if (!open() || !(damage > 0)) return; if (!quiet) damage *= fac.damage; const w = wound(F, damage); if (!w.dead) { if (w.soaked === 1 && !quiet) F.glint = C.GLINT; return; }
     F.lost++; F.pods.slice().forEach(p => breakPod(p)); mourn(F); F.down = GONE; F.glint = 0; F.queue = []; Object.assign(F.s, { vx: 0, vy: 0, dash: false }); tally();
-    F.sparks.push(...C.explosion({ x: F.s.x, y: F.s.y, r: Math.max(1.5, Math.min(7, F.hull.reach)) })); glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); viewer.toast('Your ship was destroyed; it is back in 3 seconds');
+    F.sparks.push(...C.explosion({ x: F.s.x, y: F.s.y, r: Math.max(1.5, Math.min(7, F.hull.reach)) })); glow({ x: F.s.x, y: F.s.y, out: 0 }, 5); tell('Your ship was destroyed; it is back in 3 seconds');
   }
   function mend() {                                            // the shield comes back, and so does a destroyed ship (in a duel duelTick() and round() do this)
     if (F.down) { if (--F.down === 0) { F.shield = F.arm.full; F.gems = laden ? F.cargo : 0; F.s.energy = F.p.energy; F.safe = SAFE; for (const type in F.want) setPods(type, F.want[type]); } } else F.shield = Math.min(F.arm.full, F.shield + F.arm.back);
-    if (F.safe > 0) F.safe--;
+    if (F.safe > 0) { F.safe--; if (F.u.fire && F.safe < SAFE - C.TICK / 2) F.safe = 0; }        // as in a match, who fires gives up the protection
   }
   const tally = () => { $('fFoes').textContent = F.foes.length; $('fKills').textContent = F.kills; $('fLost').textContent = F.lost; $('alienClear').disabled = !F.foes.length; };
   function battle() {
@@ -725,7 +727,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     if (u.fire && free && !F.down) shoot(F);
     if ((u.launch || F.tap) && free && !F.down) launch(); F.tap = false;
     leave(F, F.shots);
-    C.swing(F.lean); if (F.duel) duelTick(); if (!F) return; if (F.pods.length && !F.down) escort(F, F.duel ? (free ? prey(F.duel) : []) : F.foes, free); F.rips = F.rips.filter(r => ++r.age < 5 * C.TICK); if (!F.duel) mend(); if (F.fight) battle(); if (F.arms.length) weapons();
+    C.swing(F.lean); if (F.duel) duelTick(); if (!F) return; if (F.pods.length && !F.down) escort(F, F.duel ? (free ? prey(F.duel) : []) : F.foes, free); F.rips = F.rips.filter(r => ++r.age < 5 * C.TICK); F.wins = F.wins.filter(q => ++q.age < 2 * C.TICK); if (!F.duel) mend(); if (F.fight) battle(); if (F.arms.length) weapons();
     gemTick(); F.podShots = F.podShots.filter(fly);
     if (F.tick % 60 === 0) F.hurt.forEach((w, k) => { if (w.back && w.back < F.tick) F.hurt.delete(k); });
     F.shots = F.shots.filter(fly); if (F.duel) settle(); if (F.shots.length > 1500) F.shots.splice(0, F.shots.length - 1500);
@@ -776,14 +778,14 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
     return { x: cam.x, y: cam.y, half, high, gems, notes: F.notes.map(q => ({ n: q.n, x: cam.x + q.x, y: cam.y + q.y, ...G.note(q.age - 1 + m) })), items, foes, bolts: [...bolts], signs: X ? X.draw(F, { cam, half, m, s, foe: bars[0] || null }) : [], bars: X ? [] : bars, rivalUnit: d ? d.model.unit : 1, small, shots, shotUnit: F.model.unit, sparks, lights: F.lights.map(l => [l.x + .8 * Math.cos(l.out), l.y + .8 * Math.sin(l.out), 2.5, l.power]), lines, dots };
   }
   function hud(t) {
-    if (t - F.hud < 100) return; F.hud = t; offer(); if (X) X.figures(F); const { s, p } = F, v = Math.hypot(s.vx, s.vy);
+    if (t - F.hud < 100) return; F.hud = t; offer(); const { s, p } = F, v = Math.hypot(s.vx, s.vy);
     $('fShield').textContent = two(F.shield); $('fShBar').style.width = 100 * F.shield / F.arm.full + '%';
     $('fGems').textContent = Math.floor(F.gems) + ' / ' + F.cargo; $('fGemBar').style.width = 100 * F.gems / F.cargo + '%';
     $('fNow').textContent = two(v * C.TICK); $('fEn').textContent = two(s.energy);
     const left = Math.max(0, F.armAt - F.tick); $('fArmWait').textContent = left ? (left / C.TICK).toFixed(1) : 'Ready'; $('fArmBar').style.width = 100 - 100 * left / (F.armWait || 1) + '%';
     // as in the game, the energy bar is bright when the main shot (a pulse, or a dash) can go off and dull while it cannot
     const d = p.dash, ready = d && !F.guns.length ? s.energy >= d.start && s.wait <= 0 && !s.dash : C.pulse(F.guns, s, F.tick, up);
-    $('fEnBar').className = ready === null ? '' : ready ? 'ready' : 'wait'; $('fPulse').textContent = ready ? 'Ready' : 'Charging';
+    $('fEnBar').className = ready === null ? '' : ready ? 'ready' : 'wait'; $('fPulse').textContent = ready ? 'Ready' : 'Charging'; if (X) X.figures(ready);
     $('fNowBar').style.width = Math.min(100, 100 * v / Math.max(1e-6, p.speed, p.dash ? p.dash.burst : 0)) + '%'; $('fEnBar').style.width = Math.min(100, 100 * s.energy / Math.max(1e-6, p.energy)) + '%';
   }
   function advance(t) {                                         // as many ticks as time has passed (at most a tenth of a second: a page that was away does not catch up)
@@ -895,7 +897,7 @@ if (typeof document !== 'undefined') window.StudioFlight = (function () {
       if (!F) { sizes(); quick(); return; }
       const now = JSON.stringify(getShip()), other = now !== F.code; F.code = now; if (other) F.sid = null; read(); if (other) kinNew(); if (F.duel && other) duel();        // an edit during a duel starts it again, with the new ship
     });
-    X = window.StudioFlightHud || null; if (X) X.init({ viewer, C, W, A, rockAt, half: halfNow, talk, say, levels, upgrade, factor, factors: () => ({ speed: mod, ...fac }), pause: on => { if (F) { F.paused = on; if (on) release(); } }, rocks: () => rocks, hue: () => viewer.hue() });
+    X = window.StudioFlightHud || null; if (X) X.init({ viewer, C, W, A, rockAt, half: halfNow, talk, say, rcs: setRcs, levels, upgrade, factor, factors: () => ({ speed: mod, ...fac }), pause: on => { if (F) { F.paused = on; if (on) release(); } }, rocks: () => rocks, hue: () => viewer.hue() });
     bind();
     try { if (localStorage.getItem('ship-studio:real') === '1') setReal(true, false); } catch (e) {}
   }
