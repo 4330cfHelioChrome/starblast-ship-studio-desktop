@@ -122,12 +122,13 @@ function openText(text, name) {                                   // through the
 
 
 // ---------- the document: which text is "saved", and whether the code differs from it ----------
-let savedText = null, lastDirty = false, baselining = false;
+let savedText = null, lastDirty = false, baselining = false, baseTurn = 0;
 const codeVal = () => { const t = document.getElementById('codeText'); return t ? t.value : null; };
 function baselineAfter(prev, fileText, hasFile, maxMs) {             // wait until the page has put the new ship in the code box (and it has stopped changing), then take that as "saved"
-  baselining = true; const t0 = Date.now(); let last = null, since = 0;
+  const turn = ++baseTurn; baselining = true; const t0 = Date.now(); let last = null, since = 0;
   const done = v => { baselining = false; savedText = v; lastDirty = false; ipcRenderer.send('doc:dirty', false); if (hasFile) ipcRenderer.send('doc:opened', fileText != null && String(v).trim() === String(fileText).trim()); };
   const tick = () => {
+    if (turn !== baseTurn) return;                                   // another ship was opened meanwhile: its own wait decides
     const v = codeVal(); if (v === null) { baselining = false; return; }
     if (v !== last) { last = v; since = Date.now(); }
     if ((v !== prev && v && Date.now() - since > 600) || Date.now() - t0 > (maxMs || 6000)) return done(v);
