@@ -15,9 +15,11 @@
     rumble: { ...ARENA, I: 'Why?' },
     ctf: { ...ARENA, I: 'Flag' },
     dtm: { ...ARENA, H: 'Mothership' },                         // (the mod gives Mine and Bruh the same key; only one of them can work)
+    deathmatch: { ...POLITE, G: 'Good game', H: 'Hello', B: 'Bye', O: 'You!', E: 'Me', Q: 'Hmm' },
     src: { ...ALL, H: 'Hello', B: 'Bye', O: 'Overtake!', T: "I'm a torpedo!", Q: 'WTF', W: 'Wait' },
     sdc: { ...POLITE, G: 'Good game', D: 'Duel', E: 'Me', F: '$#%!&', H: 'Hello', I: 'Lag', L: 'Leader', O: 'You!', Q: 'How?!', T: 'Wait', U: 'Lose', W: 'Win' },
   };
+  TALK.invasion = TALK.solo; TALK.battleroyale = TALK.deathmatch;
   const keyOf = (talk, word) => Object.keys(talk).find(k => talk[k] === word) || '';
   return { TALK, keyOf, MOST: 4, STAY: 6, SHOWN: 5 };            // MOST: words in a row; seconds: STAY the field stays open and words are added to the last ones, SHOWN they stand over the ship
 });
