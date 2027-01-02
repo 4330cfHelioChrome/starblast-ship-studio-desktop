@@ -742,20 +742,21 @@ function typespec(ship, model) {
 // a ship as a mod needs it: with the `typespec`, its numbers as they are
 function gameShip(ship) { ship = clone(ship); normalizeMirror(ship); delete ship.typespec; ship.typespec = typespec(ship); return ship; }
 // Code for the modding page (starblast.io/modding.html) that starts a game with these ships: one ship, or a whole series (a list) with its name.
-function modCode(ships, title) {
-  const many = Array.isArray(ships), notes = [], names = new Set(), codes = [];
-  const list = (many ? ships : [ships]).map(ship => {
+// game: the game mode with its options (GameCore.writer, gamemode.js); without it a small survival game.
+function modCode(ships, title, game) {
+  const many = Array.isArray(ships), notes = [], names = new Set(), codes = [], all = [], flat = s => String(s).replace(/[\r\n\u2028\u2029]/g, ' '), ready = game ? game.prepare(many ? ships : [ships]) : { ships: many ? ships : [ships] };
+  const write = (ship, extra) => {
     ship = clone(ship); normalizeMirror(ship); delete ship.typespec; for (const k of ['level', 'model']) ship[k] = Math.round(Number(ship[k])) || 1;
-    const free = parts(ship).filter(p => (p.group === 'bodies' || p.group === 'wings') && ship[p.group][p.key].mirror === false).map(p => p.key.replace(/[\r\n\u2028\u2029]/g, ' ')), named = String(ship.name || 'Ship').replace(/[\r\n\u2028\u2029]/g, ' ');
+    const free = parts(ship).filter(p => (p.group === 'bodies' || p.group === 'wings') && ship[p.group][p.key].mirror === false).map(p => flat(p.key)), named = flat(ship.name || 'Ship');
     if (free.length) notes.push(`// NOTE: ${(many ? named + ': ' : '') + free.join(', ')} ${free.length > 1 ? 'have' : 'has'} "mirror": false (a Studio setting). The game ignores it and still mirrors wings and off-center bodies,\n// so these parts will appear on both sides in the game.\n`);
-    ship.typespec = typespec(ship); const code = ship.typespec.code; codes.push(code); let v = many ? 'ship_' + code : 'ship_code'; for (let n = 2; names.has(v); n++) v = `ship_${code}_${n}`; names.add(v);
-    return (many ? `// ${named}\n` : '') + `var ${v} = ${JSON.stringify(JSON.stringify(ship)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')};\n`;
-  });
-  const first = Math.min(...codes), head = many ? `// Ship series "${String(title || 'Series').replace(/[\r\n\u2028\u2029]/g, ' ')}": ${list.length} ship${list.length === 1 ? '' : 's'}, exported from Starblast Ship Studio.\n`
-    : `// Ship "${String(ships.name || 'Ship').replace(/[\r\n\u2028\u2029]/g, ' ')}", exported from Starblast Ship Studio.\n`;
-  return head + notes.join('') + `// Paste this into a mod's code (starblast.io/modding.html), or add the string${many ? 's' : ''} to the \`ships\` list of an existing mod.\n` + list.join('') +
-    `\nthis.options = {\n  root_mode: "survival",\n  ships: [${[...names].join(', ')}],\n  reset_tree: true,\n${first === 101 ? '' : `  starting_ship: ${first},\n`}  max_players: 10\n};\n\n` +
-    `this.tick = function (game) {\n  // your mod code here\n};\n`;
+    ship.typespec = typespec(ship); const code = ship.typespec.code; if (!extra) { codes.push(code); all.push({ name: ship.name || 'Ship', code, level: ship.level }); } let v = many ? 'ship_' + code : 'ship_code'; if (extra) v = 'placeholder_101'; for (let n = 2; names.has(v); n++) v = `ship_${code}_${n}`; names.add(v);
+    return (extra ? '// The game needs a ship 101 to start. Nobody flies this one.\n' : many ? `// ${named}\n` : '') + `var ${v} = ${JSON.stringify(JSON.stringify(ship)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')};\n`;
+  };
+  const list = ready.ships.map(s => write(s)); if (ready.extra) list.push(write(ready.extra, true));
+  const first = Math.min(...codes), head = (many ? `// Ship series "${flat(title || 'Series')}": ${codes.length} ship${codes.length === 1 ? '' : 's'}, exported from Starblast Ship Studio.\n` : `// Ship "${flat(ships.name || 'Ship')}", exported from Starblast Ship Studio.\n`) + (game ? game.note : '');
+  return head + notes.join('') + (game ? '// Paste everything at starblast.io/modding.html and run it there.\n' : `// Paste this into a mod's code (starblast.io/modding.html), or add the string${many ? 's' : ''} to the \`ships\` list of an existing mod.\n`) + list.join('') +
+    (game ? game.code(all, [...names]) : `\nthis.options = {\n  root_mode: "survival",\n  ships: [${[...names].join(', ')}],\n  reset_tree: true,\n${first === 101 ? '' : `  starting_ship: ${first},\n`}  max_players: 10\n};\n\n` +
+    `this.tick = function (game) {\n  // your mod code here\n};\n`);
 }
 
 // Wavefront OBJ. Axes: X = sideways, Y = up, Z = along the ship (the nose points to -Z). Parts become groups; units are model units.
