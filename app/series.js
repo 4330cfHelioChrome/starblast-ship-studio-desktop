@@ -153,12 +153,12 @@ if (typeof document !== 'undefined' && typeof module === 'undefined') window.Stu
   const load = s => { if (s.id !== here) act(B.open(rel, s.id)); };
   // tree: the open window of the upgrade tree ({ host, done, change, tell, insert }), where a change can be taken back
   function actions(s, at, tree) {
-    const row = all.filter(x => x.level === s.level), i = row.indexOf(s), T = tree || {}, go = (p, back) => (tree ? tree.change(p, back) : act(p)), was = all.map(x => x.id), had = data.plan.next[s.id], menu = L => open(at, L, T.host), leave = f => () => { if (tree) tree.done(); f(); };
-    const place = by => { const L = row.slice(); L.splice(i, 1); L.splice(i + by, 0, s); go(B.order(rel, all.filter(x => x.level < s.level).concat(L, all.filter(x => x.level > s.level)).map(x => x.id)), () => B.order(rel, was)); }, next = v => () => go(B.next(rel, s.id, v), () => B.next(rel, s.id, had === undefined ? null : had)), last = s.level >= C.TIERS || !!s.error;
+    const row = all.filter(x => x.level === s.level), i = row.indexOf(s), T = tree || {}, go = (p, back, tiers) => (tree ? tree.change(p, back, tiers) : act(p)), was = all.map(x => x.id), had = s.auto ? 'game' : s.next, menu = L => open(at, L, T.host), leave = f => () => { if (tree) tree.done(); f(); };
+    const place = by => { const L = row.slice(); L.splice(i, 1); L.splice(i + by, 0, s); go(B.order(rel, all.filter(x => x.level < s.level).concat(L, all.filter(x => x.level > s.level)).map(x => x.id)), () => B.order(rel, was), [s.level]); }, next = v => () => go(B.next(rel, s.id, v), () => B.next(rel, s.id, had)), last = s.level >= C.TIERS || !!s.error;
     menu([{ label: 'Open', run: leave(() => load(s)), off: s.id === here }, { label: 'Fly from this ship', run: leave(() => fly(s)), off: !!s.error }, '-',
       { label: 'Upgrades…', run: () => upgrades(s), off: last }, { label: 'Automatic upgrades', run: next('game'), off: last || s.auto }, { label: 'No upgrades', run: next([]), off: last || !s.next.length }, '-',
       { label: 'Insert ships before it…', run: () => StudioSeriesTree.insert(s.level, s.id, tree) }, { label: 'Earlier in the tier', run: () => place(-1), off: !i }, { label: 'Later in the tier', run: () => place(1), off: i === row.length - 1 },
-      { label: 'Move to a tier…', run: () => menu(Array.from({ length: C.TIERS }, (_, k) => ({ label: fill('Tier {0}', k + 1), off: s.level === k + 1 && s.tier, run: () => go(B.move(rel, s.id, k + 1), r => B.move(rel, r.id || s.id, s.level, was.map(x => (x === s.id ? r.id || x : x)))) }))) }, '-',
+      { label: 'Move to a tier…', run: () => menu(Array.from({ length: C.TIERS }, (_, k) => ({ label: fill('Tier {0}', k + 1), off: s.level === k + 1 && s.tier, run: () => go(B.move(rel, s.id, k + 1), r => B.move(rel, r.id || s.id, s.level, was.map(x => (x === s.id ? r.id || x : x))), [s.level, k + 1]) }))) }, '-',
       { label: 'Show in the file manager', run: () => B.reveal(rel, s.id) }, { label: 'Take it out of the series', run: () => go(B.out(rel, [s.id]), r => B.move(rel, r.ids[0], s.level, was.map(x => (x === s.id ? r.ids[0] : x)))) }]);
   }
   function fly(s) { StudioFlight.series(s ? s.id : null); }
