@@ -62,6 +62,7 @@
       begin(); R.code = () => any(pick); R.idle = () => M.tick < start; R.immune = () => M.tick < start || !!pause;
       R.spawn = o => { stat(o); return { ...place(o), safe: M.tick < start ? start - M.tick + sec(1) : sec(1.5), gems: Math.min(200, full(o.level) / 2) }; }; R.took = o => { o.gems = Math.min(200, full(o.level) / 2); };
       R.offer = () => (M.tick < start && pick.length > 1 ? { codes: pick, till: start } : null);
+      R.change = o => { const m = o.mind; if (!live(o) || M.tick >= start) return; if (m.swapIn !== round) { m.swapIn = round; m.swap = rnd() < .5 ? start - PICK + sec(1 + 7 * rnd()) : Infinity; } if (M.tick < m.swap) return; m.swap = Infinity; const k = pick.map((c, i) => i).filter(i => pick[i] !== o.code); if (k.length && R.choose(o, any(k))) o.changes = (o.changes || 0) + 1; };       // half of the bots take another ship while there is time
       R.died = (o, k) => { if (k && k !== o && M.tick >= start && !pause) { const n = k.target === o ? 2 : 1; stat(k).points += n; k.score += n; } for (const q of M.ships) if (q.target === o && q !== o) aim(q, q === k ? null : k); aim(o, k); return sec(3); };
       const first = () => M.ships.slice().sort((a, b) => stat(b).points - stat(a).points || b.kills - a.kills);
       R.step = () => {
@@ -69,7 +70,9 @@
         const L = first(); if (stat(L[0]).points < set.points) return; last = L[0]; stat(last).wins++; if (round < set.rounds) { news('{0} wins the round', last.call); pause = M.tick + AFTER; return; } const W = R.order(); M.over = { team: null, ship: W[0] };
       };
       R.order = () => M.ships.slice().sort((a, b) => stat(b).wins - stat(a).wins || stat(b).points - stat(a).points || b.score - a.score || b.kills - a.kills);
-      R.plan = o => { const by2 = hitter(o), L = foes(o), f = nearest(o, L, q => (q === o.target ? 1.6 : 1) * (q === by2 ? 1.5 : 1) * (1.3 - .5 * share(q))); if (pause || !f) { roam(o); return; } if (share(o) < .25 && far(f.s, o.s) < 30 && o.p.speed > 1.03 * f.p.speed) { aimAt(o, f); o.mind.goal = 'flee'; return; } chase(o, f); };
+      R.plan = o => { const by2 = hitter(o), L = foes(o), f = nearest(o, L, q => (q === o.target ? 1.6 : 1) * (q === by2 ? 1.5 : 1) * (1.3 - .5 * share(q))); if (pause || !f) { roam(o); return; } if (share(o) < .25 && far(f.s, o.s) < 30 && o.p.speed > 1.03 * f.p.speed) { aimAt(o, f); o.mind.goal = 'flee'; return; }
+        const m = o.mind, d = far(f.s, o.s); if (d < 50) { m.met = 1; m.wait = 0; } else if (m.met && d > 70 && !by2) { if (!m.wait) m.wait = rnd() < .4 ? M.tick + sec(1.5 + 2 * rnd()) : -1; if (m.wait > M.tick) { m.goal = 'still'; m.face = undefined; return; } m.met = 0; }       // after a fight some wait a moment, others go for the next one at once
+        chase(o, f); };
       R.status = () => { const o = who(), L = first(), q = L[0] === o ? L[1] : L[0]; return { sides: [o, q].filter(Boolean).map(f => ({ name: R.anonymous(f) ? null : f.call, own: f === M.me, hue: M.hueOf(f), value: stat(f).points, wins: stat(f).wins })), of: set.points, clock: M.tick < start ? start - M.tick : pause ? pause - M.tick : null, wait: M.tick < start || !!pause, line: ['Round {0}', round] }; };
       R.marks = () => { const o = who(), f = o && o.target; return f && live(f) && live(o) && M.tick >= start ? [{ type: 'aim', x: f.s.x, y: f.s.y, r: f.hull.reach + 2, hue: 0, name: 'Target', point: true }] : []; };
     }
